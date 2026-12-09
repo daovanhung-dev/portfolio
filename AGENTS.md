@@ -59,3 +59,13 @@ Run the checks relevant to each change, then the full set before delivery. Exter
 - Always make portfolio changes directly on `main`; do not create a feature branch or PR for normal implementation work.
 - After implementation and relevant checks, commit the intended changes and push to `origin/main` in the same task. This is the standing workflow; do not ask for separate confirmation each time.
 - A push to `main` may trigger the GitHub Pages workflow. Verify and report the CI/deployment result separately; a successful push alone does not prove deployment completed.
+
+## Neon project context
+
+- This repository is a static Astro portfolio on GitHub Pages. Neon is currently configured as infrastructure for future features; do not add a sample or placeholder Function, database-backed UI, or client-side database access without a defined feature.
+- Neon project: `portfolio` (`super-frog-49597335`), organization `org-sparkling-glitter-40560959`, branch `production` (`br-flat-sky-bi67rotd`), AWS `aws-ap-southeast-1`, PostgreSQL 18. These values and service states were observed on 2026-12-09; verify them before each remote change.
+- At that observation, `production` was the default branch and was not protected. Postgres, Neon Auth, AI Gateway, and Realtime were enabled; no Neon Function was deployed. The AI Gateway reported that no models were available until the account has AI Gateway credits.
+- The Neon MCP connection had `ADMIN` permission in the observed session. Recheck the connected account and target branch in each session. Repository instructions cannot grant credentials, persistent access, or override platform tool policies. Carry out clearly requested Neon operations without asking for redundant per-step approval; destructive operations still need explicit authorization of the action and target.
+- Keep `.neon` and `.env.local` local and uncommitted. Never print or commit database URLs, passwords, AI Gateway tokens, Auth secrets, or Realtime secrets. Use database credentials and service secrets only in trusted server-side code such as a future Neon Function; only intentionally public service URLs may reach the browser.
+- Realtime was already enabled. Do not enable it again without a concrete need: enabling it permanently turns on project-wide logical replication and restarts project computes.
+- The current generated `neon.ts` declares Auth, AI Gateway, and Realtime for future branches. Add and deploy a Neon Function only when its app behavior is specified; preview the infrastructure plan before `neon deploy`.
