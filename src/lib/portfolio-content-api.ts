@@ -62,12 +62,8 @@ export async function portfolioApi<T>(
 }
 
 export async function getAuthToken(): Promise<string> {
-  // The Neon Auth runtime exposes the Managed JWT plugin's token() helper;
-  // @neon/auth 0.8.2 omits this method from its public TypeScript declaration.
-  const jwtClient = authClient as unknown as {
-    token: () => Promise<{ data?: { token?: string } | null; error?: unknown }>;
-  };
-  const { data, error } = await jwtClient.token();
-  if (error || !data?.token) throw new Error('Không lấy được phiên đăng nhập. Vui lòng đăng nhập lại.');
-  return data.token;
+  const { data, error } = await authClient.getSession();
+  const token = data?.session?.token;
+  if (error || !token) throw new Error('Không lấy được phiên đăng nhập. Vui lòng đăng nhập lại.');
+  return token;
 }

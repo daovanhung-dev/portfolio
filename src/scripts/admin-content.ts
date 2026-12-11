@@ -213,7 +213,6 @@ function makeAdminContent(): void {
     heading.textContent = record ? 'Sửa nội dung' : 'Thêm nội dung';
     recordForm.append(heading);
     const idField = textField('ID / đường dẫn', 'id', record?.id || '', {
-      required: true,
       readonly: Boolean(record),
     });
     const idHelp = document.createElement('small');
@@ -370,7 +369,11 @@ function makeAdminContent(): void {
         showLogin('Tài khoản này chưa được cấp quyền quản trị.');
         return;
       }
-      if (loginPanel.hidden) showLogin('Không kiểm tra được quyền quản trị. Vui lòng thử lại.');
+      if (loginPanel.hidden) {
+        showLogin('Không kiểm tra được quyền quản trị. Vui lòng thử lại.');
+      } else {
+        loginMessage.textContent = error instanceof Error ? error.message : 'Không kiểm tra được quyền quản trị. Vui lòng thử lại.';
+      }
     }
   }
 

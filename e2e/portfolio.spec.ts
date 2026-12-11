@@ -6,6 +6,7 @@ const ubuntuAliases = JSON.parse(readFileSync(new URL('../src/data/ubuntuServerA
 
 const APP = '/portfolio/';
 const PORTFOLIO_API = 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
+const NEON_AUTH = 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
 const labFixture = {
   id: 'server-connectivity-diagnostics',
   title: 'Chẩn đoán sự cố kết nối Ubuntu Server',
@@ -18,6 +19,160 @@ const labFixture = {
   sortOrder: 0,
   deletedAt: null,
 };
+type TestLabRecord = Omit<typeof labFixture, 'deletedAt'> & { deletedAt: string | null };
+
+function copyLabFixture(): TestLabRecord {
+  return {
+    ...labFixture,
+    topics: [...labFixture.topics],
+    evidenceIds: [...labFixture.evidenceIds],
+    limitations: [...labFixture.limitations],
+    deletedAt: null,
+  };
+}
+
+async function installAdminTestDoubles(page: Page): Promise<void> {
+  let signedIn = false;
+  const testUser = { id: 'test-admin', name: 'admin', email: 'admin@example.test' };
+  const testSession = {
+    id: 'test-session',
+    userId: testUser.id,
+    token: 'test-auth-token',
+    expiresAt: '2030-01-01T00:00:00.000Z',
+  };
+  const records: TestLabRecord[] = [copyLabFixture()];
+
+  await page.route(NEON_AUTH + '/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname.slice(new URL(NEON_AUTH).pathname.length).replace(/^\/+/, '');
+    const origin = request.headers().origin || 'http://127.0.0.1:4173';
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-credentials': 'true',
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] || 'Content-Type',
+      'content-type': 'application/json; charset=utf-8',
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+
+    if (path === 'get-session' && request.method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        headers,
+        body: JSON.stringify(signedIn ? { session: testSession, user: testUser } : { session: null, user: null }),
+      });
+      return;
+    }
+    if (path === 'sign-in/email' && request.method() === 'POST') {
+      signedIn = true;
+      await route.fulfill({
+        status: 200,
+        headers,
+        body: JSON.stringify({ token: testSession.token, user: testUser, session: testSession }),
+      });
+      return;
+    }
+    if (path === 'token' && request.method() === 'GET') {
+      await route.fulfill({
+        status: signedIn ? 200 : 401,
+        headers,
+        body: JSON.stringify(signedIn ? { token: testSession.token } : { message: 'Not signed in' }),
+      });
+      return;
+    }
+    if (path === 'sign-out' && request.method() === 'POST') {
+      signedIn = false;
+      await route.fulfill({ status: 200, headers, body: JSON.stringify({ success: true }) });
+      return;
+    }
+    await route.fulfill({ status: 404, headers, body: JSON.stringify({ message: 'Unknown auth route: ' + path }) });
+  });
+
+  await page.route(PORTFOLIO_API + '/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const origin = request.headers().origin || 'http://127.0.0.1:4173';
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'access-control-allow-headers': request.headers()['access-control-request-headers'] || 'Authorization, Content-Type',
+      'content-type': 'application/json; charset=utf-8',
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+
+    const includeDeleted = url.searchParams.get('includeDeleted') === 'true';
+    const requiresAdmin = request.method() !== 'GET' || includeDeleted;
+    if (requiresAdmin && request.headers().authorization !== 'Bearer test-auth-token') {
+      await route.fulfill({ status: 401, headers, body: JSON.stringify({ error: 'Đăng nhập để tiếp tục.' }) });
+      return;
+    }
+
+    if (request.method() === 'GET' && url.pathname === '/labs') {
+      const visibleRecords = includeDeleted ? records : records.filter((record) => !record.deletedAt);
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(visibleRecords) });
+      return;
+    }
+
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'labs' && parts.length === 2) {
+      const record = records.find((item) => item.id === decodeURIComponent(parts[1]));
+      if (request.method() === 'GET') {
+        await route.fulfill(record && !record.deletedAt
+          ? { status: 200, headers, body: JSON.stringify(record) }
+          : { status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy nội dung.' }) });
+        return;
+      }
+      if (request.method() === 'PUT') {
+        if (!record || record.deletedAt) {
+          await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy nội dung cần sửa.' }) });
+          return;
+        }
+        Object.assign(record, request.postDataJSON(), { deletedAt: null });
+        await route.fulfill({ status: 200, headers, body: JSON.stringify(record) });
+        return;
+      }
+      if (request.method() === 'DELETE') {
+        if (!record || record.deletedAt) {
+          await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy mục.' }) });
+          return;
+        }
+        record.deletedAt = '2026-12-11T00:00:00.000Z';
+        await route.fulfill({ status: 200, headers, body: JSON.stringify(record) });
+        return;
+      }
+    }
+    if (parts[0] === 'labs' && parts.length === 1 && request.method() === 'POST') {
+      const input = request.postDataJSON() as Omit<TestLabRecord, 'sortOrder' | 'deletedAt'>;
+      if (records.some((record) => record.id === input.id)) {
+        await route.fulfill({ status: 409, headers, body: JSON.stringify({ error: 'ID này đã tồn tại.' }) });
+        return;
+      }
+      const record: TestLabRecord = { ...input, sortOrder: records.length * 10, deletedAt: null };
+      records.push(record);
+      await route.fulfill({ status: 201, headers, body: JSON.stringify(record) });
+      return;
+    }
+    if (parts[0] === 'labs' && parts.length === 3 && parts[2] === 'restore' && request.method() === 'POST') {
+      const record = records.find((item) => item.id === decodeURIComponent(parts[1]));
+      if (!record || !record.deletedAt) {
+        await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy mục.' }) });
+        return;
+      }
+      record.deletedAt = null;
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(record) });
+      return;
+    }
+    await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Not found' }) });
+  });
+}
+
 const capabilityFixtures = [
   { id: 'backend-contracts', label: 'Backend API và hợp đồng dữ liệu', description: 'Thiết kế API có kiểm soát và bám hợp đồng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-study-contracts'], state: 'implemented', sortOrder: 0, deletedAt: null },
   { id: 'flutter-local', label: 'Flutter và dữ liệu local', description: 'Xây dựng ứng dụng Flutter và lưu trữ local.', projectSlugs: ['nanobio-local-cloud'], evidenceIds: ['ev-nano-mobile'], state: 'partial', sortOrder: 1, deletedAt: null },
@@ -129,7 +284,9 @@ test('Labs links to the Ubuntu Server command runbook', async ({ page }) => {
   await expect(page.locator('[data-lab-detail] h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
   await expect(page.locator('[data-labs-list-view]')).toBeHidden();
   await expect(page.locator('main')).toContainText('chủ sở hữu tự xác nhận');
-  expect(await page.locator('main .lab-report table').count()).toBeGreaterThanOrEqual(9);
+  const reportTable = page.locator('main .lab-report table');
+  await expect(reportTable).toHaveCount(1);
+  await expect(reportTable.locator('tbody tr')).toHaveCount(9);
   await expect(page.locator('main')).not.toContainText(/NanoBioAI|Study2Work|enp5s0|\/dev\/sdb|errors_count|emergency_ro/);
   await page.reload();
   await expect(page.locator('[data-lab-detail] h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
@@ -144,6 +301,86 @@ test('content management page stays noindex and shows its admin login gate', asy
   await expect(page.getByLabel('Tài khoản')).toHaveValue('admin');
   await expect(page.getByLabel('Mật khẩu')).toHaveAttribute('type', 'password');
   await expect(page.locator('[data-admin-workspace]')).toBeHidden();
+});
+
+test('admin can create, edit, hide, and restore a lab without an ID', async ({ page }) => {
+  await installAdminTestDoubles(page);
+  await page.goto(APP + 'admin/content/');
+
+  const unauthenticatedStatus = await page.evaluate(async (apiUrl) => {
+    const response = await fetch(apiUrl + '/labs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    return response.status;
+  }, PORTFOLIO_API);
+  expect(unauthenticatedStatus).toBe(401);
+
+  await page.getByLabel('Mật khẩu').fill('test-only-password');
+  await page.getByRole('button', { name: 'Đăng nhập quản trị' }).click();
+  await expect(page.locator('[data-admin-workspace]')).toBeVisible();
+  await expect(page.locator('.admin-record')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Thêm mục' }).click();
+  await page.locator('[data-admin-record-form] input[name="id"]').fill('');
+  await page.getByLabel('Tiêu đề', { exact: true }).fill('Định tuyến mạng');
+  await page.getByLabel('Mô tả ngắn').fill('Ghi chú kiểm tra tuyến mạng.');
+  await page.getByLabel('Chủ đề (mỗi dòng một mục)').fill('Linux\nNetworking');
+  await page.locator('[data-admin-record-form] input[name="evidenceIds"][value="ev-lab-server-diagnostics"]').check();
+  await page.getByLabel('Giới hạn (mỗi dòng một mục)').fill('Chỉ là nội dung kiểm thử.');
+  await page.getByLabel('Nội dung Markdown').fill(
+    '## Kết quả ban đầu\n\nNội dung ban đầu.\n\n<script>window.__labXss = true</script>',
+  );
+  await page.getByRole('button', { name: 'Tạo mục' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã tạo mục mới.');
+  const createdRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
+  await expect(createdRow).toContainText('dinh-tuyen-mang');
+
+  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
+  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng');
+  await expect(page.locator('.lab-report')).toContainText('Nội dung ban đầu.');
+  await expect(page.locator('.lab-report script')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.hasOwn(window, '__labXss'))).toBe(false);
+
+  await page.goto(APP + 'admin/content/');
+  await expect(page.locator('[data-admin-workspace]')).toBeVisible();
+  const rowToEdit = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
+  await rowToEdit.getByRole('button', { name: 'Sửa' }).click();
+  await page.getByLabel('Tiêu đề', { exact: true }).fill('Định tuyến mạng · Bản cập nhật');
+  await page.getByLabel('Mô tả ngắn').fill('Mô tả sau khi cập nhật.');
+  await page.getByLabel('Nội dung Markdown').fill('## Kết quả cập nhật\n\nNội dung sau khi sửa.');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu thay đổi.');
+
+  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
+  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng · Bản cập nhật');
+  await expect(page.locator('.lab-report')).toContainText('Nội dung sau khi sửa.');
+  await expect(page.locator('.lab-report script')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng · Bản cập nhật');
+
+  await page.goto(APP + 'admin/content/');
+  const updatedRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
+  page.once('dialog', (dialog) => dialog.accept());
+  await updatedRow.getByRole('button', { name: 'Ẩn' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã ẩn mục khỏi trang công khai.');
+  await expect(page.locator('.admin-record').filter({ hasText: 'dinh-tuyen-mang' })).toHaveCount(0);
+
+  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
+  await expect(page.locator('[data-lab-list]')).toContainText('Không tìm thấy lab này hoặc mục đã bị ẩn.');
+
+  await page.goto(APP + 'admin/content/');
+  await page.locator('[data-admin-show-deleted]').check();
+  const hiddenRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
+  await expect(hiddenRow).toContainText('Đã ẩn');
+  await hiddenRow.getByRole('button', { name: 'Khôi phục' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã khôi phục mục.');
+  await expect(page.locator('.admin-record').filter({ hasText: 'Đã ẩn' })).toHaveCount(0);
+
+  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
+  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng · Bản cập nhật');
+  await expect(page.locator('.lab-report')).toContainText('Nội dung sau khi sửa.');
 });
 
 test('all previous Ubuntu Server URLs land on a current runbook section', async ({ page }) => {
