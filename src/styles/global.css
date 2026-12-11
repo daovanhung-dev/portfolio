@@ -725,7 +725,7 @@ body:has(.experience-detail-hero) > .ambient-player {
 .lab-report th,
 .lab-report td { min-width: 7rem; padding: .55rem .65rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
 .lab-report th { background: var(--surface-raised); color: var(--text); font-weight: 700; }
-.lab-report td { background: var(--surface); }
+.lab-report td { background: var(--surface); color: var(--text); }
 .lab-report pre { max-width: 100%; overflow-x: auto; }
 .lab-report pre > code { color: #e1e4e8; }
 .lab-report pre [style*="#6A737D"] { color: #a8b1ba !important; }
