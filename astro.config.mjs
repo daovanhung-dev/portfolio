@@ -11,7 +11,10 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      filter: (page) => !/\/ubuntu-server\/[^/]+\/$/.test(new URL(page).pathname),
+      filter: (page) => {
+        const pathname = new URL(page).pathname;
+        return !/\/ubuntu-server\/[^/]+\/$/.test(pathname) && !/\/admin\//.test(pathname);
+      },
     }),
   ],
   markdown: {

@@ -59,6 +59,7 @@ const expectedRoutes = [
   'experience/index.html',
   'skills/index.html',
   'labs/index.html',
+  'admin/content/index.html',
   'about/index.html',
   'contact/index.html',
   'case-studies/index.html',
@@ -86,8 +87,9 @@ for (const file of htmlFiles) {
   const relativePage = relative(dist, file).split(sep).join('/');
   const is404 = relativePage === '404.html';
   const isUbuntuAlias = ubuntuAliasPages.has(relativePage);
+  const isAdminPage = relativePage === 'admin/content/index.html';
   const isAttestedLab = relativePage === 'labs/server-connectivity-diagnostics/index.html';
-  if (is404 || isUbuntuAlias) {
+  if (is404 || isUbuntuAlias || isAdminPage) {
     if (!/name="robots" content="noindex, nofollow"/.test(html)) errors.push(relativePage + ' must be noindex');
     if (/rel="canonical"/.test(html)) errors.push(relativePage + ' must not advertise itself as a canonical page');
     if (isUbuntuAlias) {
@@ -123,7 +125,7 @@ for (const file of htmlFiles) {
     errors.push(relativePage + ' contains restricted source details');
   }
   const isUbuntuRunbook = relativePage === 'ubuntu-server/index.html';
-  if (!isUbuntuRunbook && !isAttestedLab && /tự xác nhận|tự thuật|MISSING_SOURCE|unverified|chưa được cung cấp|mức attribution/i.test(html)) {
+  if (!isUbuntuRunbook && !isAttestedLab && !isAdminPage && /tự xác nhận|tự thuật|MISSING_SOURCE|unverified|chưa được cung cấp|mức attribution/i.test(html)) {
     errors.push(relativePage + ' contains internal attribution or missing-source language');
   }
   if (isAttestedLab && /NanoBioAI|Study2Work|enp5s0|\/dev\/sdb|errors_count|emergency_ro/i.test(html)) {

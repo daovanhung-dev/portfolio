@@ -1,14 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
-import StatusBadge from '../components/StatusBadge.astro';
-import EvidenceList from '../components/EvidenceList.astro';
 import { sitePath } from '../utils/paths';
 
-const [capabilities, projects] = await Promise.all([
-  getCollection('capabilities'),
-  getCollection('projects'),
-]);
+const projects = await getCollection('projects');
+const projectCatalog = projects.map((project) => ({ slug: project.id, title: project.data.title }));
 ---
 
 <SiteLayout title="Năng lực — Đào Văn Hùng" description="Năng lực kỹ thuật của Đào Văn Hùng trong backend API, Flutter, dữ liệu, frontend và phân tích hệ thống.">
@@ -17,23 +13,18 @@ const [capabilities, projects] = await Promise.all([
       <span class="eyebrow">Năng lực gắn với công việc</span>
       <h1 class="page-title">Năng lực</h1>
       <p class="page-lede">Mỗi năng lực được thể hiện qua công việc thực tế và các dự án liên quan. Mở từng dự án để xem công nghệ và phạm vi triển khai.</p>
+      <a class="text-link content-admin-link" href={sitePath('/admin/content')}>Quản trị nội dung <span aria-hidden="true">↗</span></a>
     </header>
-    <div class="capability-grid">
-      {capabilities.map((item) => {
-        const related = projects.filter((project) => item.data.projectSlugs.includes(project.id));
-        return (
-          <article class="capability-card">
-            <div class="case-card__top">
-              <h2>{item.data.label}</h2>
-              <StatusBadge status={item.data.state} />
-            </div>
-            <div class="capability-card__links">
-              {related.map((project) => <a href={sitePath('/projects/' + project.id)}>{project.data.title}</a>)}
-            </div>
-            <EvidenceList ids={item.data.evidenceIds} compact />
-          </article>
-        );
-      })}
+    <div
+      class="capability-grid"
+      data-capability-list
+      data-project-catalog={JSON.stringify(projectCatalog)}
+      aria-live="polite"
+    >
+      <p role="status" class="content-load-message">Đang tải Năng lực…</p>
     </div>
   </div>
+  <script>
+    import '../scripts/capabilities-page';
+  </script>
 </SiteLayout>

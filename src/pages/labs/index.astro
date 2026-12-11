@@ -1,35 +1,26 @@
 ---
-import { getCollection } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
-import StatusBadge from '../../components/StatusBadge.astro';
-import EvidenceList from '../../components/EvidenceList.astro';
 import UbuntuServerPromo from '../../components/UbuntuServerPromo.astro';
 import { sitePath } from '../../utils/paths';
-
-const labs = (await getCollection('labs')).sort((a, b) => a.data.title.localeCompare(b.data.title, 'vi'));
 ---
 
 <SiteLayout title="Labs — Đào Văn Hùng" description="Lab thực hành về chẩn đoán mạng, truy cập từ xa và sự cố hệ thống Linux.">
   <div class="page-shell">
-    <header class="page-intro">
-      <span class="eyebrow">Điều tra kỹ thuật</span>
-      <h1 class="page-title">Labs</h1>
-      <p class="page-lede">Tôi khoanh vùng sự cố Linux theo từng lớp, dùng log và lệnh kiểm tra có kiểm soát.</p>
-    </header>
-    <UbuntuServerPromo />
-    <div class="grid case-grid">
-      {labs.map((lab) => (
-        <article class="lab-card">
-          <div class="case-card__top">
-            <span class="eyebrow">Lab note</span>
-            <StatusBadge status={lab.data.state} />
-          </div>
-          <h2><a href={sitePath('/labs/' + lab.id)}>{lab.data.title}</a></h2>
-          <p>{lab.data.description}</p>
-          <div class="tag-list">{lab.data.topics.map((topic) => <span class="tag">{topic}</span>)}</div>
-          <EvidenceList ids={lab.data.evidenceIds} compact />
-        </article>
-      ))}
+    <div data-labs-list-view>
+      <header class="page-intro">
+        <span class="eyebrow">Điều tra kỹ thuật</span>
+        <h1 class="page-title">Labs</h1>
+        <p class="page-lede">Tôi khoanh vùng sự cố Linux theo từng lớp, dùng log và lệnh kiểm tra có kiểm soát.</p>
+        <a class="text-link content-admin-link" href={sitePath('/admin/content')}>Quản trị nội dung <span aria-hidden="true">↗</span></a>
+      </header>
+      <UbuntuServerPromo />
+      <div class="grid case-grid" data-lab-list aria-live="polite">
+        <p role="status" class="content-load-message">Đang tải Labs…</p>
+      </div>
     </div>
+    <div data-lab-detail hidden aria-live="polite"></div>
   </div>
+  <script>
+    import '../../scripts/labs-page';
+  </script>
 </SiteLayout>

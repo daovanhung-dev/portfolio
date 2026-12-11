@@ -5,6 +5,26 @@ import { readFileSync } from 'node:fs';
 const ubuntuAliases = JSON.parse(readFileSync(new URL('../src/data/ubuntuServerAliases.json', import.meta.url), 'utf8')) as Array<{ slug: string; notice?: string }>;
 
 const APP = '/portfolio/';
+const PORTFOLIO_API = 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
+const labFixture = {
+  id: 'server-connectivity-diagnostics',
+  title: 'Chẩn đoán sự cố kết nối Ubuntu Server',
+  description: 'Lab định vị lỗi mạng, SSH, firewall, NAT, Nginx và filesystem theo từng lớp, dựa trên bằng chứng và phép kiểm tra có kiểm soát.',
+  topics: ['Network troubleshooting', 'SSH và Tailscale', 'Firewall, NAT và DNS', 'Nginx, TLS và filesystem'],
+  evidenceIds: ['ev-lab-server-diagnostics'],
+  state: 'learning',
+  limitations: ['Nội dung là ghi chú học tập; chưa thay thế kiểm tra trên hệ thống vận hành.'],
+  bodyMarkdown: `## Phạm vi quan sát\n\nchủ sở hữu tự xác nhận đây là lab thực hành chẩn đoán Ubuntu Server.\n\n| Lớp | Kiểm tra | Kết quả |\n| --- | --- | --- |\n| DNS | Phân giải tên | Có phản hồi |\n| Route | Đường đi mạng | Có route |\n| Interface | Trạng thái giao diện | Đang hoạt động |\n| TCP | Cổng dịch vụ | Đang lắng nghe |\n| SSH | Kết nối từ xa | Đã kiểm tra |\n| Firewall | Luật lọc | Đã rà soát |\n| NAT | Chuyển tiếp cổng | Đã rà soát |\n| Nginx | Proxy HTTPS | Đã rà soát |\n| Filesystem | Dung lượng đĩa | Đã kiểm tra |`,
+  sortOrder: 0,
+  deletedAt: null,
+};
+const capabilityFixtures = [
+  { id: 'backend-contracts', label: 'Backend API và hợp đồng dữ liệu', description: 'Thiết kế API có kiểm soát và bám hợp đồng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-study-contracts'], state: 'implemented', sortOrder: 0, deletedAt: null },
+  { id: 'flutter-local', label: 'Flutter và dữ liệu local', description: 'Xây dựng ứng dụng Flutter và lưu trữ local.', projectSlugs: ['nanobio-local-cloud'], evidenceIds: ['ev-nano-mobile'], state: 'partial', sortOrder: 1, deletedAt: null },
+  { id: 'frontend-delivery', label: 'Frontend delivery', description: 'Giao diện responsive và truy cập được.', projectSlugs: ['labvnua-student-app'], evidenceIds: ['ev-portfolio-source'], state: 'implemented', sortOrder: 2, deletedAt: null },
+  { id: 'source-audit', label: 'Đọc và kiểm chứng mã nguồn', description: 'Đối chiếu thay đổi với nguồn hiện có.', projectSlugs: ['hvc-implementation-evolution'], evidenceIds: ['ev-hvc-vue-source'], state: 'implemented', sortOrder: 3, deletedAt: null },
+  { id: 'privacy-boundaries', label: 'Ranh giới dữ liệu và riêng tư', description: 'Tách nội dung công khai khỏi dữ liệu riêng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-portfolio-source'], state: 'partial', sortOrder: 4, deletedAt: null },
+];
 const ROUTES = [
   { path: '', heading: 'Đào Văn Hùng' },
   { path: 'projects/', heading: 'Dự án tiêu biểu' },
@@ -56,6 +76,34 @@ async function installAudioStub(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await installAudioStub(page);
+  await page.route(PORTFOLIO_API + '/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const origin = request.headers().origin || 'http://127.0.0.1:4173';
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'access-control-allow-headers': 'Authorization, Content-Type',
+      'content-type': 'application/json; charset=utf-8',
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    if (url.pathname === '/labs/server-connectivity-diagnostics') {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(labFixture) });
+      return;
+    }
+    if (url.pathname === '/labs') {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify([labFixture]) });
+      return;
+    }
+    if (url.pathname === '/capabilities') {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(capabilityFixtures) });
+      return;
+    }
+    await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Not found' }) });
+  });
 });
 
 test('static pages and deep routes open directly and survive refresh under the Pages base', async ({ page }) => {
@@ -76,14 +124,26 @@ test('Labs links to the Ubuntu Server command runbook', async ({ page }) => {
     await expect(page.locator('main')).not.toContainText(title);
   }
   const labLink = page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' });
-  await expect(labLink).toHaveAttribute('href', APP + 'labs/server-connectivity-diagnostics/');
+  await expect(labLink).toHaveAttribute('href', APP + 'labs/?lab=server-connectivity-diagnostics');
   await labLink.click();
-  await expect(page.locator('main h1').first()).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+  await expect(page.locator('[data-labs-list-view]')).toBeHidden();
   await expect(page.locator('main')).toContainText('chủ sở hữu tự xác nhận');
   expect(await page.locator('main .lab-report table').count()).toBeGreaterThanOrEqual(9);
   await expect(page.locator('main')).not.toContainText(/NanoBioAI|Study2Work|enp5s0|\/dev\/sdb|errors_count|emergency_ro/);
   await page.reload();
-  await expect(page.locator('main h1').first()).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+});
+
+test('content management page stays noindex and shows its admin login gate', async ({ page }) => {
+  await page.goto(APP + 'admin/content/');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Labs và Năng lực', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập', level: 2 })).toBeVisible();
+  await expect(page.getByLabel('Tài khoản')).toHaveValue('admin');
+  await expect(page.getByLabel('Mật khẩu')).toHaveAttribute('type', 'password');
+  await expect(page.locator('[data-admin-workspace]')).toBeHidden();
 });
 
 test('all previous Ubuntu Server URLs land on a current runbook section', async ({ page }) => {

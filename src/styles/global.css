@@ -612,6 +612,81 @@ body:has(.experience-detail-hero) > .ambient-player {
 .capability-card__links { display: flex; flex-wrap: wrap; gap: .4rem; }
 .capability-card__links a { color: var(--muted); font-size: .74rem; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
 .capability-card__links a:hover { color: var(--accent); }
+.capability-card__description p { margin: 0 0 .8rem; color: var(--muted); font-size: .84rem; line-height: 1.7; }
+.capability-card__description p:last-child { margin-bottom: 1rem; }
+.content-admin-link { display: inline-flex; margin-top: 1rem; }
+.content-load-message { margin: 0; color: var(--muted); font-size: .9rem; }
+.lab-limitations { margin-top: 2rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.lab-limitations h2 { margin-top: 0; font-size: 1rem; }
+.lab-limitations ul { margin-bottom: 0; color: var(--muted); }
+
+.admin-content-page { max-width: 1100px; }
+.admin-page-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+.admin-content-root { display: grid; gap: 1.5rem; }
+.admin-content-root [hidden] { display: none !important; }
+.admin-login-panel,
+.admin-record-form,
+.admin-record-list,
+.admin-workspace { min-width: 0; }
+.admin-login-panel,
+.admin-record-form,
+.admin-record-list { padding: clamp(1rem, 2.3vw, 1.5rem); border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+.admin-login-panel { max-width: 560px; }
+.admin-login-panel h2,
+.admin-workspace__top h2 { margin: .35rem 0 .75rem; font-size: 1.4rem; }
+.admin-login-panel > p { color: var(--muted); }
+.admin-login-panel form { display: grid; gap: .65rem; }
+.admin-login-panel label,
+.admin-field { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.admin-login-panel input,
+.admin-field input,
+.admin-field textarea,
+.admin-field select {
+  width: 100%;
+  min-height: 44px;
+  margin-top: .35rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: .88rem;
+  line-height: 1.5;
+}
+.admin-field textarea { resize: vertical; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.admin-field input[readonly] { opacity: .72; }
+.admin-login-panel form .button { margin-top: .6rem; }
+.admin-message { min-height: 1.4em; margin: .5rem 0 0; color: var(--muted); font-size: .82rem; }
+.admin-message.is-error { color: #c44136; }
+.admin-workspace { display: grid; gap: 1rem; }
+.admin-workspace__top,
+.admin-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.admin-workspace__top > div { min-width: 0; }
+.admin-toolbar { flex-wrap: wrap; padding-block: .8rem; border-block: 1px solid var(--line); }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.admin-tabs [role='tab'][aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.admin-show-deleted { display: inline-flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .8rem; }
+.admin-record-layout { display: grid; grid-template-columns: minmax(260px, .82fr) minmax(0, 1.18fr); align-items: start; gap: 1rem; }
+.admin-record-list { display: grid; gap: .7rem; }
+.admin-record { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.admin-record:first-child { padding-top: 0; }
+.admin-record:last-child { padding-bottom: 0; border-bottom: 0; }
+.admin-record h3 { margin: 0 0 .25rem; font-size: .95rem; }
+.admin-record__meta { margin: 0; color: var(--subtle); font: 400 .69rem/1.5 ui-monospace, 'SFMono-Regular', Consolas, monospace; overflow-wrap: anywhere; }
+.admin-record__actions,
+.admin-form-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.admin-record__actions .button,
+.admin-form-actions .button { min-height: 40px; padding: .5rem .7rem; font-size: .76rem; }
+.admin-record-form { display: grid; gap: .9rem; scroll-margin-top: 1rem; }
+.admin-record-form h3 { margin: 0; font-size: 1.1rem; }
+.admin-field small { display: block; margin-top: .35rem; color: var(--subtle); font-weight: 400; }
+.admin-reference-field { min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: 6px; }
+.admin-reference-field legend { padding-inline: .25rem; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.admin-check-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem .75rem; max-height: 220px; overflow: auto; }
+.admin-check-list label { display: flex; align-items: flex-start; gap: .45rem; color: var(--muted); font-size: .72rem; font-weight: 400; overflow-wrap: anywhere; }
+.admin-check-list input { flex: 0 0 auto; margin-top: .15rem; accent-color: var(--accent); }
+.admin-form-actions { position: sticky; bottom: 0; padding-top: .7rem; background: var(--surface); }
 
 .contact-card { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2rem; align-items: center; padding: clamp(1.5rem, 4vw, 3rem); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .contact-card h2 { margin: .5rem 0; font-size: clamp(1.5rem, 3vw, 2.3rem); line-height: 1.15; letter-spacing: -.04em; }
@@ -720,6 +795,10 @@ body:has(.experience-detail-hero) > .ambient-player {
   .project-grid,
   .case-grid,
   .capability-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-record-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-workspace__top { align-items: flex-start; }
+  .admin-record { align-items: flex-start; flex-direction: column; }
+  .admin-check-list { grid-template-columns: minmax(0, 1fr); }
   .project-gallery__grid { grid-template-columns: minmax(0, 1fr); }
   .project-gallery img { height: min(420px, 120vw); }
   .project-card { min-height: 270px; }

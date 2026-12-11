@@ -1,0 +1,79 @@
+---
+import { getCollection } from 'astro:content';
+import SiteLayout from '../../components/SiteLayout.astro';
+import evidenceRecords from '../../data/evidence.json';
+import { sitePath } from '../../utils/paths';
+
+const [contactEntries, projects] = await Promise.all([
+  getCollection('contact'),
+  getCollection('projects'),
+]);
+const referenceCatalog = {
+  projects: projects.map((project) => ({ id: project.id, label: project.data.title })),
+  evidence: evidenceRecords
+    .filter((record) => record.publicSafe)
+    .map((record) => ({ id: record.id, label: record.kind + ' · ' + (record.path || record.id) })),
+};
+---
+
+<SiteLayout title="Quản trị nội dung — Đào Văn Hùng" description="Đăng nhập để quản lý Labs và Năng lực." noindex>
+  <div class="page-shell admin-content-page">
+    <header class="page-intro">
+      <span class="eyebrow">Khu vực quản trị</span>
+      <h1 class="page-title">Labs và Năng lực</h1>
+      <p class="page-lede">Chỉ tài khoản admin đã được cấp quyền mới có thể thêm, sửa hoặc ẩn nội dung.</p>
+      <div class="admin-page-links">
+        <a class="text-link" href={sitePath('/labs')}>Labs <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href={sitePath('/skills')}>Năng lực <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <div
+      class="admin-content-root"
+      data-admin-root
+      data-admin-email={contactEntries[0]?.data.email}
+      data-reference-catalog={JSON.stringify(referenceCatalog)}
+    >
+      <section class="admin-login-panel" data-admin-login>
+        <h2>Đăng nhập</h2>
+        <p>Tài khoản quản trị là <strong>admin</strong>.</p>
+        <form data-admin-login-form>
+          <label for="admin-username">Tài khoản</label>
+          <input id="admin-username" name="username" autocomplete="username" value="admin" required />
+          <label for="admin-password">Mật khẩu</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required />
+          <button class="button button--primary" type="submit">Đăng nhập quản trị</button>
+        </form>
+        <p class="admin-message" data-admin-login-message aria-live="polite"></p>
+      </section>
+
+      <section class="admin-workspace" data-admin-workspace hidden>
+        <div class="admin-workspace__top">
+          <div>
+            <span class="eyebrow">Đã xác thực</span>
+            <h2>Quản lý nội dung</h2>
+          </div>
+          <button class="button button--quiet" type="button" data-admin-signout>Đăng xuất</button>
+        </div>
+        <div class="admin-toolbar">
+          <div class="admin-tabs" role="tablist" aria-label="Loại nội dung">
+            <button class="filter-button" type="button" role="tab" aria-selected="true" data-admin-resource="labs">Labs</button>
+            <button class="filter-button" type="button" role="tab" aria-selected="false" data-admin-resource="capabilities">Năng lực</button>
+          </div>
+          <label class="admin-show-deleted"><input type="checkbox" data-admin-show-deleted /> Hiện mục đã ẩn</label>
+          <button class="button button--primary" type="button" data-admin-create>Thêm mục</button>
+        </div>
+        <p class="admin-message" data-admin-workspace-message role="status" aria-live="polite"></p>
+        <div class="admin-record-layout">
+          <div class="admin-record-list" data-admin-record-list aria-live="polite">
+            <p role="status">Đang tải danh sách…</p>
+          </div>
+          <form class="admin-record-form" data-admin-record-form hidden></form>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script>
+    import '../../scripts/admin-content';
+  </script>
+</SiteLayout>
