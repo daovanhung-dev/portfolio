@@ -151,6 +151,23 @@ export function validatePortfolioData(portfolio) {
       });
       if (!hasReleaseEvidence) errors.push('Project ' + project.id + ' store URL needs matching verified-release evidence');
     }
+    if (project.brandLogo) {
+      if (typeof project.brandLogo.file !== 'string' || !/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp|svg)$/i.test(project.brandLogo.file)) {
+        errors.push('Project ' + project.id + ' has an invalid brand logo path');
+      }
+      if (!project.brandLogo.alt?.trim()) errors.push('Project ' + project.id + ' brand logo needs alt text');
+      if (!Number.isInteger(project.brandLogo.width) || project.brandLogo.width < 1 || !Number.isInteger(project.brandLogo.height) || project.brandLogo.height < 1) {
+        errors.push('Project ' + project.id + ' brand logo needs positive pixel dimensions');
+      }
+    }
+    if (project.demoAccess) {
+      checkUrl(project.demoAccess.url, 'Project ' + project.id + ' demo URL');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(project.demoAccess.email ?? '')) errors.push('Project ' + project.id + ' demo access needs a valid email');
+      if (typeof project.demoAccess.password !== 'string' || project.demoAccess.password.length < 12) errors.push('Project ' + project.id + ' demo access needs a dedicated password');
+      if (!project.demoAccess.accountType?.trim() || !project.demoAccess.note?.trim() || !project.demoAccess.scope?.length) {
+        errors.push('Project ' + project.id + ' demo access needs role, scope, and usage note');
+      }
+    }
     if (project.coverImage) {
       if (typeof project.coverImage.file !== 'string' || !/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(project.coverImage.file)) {
         errors.push('Project ' + project.id + ' has an invalid cover asset path');

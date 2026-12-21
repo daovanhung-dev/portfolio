@@ -27,6 +27,20 @@ const projects = defineCollection({
     repositoryIds: z.array(z.string()),
     evidenceIds: z.array(z.string()).min(1),
     storeUrl: z.url().optional(),
+    brandLogo: z.object({
+      file: z.string().regex(/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp|svg)$/i),
+      alt: z.string().trim().min(1),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+    }).optional(),
+    demoAccess: z.object({
+      url: z.url(),
+      email: z.email(),
+      password: z.string().trim().min(12),
+      accountType: z.string().trim().min(1),
+      scope: z.array(z.string().trim().min(1)).min(1),
+      note: z.string().trim().min(1),
+    }).optional(),
     coverImage: z.object({
       file: z.string().regex(/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i),
       alt: z.string().trim().min(1),

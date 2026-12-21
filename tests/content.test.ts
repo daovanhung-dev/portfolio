@@ -35,6 +35,17 @@ describe('portfolio content model', () => {
       { data: { evidenceIds: string[] } } | undefined;
     expect(lab?.data.evidenceIds).toContain('ev-lab-server-diagnostics');
   });
+
+  it('keeps the public Study2Work demo account and live evidence connected to the project', async () => {
+    const portfolio = await readPortfolioData();
+    const project = portfolio.collections.projects.find((item: { data: { id: string } }) => item.data.id === 'study2work');
+    expect(project?.data.brandLogo?.file).toBe('projects/study2work/study2work-mark.svg');
+    expect(project?.data.demoAccess?.url).toBe('https://study.s2w.click');
+    expect(project?.data.demoAccess?.accountType).toBe('Học viên');
+    expect(project?.data.demoAccess?.scope).toContain('Danh sách khóa học công khai đang trống; chưa thể thử ghi danh hoặc học bài.');
+    expect(project?.data.evidenceIds).toContain('ev-study-demo-runtime');
+    expect(portfolio.evidence.find((item: { id: string }) => item.id === 'ev-study-demo-runtime')?.kind).toBe('verified-runtime');
+  });
 });
 
 describe('GitHub Pages paths', () => {

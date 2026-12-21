@@ -33,14 +33,15 @@
     "name": "Study2Work",
     "url": "https://github.com/daovanhung-dev/Study2Work",
     "defaultBranch": "main",
-    "defaultSha": "bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3",
+    "defaultSha": "dd02f485583fdb20d8c13abcd52dfa39cbf539b9",
     "newestBranch": "develop",
-    "newestBranchSha": "376054183df9b611c65b14c4e650037b051fb49f",
+    "newestBranchSha": "055c5ca3cc3120e1932a243ce801201be152e80b",
     "remoteBranchCount": 8,
     "tagCount": 0,
     "windowCommitCount": 128,
     "auditMode": "full-history",
-    "state": "available"
+    "state": "available",
+    "coverageNote": "Public main and develop head SHAs refreshed from GitHub on 2026-12-21. Branch, tag, and window commit counts remain from the 2026-10-30 audit and were not refreshed. Component-level source claims link to their separately recorded historical commits."
   },
   {
     "id": "hvc-new",

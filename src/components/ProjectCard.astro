@@ -14,6 +14,7 @@ interface Props {
       stack: string[];
       featured?: boolean;
       storeUrl?: string;
+      brandLogo?: { file: string; alt: string; width: number; height: number };
       coverImage?: { file: string; alt: string; width: number; height: number };
       gallery?: { file: string; alt: string; caption: string }[];
     };
@@ -28,6 +29,12 @@ const cover = project.data.coverImage ?? project.data.gallery?.[0];
   {cover && (
     <a class="project-card__cover" href={sitePath('/projects/' + project.id)}>
       <img src={siteAsset(cover.file)} alt={cover.alt} width={project.data.coverImage?.width ?? 698} height={project.data.coverImage?.height ?? 1600} loading="lazy" decoding="async" />
+    </a>
+  )}
+  {project.data.brandLogo && (
+    <a class="project-card__brand" href={sitePath('/projects/' + project.id)} aria-label={'Xem dự án ' + project.data.title}>
+      <img src={siteAsset(project.data.brandLogo.file)} alt={project.data.brandLogo.alt} width={project.data.brandLogo.width} height={project.data.brandLogo.height} loading="lazy" decoding="async" />
+      <span>Study2Work</span>
     </a>
   )}
   <div class="project-card__top">

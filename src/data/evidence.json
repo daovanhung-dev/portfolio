@@ -115,6 +115,26 @@
     "publicSafe": true
   },
   {
+    "id": "ev-study-brand-source",
+    "kind": "verified-source",
+    "repoId": "study2work",
+    "path": "apps/study-client/public/brand/study2work-mark.png",
+    "commitSha": "055c5ca3cc3120e1932a243ce801201be152e80b",
+    "branch": "develop",
+    "url": "https://github.com/daovanhung-dev/Study2Work/blob/055c5ca3cc3120e1932a243ce801201be152e80b/apps/study-client/public/brand/study2work-mark.png",
+    "observedAt": "2026-12-21",
+    "note": "The current public develop head contains the selected Study2Work mark asset. This confirms source presence and brand asset provenance, not application deployment or product-wide operation.",
+    "publicSafe": true
+  },
+  {
+    "id": "ev-study-demo-runtime",
+    "kind": "verified-runtime",
+    "url": "https://study.s2w.click",
+    "observedAt": "2026-12-21",
+    "note": "Signed in with the dedicated public Student demo account, opened the student profile, and signed out. The public course list showed no published courses. This verifies only the observed Study Web flow; it does not verify other Study pages, Work, AI, data infrastructure, security, or end-to-end integration.",
+    "publicSafe": true
+  },
+  {
     "id": "ev-study-contracts",
     "kind": "design-doc",
     "repoId": "study2work",
@@ -408,8 +428,8 @@
   {
     "id": "ev-study-role",
     "kind": "user-attested",
-    "observedAt": "2026-10-30",
-    "note": "TechLead role and the listed product, architecture, DD, database and API contribution scope are user-attested; repository is team work and runtime remains unverified.",
+    "observedAt": "2026-12-21",
+    "note": "The project author describes the TechLead role and end-to-end contribution from product idea, research and business scenarios through system design, diagrams, API/database Detail Design, coding and deployment. Public repository source does not establish individual authorship; only the separately cited Study student login/profile flow was checked live.",
     "publicSafe": true
   },
   {

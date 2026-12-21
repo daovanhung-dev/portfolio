@@ -6,14 +6,31 @@
   "order": 2,
   "role": "TechLead",
   "period": "2026",
-  "summary": "Tôi dẫn dắt Study2Work với vai trò TechLead, định hình nền tảng EdTech–HRTech từ ý tưởng, kiến trúc và thiết kế đến coding, nối học tập với bằng chứng năng lực và cơ hội nghề nghiệp.",
+  "summary": "Tôi thực hiện Study2Work từ định hướng sản phẩm, tài liệu và kiến trúc đến coding, đưa Study Web lên live; HR có thể thử tài khoản Học viên.",
   "status": "partial",
+  "brandLogo": {
+    "file": "projects/study2work/study2work-mark.svg",
+    "alt": "Biểu trưng S2W của Study2Work",
+    "width": 256,
+    "height": 256
+  },
+  "demoAccess": {
+    "url": "https://study.s2w.click",
+    "email": "hr-demo-s2w-20261221-5ed0641fea@example.com",
+    "password": "0b75be9fb2e21fe5c156d1e43c91b964d0c0",
+    "accountType": "Học viên",
+    "scope": [
+      "Đăng nhập với vai trò Học viên và mở hồ sơ demo.",
+      "Danh sách khóa học công khai đang trống; chưa thể thử ghi danh hoặc học bài."
+    ],
+    "note": "Đây là tài khoản công khai dùng chung; hồ sơ demo có thể thay đổi khi người khác trải nghiệm. Vui lòng không nhập thông tin cá nhân thật."
+  },
   "featureProofs": [
     {
       "id": "s2w-study-api-source",
       "label": "Study API · 66 API ID có route source",
       "state": "partial",
-      "limitation": "Đối chiếu tại develop @ 376054183df9b611c65b14c4e650037b051fb49f; không chứng minh runtime hoặc deployment. API #99–103 có DD nhưng chưa có route source.",
+      "limitation": "Source audit ngày 30/10/2026 tại develop @ 376054183df9b611c65b14c4e650037b051fb49f; không chứng minh runtime hoặc deployment. API #99–103 có DD nhưng chưa có route trong snapshot đó.",
       "evidenceIds": ["ev-study-api-source"]
     },
     {
@@ -50,6 +67,13 @@
       "state": "design",
       "limitation": "Khóa học miễn phí, hỗ trợ AI cho học tập/CV/JD và tích hợp Study–Work là định hướng sản phẩm; chưa được xác nhận là tính năng đang chạy.",
       "evidenceIds": ["ev-study-contracts", "ev-ai-api-source"]
+    },
+    {
+      "id": "s2w-student-demo-runtime",
+      "label": "Study Web · đăng nhập và hồ sơ Học viên",
+      "state": "deployed-verified",
+      "limitation": "Kiểm tra live ngày 21/12/2026 bằng tài khoản HR demo. Đăng nhập, hồ sơ và đăng xuất hoạt động; danh sách khóa học công khai trống. Đây không phải xác nhận end-to-end cho toàn bộ Study2Work.",
+      "evidenceIds": ["ev-study-demo-runtime"]
     }
   ],
   "stack": [
@@ -70,15 +94,18 @@
     "OpenAPI & event contracts"
   ],
   "limitations": [
-    "Đối chiếu hai snapshot: develop @ 376054183df9b611c65b14c4e650037b051fb49f và main mặc định @ bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3. Kiến trúc tám package được tổng hợp qua hai nhánh, không cùng hiện diện trong một snapshot.",
-    "Không có demo hoặc production đã xác nhận. Study–Work integration là target chưa wired; Work Mobile là prototype, AI API ở mức thử nghiệm, DB Admin local-only.",
-    "Source tại develop có route cho 66 Study API IDs và 21 Work API operations; API #99–103 đang ở mức DD và chưa có route trong snapshot này."
+    "Source audit ngày 30/10/2026 đối chiếu develop @ 376054183df9b611c65b14c4e650037b051fb49f và main @ bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3. Kiến trúc tám package được tổng hợp qua hai nhánh, không cùng hiện diện trong một snapshot.",
+    "Study Web hiện có luồng live hẹp đã kiểm tra: đăng nhập, hồ sơ Học viên và đăng xuất. Danh sách khóa học công khai hiện trống; không suy rộng kết quả này sang các domain hoặc tính năng khác.",
+    "Study–Work integration là target chưa wired; Work Mobile là prototype, AI API ở mức thử nghiệm, DB Admin local-only.",
+    "Source tại snapshot develop nêu trên có route cho 66 Study API IDs và 21 Work API operations; API #99–103 đang ở mức DD và chưa có route trong snapshot đó."
   ],
   "caseSlugs": ["study2work-contracts-runtime"],
   "featured": true,
   "availability": "unknown",
   "evidenceIds": [
     "ev-study-role",
+    "ev-study-brand-source",
+    "ev-study-demo-runtime",
     "ev-study-api-source",
     "ev-study-contracts",
     "ev-work-api-source",
@@ -129,6 +156,13 @@
     <a class="s2w-inline-source" href="https://baochinhphu.vn/lua-dao-tuyen-dung-truc-tuyen-bay-tinh-vi-nham-vao-nguoi-tim-viec-1022509300917299.htm" target="_blank" rel="noreferrer">Cổng Thông tin Chính phủ · cảnh báo lừa đảo tuyển dụng trực tuyến <span aria-hidden="true">↗</span></a>
   </section>
 
+  <section class="s2w-section" aria-labelledby="s2w-live-title">
+    <p class="s2w-kicker">Study Web · live check</p>
+    <h2 id="s2w-live-title">HR có thể kiểm tra tài khoản học viên</h2>
+    <p>Ngày 21/12/2026, tôi mở Study tại <code>study.s2w.click</code>, đăng nhập bằng tài khoản demo Học viên, xem hồ sơ rồi đăng xuất. Trang công khai cho biết hiện chưa có khóa học nào được xuất bản, nên chưa thể đi tiếp qua ghi danh hoặc học bài.</p>
+    <p class="s2w-callout">Đây là bằng chứng cho một luồng Study cụ thể. Nó không xác nhận hoạt động của Work, AI, hạ tầng dữ liệu hoặc tích hợp Study–Work.</p>
+  </section>
+
   <section class="s2w-section" aria-labelledby="s2w-vision-title">
     <p class="s2w-kicker">Tầm nhìn sản phẩm · target</p>
     <h2 id="s2w-vision-title">Một hành trình liền mạch từ học đến tuyển dụng</h2>
@@ -146,7 +180,7 @@
   <section class="s2w-section" aria-labelledby="s2w-architecture-title">
     <p class="s2w-kicker">Kiến trúc repository</p>
     <h2 id="s2w-architecture-title">Tám deployable units, trạng thái theo từng phần</h2>
-    <p>Monorepo tách các bề mặt Study, Work, AI và DB Admin theo trách nhiệm. Tám package dưới đây được tổng hợp từ hai snapshot: phần lớn source ở <code>develop</code>; Study Web và DB Admin được đối chiếu trên <code>main</code>. Đây là kiến trúc repository qua các nhánh, không khẳng định có tám dịch vụ production trong cùng một snapshot.</p>
+    <p>Monorepo tách các bề mặt Study, Work, AI và DB Admin theo trách nhiệm. Tám package dưới đây được tổng hợp từ source audit ngày 30/10/2026: phần lớn source ở <code>develop</code>; Study Web và DB Admin được đối chiếu trên <code>main</code>. Đây là kiến trúc repository qua các nhánh, không khẳng định có tám dịch vụ production trong cùng một snapshot.</p>
     <div class="s2w-architecture-grid">
       <article class="s2w-architecture-card"><span class="s2w-domain">STUDY · WEB</span><h3>Study Web</h3><p>Vue 3 · TypeScript · Vite. Source được đối chiếu trên <code>main</code>; <code>develop</code> có inventory 83 surfaces dạng tài liệu thiết kế, không đại diện 83 màn hình runtime.</p><span class="s2w-state s2w-state--partial">Source · main</span></article>
       <article class="s2w-architecture-card"><span class="s2w-domain">STUDY · API</span><h3>Study API</h3><p>Python · FastAPI · Pydantic · SQLAlchemy/psycopg · PostgreSQL/Neon.</p><span class="s2w-state s2w-state--partial">66 API IDs có route source</span></article>
@@ -162,13 +196,15 @@
 
   <section class="s2w-section" aria-labelledby="s2w-contribution-title">
     <p class="s2w-kicker">Đóng góp cá nhân</p>
-    <h2 id="s2w-contribution-title">Tôi định hình sản phẩm và dẫn dắt kỹ thuật</h2>
-    <p>Với vai trò TechLead, tôi kết nối bài toán người học và doanh nghiệp với tầm nhìn sản phẩm, kiến trúc và triển khai kỹ thuật.</p>
+    <h2 id="s2w-contribution-title">Tôi thực hiện dự án từ ý tưởng đến triển khai</h2>
+    <p>Thông tin về vai trò TechLead và phạm vi công việc dưới đây theo chia sẻ trực tiếp của tôi. Source công khai giúp đối chiếu kiến trúc, tài liệu và route tại từng snapshot; source không xác định tác giả từng file.</p>
     <ul class="s2w-contributions">
-      <li>Tôi khởi xướng ý tưởng, nghiên cứu thị trường và xây dựng kịch bản nghiệp vụ cho hành trình học tập đến việc làm.</li>
-      <li>Tôi định hình kiến trúc tổng thể, lựa chọn công nghệ và thiết kế toàn bộ diagram hệ thống.</li>
-      <li>Tôi thiết kế toàn bộ Detail Design cho API và mô hình cơ sở dữ liệu.</li>
-      <li>Tôi trực tiếp coding codebase và các API #1–8, #48–103.</li>
+      <li><strong>Khởi động và product discovery:</strong> tôi khởi xướng ý tưởng, nghiên cứu bài toán người học và nhà tuyển dụng, xác định mục tiêu sản phẩm và các kịch bản nghiệp vụ cốt lõi.</li>
+      <li><strong>Định hình sản phẩm:</strong> tôi thiết kế hành trình Learn → Practice → Evidence → Career Profile/CV → Jobs → Applications; tách rõ mục tiêu sản phẩm với những phần đã có source hoặc đã chạy.</li>
+      <li><strong>Kiến trúc và hệ thống:</strong> tôi phân chia domain Study, Work, AI và DB Admin, chọn công nghệ cho từng package, vẽ toàn bộ system diagrams để mô tả cấu trúc và quan hệ giữa các thành phần.</li>
+      <li><strong>Tài liệu kỹ thuật và dữ liệu:</strong> tôi thiết kế API Detail Design và mô hình cơ sở dữ liệu, ghi lại hợp đồng và cấu trúc cần thiết cho các luồng sản phẩm.</li>
+      <li><strong>Implementation:</strong> tôi trực tiếp coding codebase và API #1–8, #48–103 theo phạm vi mình phụ trách. Trong snapshot <code>develop</code> được audit ngày 30/10/2026, #99–103 vẫn ở mức DD và chưa có route; vì vậy trang phân biệt phần tôi trình bày với bằng chứng source của snapshot.</li>
+      <li><strong>Deployment và kiểm tra:</strong> tôi đưa Study Web lên <code>study.s2w.click</code>. HR có thể dùng tài khoản demo ở đầu trang để thử login và hồ sơ học viên; danh sách khóa học công khai hiện trống.</li>
     </ul>
   </section>
 
@@ -176,10 +212,10 @@
     <p class="s2w-kicker">Evidence & giới hạn</p>
     <h2 id="s2w-boundary-title">Source hiện tại, thiết kế và mục tiêu được tách riêng</h2>
     <ul>
-      <li>Snapshot <code>develop</code> có route cho 66 Study API IDs; #99–103 có tài liệu DD nhưng chưa có route trong source đã đối chiếu.</li>
+      <li>Trong source snapshot <code>develop</code> được audit ngày 30/10/2026, có route cho 66 Study API IDs; #99–103 có tài liệu DD nhưng chưa có route trong snapshot.</li>
       <li>Work API có 21 HTTP operations trong source. Số lượng route không tự chứng minh runtime hay chất lượng tích hợp.</li>
       <li>Study Web và DB Admin source được đối chiếu trên <code>main</code>; DB Admin vắng trong cây <code>apps/</code> của <code>develop</code>. 83 Study surfaces và 45 Work Mobile views là inventory/DD; Work Mobile là prototype.</li>
-      <li>Không có demo hoặc production đã xác nhận. GitHub là liên kết mã nguồn; các khả năng AI và hành trình Study–Work phía trên là định hướng.</li>
+      <li>Study Web có demo live giới hạn ở đăng nhập và hồ sơ Học viên. GitHub là liên kết mã nguồn; các khả năng AI và hành trình Study–Work phía trên là định hướng.</li>
     </ul>
   </section>
 </div>
