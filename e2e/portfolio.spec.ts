@@ -489,6 +489,17 @@ test('NanoBio presents its updated project details without stale on-device claim
 
   await page.goto(APP + 'projects/nanobio-local-cloud/');
   await expect(page.locator('main h1')).toHaveText('NanoBioAI - AI-Powered Wellness Platform');
+  const architectureTable = page.locator('.architecture-table table');
+  await expect(architectureTable).toHaveAccessibleName('Thành phần kiến trúc và công nghệ NanoBioAI');
+  await expect(architectureTable.getByRole('row')).toHaveCount(11);
+  await expect(architectureTable.getByRole('rowheader')).toHaveCount(10);
+  await expect(architectureTable).toContainText('Application Architecture');
+  await expect(architectureTable).toContainText('Nginx, Reverse Proxy, HTTPS');
+  await expect(architectureTable.evaluate((table) => table.scrollWidth <= table.clientWidth)).resolves.toBe(true);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(architectureTable.evaluate((table) => table.scrollWidth <= table.clientWidth)).resolves.toBe(true);
+  await expect(architectureTable.getByRole('rowheader', { name: 'Application Architecture' })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator('main')).toContainText(/SQLite/);
   await expect(page.locator('main')).toContainText(/FastAPI.*Ollama/);
   await expect(page.locator('main')).toContainText(/chưa xác minh/i);
