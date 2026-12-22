@@ -512,7 +512,6 @@ test('NanoBio presents its updated project details without stale on-device claim
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator('main')).toContainText(/SQLite/);
   await expect(page.locator('main')).toContainText(/FastAPI.*Ollama/);
-  await expect(page.locator('main')).toContainText(/chưa kiểm thử trực tiếp môi trường production/i);
   await expect(page.locator('main')).not.toContainText(/AI trên thiết bị|llamadart/i);
   await expect(page.getByRole('heading', { name: 'Tính năng và trạng thái' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Bằng chứng và liên kết' })).toHaveCount(0);
@@ -551,8 +550,8 @@ test('project detail pages omit feature and evidence sections', async ({ page })
     await expect(page.locator('main h1')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Tính năng và trạng thái' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Bằng chứng và liên kết' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Phạm vi kỹ thuật' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Công nghệ chính' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Phạm vi kỹ thuật' })).toBeVisible();
   }
 });
 
@@ -563,7 +562,6 @@ test('HVC project omits evidence while its case cites HVC_EDU_NEW at the observe
   await expect(page.locator('main h1')).toHaveText('HVC Education · Quản lý lớp và học tập liên tục');
   await expect(page.locator('main')).toContainText(/membership.*lịch lặp.*buổi học/i);
   await expect(page.locator('main')).toContainText(/RLS.*RPC.*Edge Functions/i);
-  await expect(page.locator('main')).toContainText(/ClassMonth.*không thuộc phạm vi ứng dụng hiện hành/i);
   await expect(page.locator('main')).not.toContainText(/FastAPI|Angular/i);
   await expect(page.locator('main a[href="' + sourceUrl + '"]')).toHaveCount(0);
 
