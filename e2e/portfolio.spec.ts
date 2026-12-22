@@ -183,7 +183,7 @@ const capabilityFixtures = [
 const ROUTES = [
   { path: '', heading: 'Đào Văn Hùng' },
   { path: 'projects/', heading: 'Dự án tiêu biểu' },
-  { path: 'projects/nanobio-local-cloud/', heading: 'NanoBioAI · Nabi, trợ lý wellness Flutter và AI tự host' },
+  { path: 'projects/nanobio-local-cloud/', heading: 'NanoBioAI - AI-Powered Wellness Platform' },
   { path: 'projects/hvc-implementation-evolution/', heading: 'HVC Education · Quản lý lớp và học tập liên tục' },
   { path: 'projects/labvnua-student-app/', heading: 'EduAI' },
   { path: 'experience/', heading: 'Kinh nghiệm' },
@@ -477,25 +477,25 @@ test('EduAI project uses current branding and links to its pinned source', async
   await expect(page.locator('main a[href="' + sourceUrl + '"]').first()).toBeVisible();
 });
 
-test('NanoBio presents local data and authenticated self-hosted AI without stale on-device claims', async ({ page }) => {
+test('NanoBio presents its updated project details without stale on-device claims', async ({ page }) => {
   const storeUrl = 'https://play.google.com/store/apps/details?id=com.nanobioai.app';
   await page.goto(APP);
-  const nanoCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI · Nabi' });
+  const nanoCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI - AI-Powered Wellness Platform' });
   const coverImage = nanoCard.locator('.project-card__cover img');
   await expect(coverImage).toHaveAttribute('src', APP + 'projects/nanobio/logo.jpg');
-  await expect(coverImage).toHaveAttribute('alt', /Logo Nabi/);
+  await expect(coverImage).toHaveAttribute('alt', 'NanoBioAI - AI-Powered Wellness Platform');
   await expect.poll(() => coverImage.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(nanoCard.getByRole('link', { name: 'Google Play' })).toHaveAttribute('href', storeUrl);
 
   await page.goto(APP + 'projects/nanobio-local-cloud/');
-  await expect(page.locator('main h1')).toContainText('NanoBioAI · Nabi');
+  await expect(page.locator('main h1')).toHaveText('NanoBioAI - AI-Powered Wellness Platform');
   await expect(page.locator('main')).toContainText(/SQLite/);
   await expect(page.locator('main')).toContainText(/FastAPI.*Ollama/);
-  await expect(page.locator('main')).toContainText(/chưa được xác minh/i);
+  await expect(page.locator('main')).toContainText(/chưa xác minh/i);
   await expect(page.locator('main')).not.toContainText(/AI trên thiết bị|llamadart/i);
   await expect(page.getByRole('link', { name: 'Tải ứng dụng trên Google Play' })).toHaveAttribute('href', storeUrl);
   await expect(page.getByRole('link', { name: 'Mở Google Play' }).first()).toHaveAttribute('href', storeUrl);
-  await expect(page.locator('.feature-row').filter({ hasText: 'Ứng dụng Android đã phát hành trên Google Play' }).locator('[data-status="deployed-verified"]')).toBeVisible();
+  await expect(page.locator('.feature-row').filter({ hasText: 'Phát hành ứng dụng Android trên Google Play' }).locator('[data-status="deployed-verified"]')).toBeVisible();
 
   const gallery = page.locator('.project-gallery');
   const screenshots = gallery.locator('img[data-project-screenshot]');
@@ -635,7 +635,7 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
     'ai-local-inference',
   ];
   const expectedRoles = [
-    'TechLead',
+    'Tech Lead / Full-stack Developer',
     'Technical Owner / Full-stack Developer',
     'Flutter Team Lead',
     'Full-stack Developer',
@@ -1263,31 +1263,33 @@ test('project filters enhance the static list and retain an all-items state', as
 
 test('Study2Work project and case separate product vision from source status', async ({ page }) => {
   await page.goto(APP + 'projects/');
-  const studyCard = page.locator('[data-project-card]').filter({ hasText: 'Study2Work · Từ học tập đến cơ hội nghề nghiệp' });
+  const studyCard = page.locator('[data-project-card]').filter({ hasText: 'Study2Work · Learning & Career Platform' });
   const cardLogo = studyCard.getByRole('img', { name: 'Biểu trưng S2W của Study2Work' });
   await expect(cardLogo).toHaveAttribute('src', APP + 'projects/study2work/study2work-mark.svg');
   await expect.poll(() => cardLogo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(256);
 
   await page.goto(APP + 'projects/study2work-contracts/');
-  await expect(page.getByRole('heading', { name: 'Study2Work · Từ học tập đến cơ hội nghề nghiệp' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Study2Work · Learning & Career Platform' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Biểu trưng S2W của Study2Work' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tôi thực hiện dự án từ ý tưởng đến triển khai' })).toBeVisible();
-  await expect(page.getByText(/tôi trực tiếp coding codebase và API #1–8, #48–103 theo phạm vi mình phụ trách/i)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Study2Work — Từ học tập đến việc làm' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vai trò và đóng góp cá nhân' })).toBeVisible();
+  await expect(page.locator('.s2w-contributions')).toContainText('Full-stack Development');
   await expect(page.getByText(/user-attested|do người sở hữu xác nhận|theo xác nhận cá nhân/i)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Tám deployable units, trạng thái theo từng phần' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kiến trúc monorepo đa phân hệ' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Đã thử luồng học viên' })).toBeVisible();
   const demoPanel = page.getByRole('region', { name: 'Thử đăng nhập và hồ sơ học viên' });
   await expect(demoPanel.getByText('hr-demo-s2w-20261221-5ed0641fea@example.com')).toBeVisible();
   await expect(demoPanel.getByText('0b75be9fb2e21fe5c156d1e43c91b964d0c0')).toBeVisible();
   await expect(demoPanel).toContainText('không có quyền quản trị');
   await expect(demoPanel).toContainText('Danh sách khóa học công khai hiện trống');
+  await expect(demoPanel).toContainText('Danh sách khóa học công khai chưa có dữ liệu; chưa thử được ghi danh hoặc học bài.');
   await expect(page.getByRole('link', { name: 'Mở Study2Work để trải nghiệm' })).toHaveAttribute('href', /^https:\/\/study\.s2w\.click\/?$/);
   await expect(page.getByRole('link', { name: /Mở mã nguồn Study2Work/ })).toHaveAttribute(
     'href',
     'https://github.com/daovanhung-dev/Study2Work',
   );
-  await expect(page.getByText(/AI matching, AI tutor/i)).toBeVisible();
-  await expect(page.getByText(/#99–103 có tài liệu DD nhưng chưa có route/i).first()).toBeVisible();
+  await expect(page.getByText(/CV\/JD matching/i).first()).toBeVisible();
+  await expect(page.getByText(/Study API #99–103 mới có DD/i).first()).toBeVisible();
 
   await page.goto(APP + 'case-studies/study2work-contracts-runtime/');
   await expect(page.getByRole('heading', { name: 'Study2Work — Thiết kế hệ thống từ học tập đến việc làm' })).toBeVisible();
