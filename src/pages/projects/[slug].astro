@@ -2,9 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
-import EvidenceList from '../../components/EvidenceList.astro';
 import CaseCard from '../../components/CaseCard.astro';
-import { publicEvidenceFor } from '../../utils/evidence';
 import { siteAsset, sitePath } from '../../utils/paths';
 
 export async function getStaticPaths() {
@@ -15,7 +13,6 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { Content } = await render(project);
 const relatedCases = (await getCollection('cases')).filter((item) => project.data.caseSlugs.includes(item.id));
-const sourceRefs = publicEvidenceFor(project.data.evidenceIds);
 const pageDescription = project.data.summary.slice(0, 155);
 ---
 
@@ -103,27 +100,6 @@ const pageDescription = project.data.summary.slice(0, 155);
                 </figure>
               ))}
             </div>
-          </section>
-        )}
-        <section class="detail-section">
-          <h2>Tính năng và trạng thái</h2>
-          <ul class="feature-list">
-            {project.data.featureProofs.map((feature) => (
-              <li class="feature-row">
-                <div class="feature-row__top">
-                  <h3>{feature.label}</h3>
-                  <StatusBadge status={feature.state} />
-                </div>
-                {feature.limitation && <p>{feature.limitation}</p>}
-                <EvidenceList ids={feature.evidenceIds} compact />
-              </li>
-            ))}
-          </ul>
-        </section>
-        {sourceRefs.length > 0 && (
-          <section class="detail-section">
-            <h2>Bằng chứng và liên kết</h2>
-            <EvidenceList ids={project.data.evidenceIds} />
           </section>
         )}
         {relatedCases.length > 0 && (

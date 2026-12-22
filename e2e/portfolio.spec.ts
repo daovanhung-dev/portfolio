@@ -456,7 +456,7 @@ test('Ubuntu Server runbook copies exact commands', async ({ page, context }) =>
   await expect(systemd).toBeVisible();
 });
 
-test('EduAI project uses current branding and links to its pinned source', async ({ page }) => {
+test('EduAI project uses current branding and omits the evidence section', async ({ page }) => {
   const sourceUrl = 'https://github.com/daovanhung-dev/LabVnua/blob/72c1090e7a76e0a10e9feb3e429fb86ba4c0c67b/README.md';
 
   await page.goto(APP);
@@ -474,7 +474,7 @@ test('EduAI project uses current branding and links to its pinned source', async
   await expect(page.locator('main')).toContainText(/một số mục menu chưa được nối thành luồng hoàn chỉnh/i);
   await expect(page.locator('main')).toContainText(/chưa chạy ứng dụng.*xác minh dịch vụ\/production/i);
   await expect(page.locator('main')).not.toContainText('LabVnua');
-  await expect(page.locator('main a[href="' + sourceUrl + '"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="' + sourceUrl + '"]')).toHaveCount(0);
 });
 
 test('NanoBio presents its updated project details without stale on-device claims', async ({ page }) => {
@@ -502,11 +502,12 @@ test('NanoBio presents its updated project details without stale on-device claim
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator('main')).toContainText(/SQLite/);
   await expect(page.locator('main')).toContainText(/FastAPI.*Ollama/);
-  await expect(page.locator('main')).toContainText(/chưa xác minh/i);
+  await expect(page.locator('main')).toContainText(/chưa kiểm thử trực tiếp môi trường production/i);
   await expect(page.locator('main')).not.toContainText(/AI trên thiết bị|llamadart/i);
+  await expect(page.getByRole('heading', { name: 'Tính năng và trạng thái' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Bằng chứng và liên kết' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Tải ứng dụng trên Google Play' })).toHaveAttribute('href', storeUrl);
-  await expect(page.getByRole('link', { name: 'Mở Google Play' }).first()).toHaveAttribute('href', storeUrl);
-  await expect(page.locator('.feature-row').filter({ hasText: 'Phát hành ứng dụng Android trên Google Play' }).locator('[data-status="deployed-verified"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Case study liên quan' })).toBeVisible();
 
   const gallery = page.locator('.project-gallery');
   const screenshots = gallery.locator('img[data-project-screenshot]');
@@ -526,7 +527,26 @@ test('NanoBio presents its updated project details without stale on-device claim
   await expect(page.locator('a[href="https://github.com/daovanhung-dev/NanoBioAI/blob/d867cd134fd03635022af306229d8a0c3ef64c8e/backend/src/nanobio_backend/modules/edge_api/router.py"]')).toBeVisible();
 });
 
-test('HVC project and case describe only HVC_EDU_NEW at the observed source commit', async ({ page }) => {
+test('project detail pages omit feature and evidence sections', async ({ page }) => {
+  const projectPaths = [
+    'projects/nanobio-local-cloud/',
+    'projects/study2work-contracts/',
+    'projects/hvc-implementation-evolution/',
+    'projects/labvnua-student-app/',
+    'projects/ai-local-inference/',
+  ];
+
+  for (const path of projectPaths) {
+    await page.goto(APP + path);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tính năng và trạng thái' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Bằng chứng và liên kết' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Công nghệ chính' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Phạm vi kỹ thuật' })).toBeVisible();
+  }
+});
+
+test('HVC project omits evidence while its case cites HVC_EDU_NEW at the observed source commit', async ({ page }) => {
   const sourceUrl = 'https://github.com/daovanhung-dev/HVC_EDU_NEW/tree/c2b0f5f47466204b39f69eaa17616e14a1b5ebd3/frontend/src';
 
   await page.goto(APP + 'projects/hvc-implementation-evolution/');
@@ -535,7 +555,7 @@ test('HVC project and case describe only HVC_EDU_NEW at the observed source comm
   await expect(page.locator('main')).toContainText(/RLS.*RPC.*Edge Functions/i);
   await expect(page.locator('main')).toContainText(/ClassMonth.*không thuộc phạm vi ứng dụng hiện hành/i);
   await expect(page.locator('main')).not.toContainText(/FastAPI|Angular/i);
-  await expect(page.locator('main a[href="' + sourceUrl + '"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="' + sourceUrl + '"]')).toHaveCount(0);
 
   await page.goto(APP + 'case-studies/hvc-implementation-evolution/');
   await expect(page.locator('main h1')).toHaveText('HVC_EDU_NEW · Xây luồng quản lý lớp và học tập liên tục');
