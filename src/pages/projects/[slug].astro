@@ -81,7 +81,7 @@ const pageDescription = project.data.summary.slice(0, 155);
       )}
     </header>
     <div class:list={['detail-body', { 'detail-body--study2work': project.data.id === 'study2work' }]}>
-      <article class:list={['prose', { 'study2work-prose': project.data.id === 'study2work' }]}>
+      <article class:list={['prose', 'project-prose', { 'study2work-prose': project.data.id === 'study2work' }]}>
         <Content />
         {project.data.gallery.length > 0 && (
           <section class="project-gallery" aria-labelledby="project-gallery-title">
