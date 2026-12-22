@@ -64,6 +64,7 @@ const projects = defineCollection({
     limitations: z.array(z.string()).min(1),
     caseSlugs: z.array(z.string()).default([]),
     featured: z.boolean().default(false),
+    featuredOnHome: z.boolean().default(false),
   }),
 });
 

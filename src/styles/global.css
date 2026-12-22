@@ -347,7 +347,7 @@ body:has(.experience-detail-hero) > .ambient-player {
 .project-card__period { color: var(--subtle); font: 400 .68rem ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 .project-card__cover { display: flex; align-items: center; justify-content: center; height: 220px; overflow: hidden; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-raised); }
 .project-card__cover img { display: block; width: auto; height: 100%; max-width: 100%; object-fit: contain; }
-.project-card__brand { display: flex; min-height: 126px; align-items: center; justify-content: center; gap: .8rem; margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-raised); }
+.project-card__brand { display: flex; min-height: 220px; align-items: center; justify-content: center; gap: .8rem; margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-raised); }
 .project-card__brand img { width: 76px; height: 76px; border: 1px solid #dce1e8; border-radius: 15px; background: #f6f8fb; object-fit: contain; }
 .project-card__brand span { color: var(--text); font-size: clamp(1.2rem, 2vw, 1.55rem); font-weight: 750; letter-spacing: -.04em; }
 .project-card__brand:hover span { color: var(--accent); }
@@ -746,57 +746,26 @@ body:has(.experience-detail-hero) > .ambient-player {
   flex: 0 0 auto;
   padding: .6rem 0 .6rem .6rem;
 }
-.home-page .project-grid,
 .home-page .case-grid {
   align-items: stretch;
   gap: clamp(.85rem, 1.5vw, 1.1rem);
 }
-.home-page .project-card,
 .home-page .case-card {
   height: 100%;
   padding: clamp(1rem, 2vw, 1.4rem);
   border-radius: 10px;
 }
-.home-page .project-card {
-  min-height: 0;
-}
-.home-page .project-card__cover,
-.home-page .project-card__brand {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  aspect-ratio: 16 / 7;
-  margin-bottom: 1rem;
-  border-radius: 7px;
-}
-.home-page .project-card__cover img {
-  max-width: 100%;
-  max-height: 100%;
-}
-.home-page .project-card__brand img {
-  width: clamp(3.5rem, 7vw, 4.75rem);
-  height: clamp(3.5rem, 7vw, 4.75rem);
-  flex: 0 0 auto;
-}
 .home-page .project-card__brand span {
   text-wrap: balance;
 }
-.home-page .project-card h2,
 .home-page .case-card h3 {
   margin-top: .95rem;
   font-size: clamp(1.15rem, 1.8vw, 1.45rem);
   line-height: 1.32;
   text-wrap: balance;
 }
-.home-page .project-card > p,
 .home-page .case-card > p {
   margin-bottom: 1rem;
-}
-.home-page .project-card__bottom {
-  margin-top: 1rem;
-}
-.home-page .project-card__actions {
-  gap: .75rem 1rem;
 }
 .home-page .case-card {
   min-height: 0;
@@ -829,16 +798,6 @@ body:has(.experience-detail-hero) > .ambient-player {
   }
   .home-page .section-heading > .text-link {
     padding: .35rem 0;
-  }
-  .home-page .project-card__brand {
-    gap: .65rem;
-    padding: .65rem;
-  }
-  .home-page .project-card__brand span {
-    font-size: 1.05rem;
-  }
-  .home-page .project-card__actions {
-    justify-content: flex-start;
   }
 }
 

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 const ubuntuAliases = JSON.parse(readFileSync(new URL('../src/data/ubuntuServerAliases.json', import.meta.url), 'utf8')) as Array<{ slug: string; notice?: string }>;
@@ -1260,6 +1260,9 @@ test('homepage sections share a consistent card and project media rhythm', async
   await expect(page.getByRole('heading', { name: 'Dự án tiêu biểu' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cách tôi giải quyết vấn đề' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Cùng trao đổi về giải pháp kỹ thuật' })).toBeVisible();
+  const homeCards = page.locator('.home-page [data-project-card]');
+  await expect(homeCards).toHaveCount(4);
+  await expect(homeCards.filter({ hasText: 'ai_local · suy luận AI trên thiết bị' })).toHaveCount(0);
 
   const mediaFrames = page.locator('.home-page .project-card__cover, .home-page .project-card__brand');
   await expect(mediaFrames).toHaveCount(2);
@@ -1273,16 +1276,56 @@ test('homepage sections share a consistent card and project media rhythm', async
     expect(frameSizes.every((size) => size.width > 0 && size.height > 0)).toBe(true);
   }
 
-  const corners = await page.locator('.home-page .project-card, .home-page .case-card, .home-page .contact-card').evaluateAll((elements) =>
+  const projectCorners = await page.locator('.home-page .project-card').evaluateAll((elements) =>
     elements.map((element) => getComputedStyle(element).borderRadius),
   );
-  expect(new Set(corners)).toEqual(new Set(['10px']));
+  expect(new Set(projectCorners)).toEqual(new Set(['9px']));
+  const supportingCardCorners = await page.locator('.home-page .case-card, .home-page .contact-card').evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).borderRadius),
+  );
+  expect(new Set(supportingCardCorners)).toEqual(new Set(['10px']));
+});
+
+test('project cards share sizing and media between home and project catalog', async ({ page }) => {
+  const readCardMetrics = (card: Locator) => card.evaluate((element) => {
+    const media = element.querySelector<HTMLElement>('.project-card__cover, .project-card__brand');
+    const actions = element.querySelector<HTMLElement>('.project-card__bottom');
+    const cardBounds = element.getBoundingClientRect();
+    const actionBounds = actions?.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    return {
+      padding: style.padding,
+      borderRadius: style.borderRadius,
+      minHeight: style.minHeight,
+      cardHeight: cardBounds.height,
+      mediaHeight: media?.getBoundingClientRect().height ?? null,
+      mediaBorderRadius: media ? getComputedStyle(media).borderRadius : null,
+      actionBottomGap: actionBounds ? Math.round(cardBounds.bottom - actionBounds.bottom) : null,
+    };
+  });
+
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(APP);
+    const homeCard = page.locator('.home-page [data-project-card]').filter({ hasText: 'NanoBioAI - AI-Powered Wellness Platform' });
+    const homeMetrics = await readCardMetrics(homeCard);
+
+    await page.goto(APP + 'projects/');
+    const catalogCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI - AI-Powered Wellness Platform' });
+    await expect(page.getByRole('link', { name: /ai_local · suy luận AI trên thiết bị/ })).toBeVisible();
+    expect(await readCardMetrics(catalogCard)).toEqual(homeMetrics);
+    const catalogMediaFrames = page.locator('.project-card__cover, .project-card__brand');
+    await expect(catalogMediaFrames).toHaveCount(2);
+    const frameHeights = await catalogMediaFrames.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
+    expect(Math.abs(frameHeights[0] - frameHeights[1])).toBeLessThanOrEqual(1);
+  }
 });
 
 test('project filters enhance the static list and retain an all-items state', async ({ page, browser }) => {
   await page.goto(APP + 'projects/');
   const cards = page.locator('[data-project-card]');
   await expect(cards).toHaveCount(5);
+  await expect(page.getByRole('link', { name: /ai_local · suy luận AI trên thiết bị/ })).toBeVisible();
   await expect(cards.locator('[data-status]')).toHaveCount(0);
   const mobileAi = page.getByRole('button', { name: 'Mobile & AI' });
   await mobileAi.click();

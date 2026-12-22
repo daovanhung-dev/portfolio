@@ -12,7 +12,7 @@ const [profiles, allProjects, allCases] = await Promise.all([
 ]);
 const profile = profiles[0].data;
 const featuredProjects = allProjects
-  .filter((item) => item.data.featured)
+  .filter((item) => item.data.featuredOnHome)
   .sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)
     || a.data.title.localeCompare(b.data.title, 'vi'));
 const featuredCases = allCases
