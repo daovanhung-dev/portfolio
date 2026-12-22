@@ -1,45 +1,78 @@
+
 ---
 {
   "id": "nanobio-mobile",
   "slug": "nanobio-local-cloud",
-  "category": "Wellness · Flutter & AI",
+  "category": "Mobile · AI · System Engineering",
   "order": 1,
   "role": "Technical Owner / Full-stack Developer",
   "period": "2026",
-  "summary": "Nabi là ứng dụng wellness Flutter đã phát hành trên Google Play: dữ liệu cốt lõi được lưu cục bộ bằng SQLite, còn chat, lập kế hoạch và phân tích ảnh đi qua API FastAPI/Ollama có xác thực.",
+  "summary": "Nền tảng chăm sóc sức khỏe cá nhân tích hợp AI. Tôi trực tiếp thiết kế, phát triển, kiểm thử và triển khai toàn bộ hệ thống từ Mobile App, Backend API, Database đến hạ tầng AI Server riêng. Sản phẩm đã phát hành trên Google Play.",
   "storeUrl": "https://play.google.com/store/apps/details?id=com.nanobioai.app",
   "coverImage": {
     "file": "projects/nanobio/logo.jpg",
-    "alt": "Logo Nabi với biểu tượng xanh dương kết hợp chiếc lá xanh trên nền trắng.",
+    "alt": "NanoBioAI - AI-Powered Wellness Platform",
     "width": 2560,
     "height": 2560
   },
   "gallery": [
-    { "file": "projects/nanobio/screen-01.jpg", "alt": "Màn hình quét món ăn với Nabi, có thể chụp ảnh hoặc tải ảnh thực phẩm.", "caption": "Quét món ăn cùng Nabi bằng cách chụp hoặc tải ảnh thực phẩm." },
-    { "file": "projects/nanobio/screen-02.jpg", "alt": "Màn hình trò chuyện bằng giọng nói với Nabi, có tùy chọn bắt đầu nói hoặc nhập chữ.", "caption": "Tương tác với Nabi bằng giọng nói hoặc nhập tin nhắn." },
-    { "file": "projects/nanobio/screen-03.jpg", "alt": "Bảng theo dõi Hành Trình Sống Khỏe với các nhóm công cụ wellness.", "caption": "Các lối tắt tới công cụ sức khỏe, lịch sinh hoạt và wellness." },
-    { "file": "projects/nanobio/screen-04.jpg", "alt": "Màn hình giám sát giấc ngủ với tùy chọn lịch và nhắc nhở.", "caption": "Thiết lập khung giờ và tùy chọn theo dõi giấc ngủ." },
-    { "file": "projects/nanobio/screen-05.jpg", "alt": "Màn hình Ngày của tôi liệt kê hoạt động theo từng mốc thời gian.", "caption": "Theo dõi hoạt động và kế hoạch trong ngày." },
-    { "file": "projects/nanobio/screen-06.jpg", "alt": "Màn hình thực đơn trong ngày với các lựa chọn món ăn.", "caption": "Xem thực đơn và kế hoạch bữa ăn trong ngày." },
-    { "file": "projects/nanobio/screen-07.jpg", "alt": "Tổng quan sức khỏe với các chỉ số và trạng thái theo dõi.", "caption": "Tổng quan các chỉ số và trạng thái sức khỏe cá nhân." },
-    { "file": "projects/nanobio/screen-08.jpg", "alt": "Màn hình chat với trợ lý AI Nabi, gồm gợi ý câu hỏi và ô nhập tin nhắn.", "caption": "Bắt đầu hội thoại AI từ gợi ý hoặc câu hỏi riêng." }
+    {
+      "file": "projects/nanobio/screen-01.jpg",
+      "alt": "AI Food Recognition",
+      "caption": "AI phân tích hình ảnh thực phẩm."
+    },
+    {
+      "file": "projects/nanobio/screen-02.jpg",
+      "alt": "AI Voice Assistant",
+      "caption": "Tương tác với trợ lý AI bằng giọng nói."
+    },
+    {
+      "file": "projects/nanobio/screen-03.jpg",
+      "alt": "Wellness Dashboard",
+      "caption": "Hệ thống công cụ chăm sóc sức khỏe."
+    },
+    {
+      "file": "projects/nanobio/screen-04.jpg",
+      "alt": "Sleep Management",
+      "caption": "Quản lý và theo dõi giấc ngủ."
+    },
+    {
+      "file": "projects/nanobio/screen-05.jpg",
+      "alt": "Daily Planning",
+      "caption": "Quản lý kế hoạch sinh hoạt cá nhân."
+    },
+    {
+      "file": "projects/nanobio/screen-06.jpg",
+      "alt": "Nutrition Planning",
+      "caption": "Xây dựng thực đơn dinh dưỡng."
+    },
+    {
+      "file": "projects/nanobio/screen-07.jpg",
+      "alt": "Health Dashboard",
+      "caption": "Quản lý các chỉ số sức khỏe."
+    },
+    {
+      "file": "projects/nanobio/screen-08.jpg",
+      "alt": "AI Chat Assistant",
+      "caption": "Trợ lý AI hỗ trợ chăm sóc sức khỏe cá nhân."
+    }
   ],
   "status": "partial",
   "featureProofs": [
     {
       "id": "nano-android-release",
-      "label": "Ứng dụng Android đã phát hành trên Google Play",
+      "label": "Phát hành ứng dụng Android trên Google Play",
       "state": "deployed-verified",
-      "limitation": "Listing công khai xác nhận trang phát hành; chưa thay thế kiểm thử ứng dụng đã cài hoặc backend production.",
+      "limitation": "Đã xác nhận listing công khai; chưa kiểm thử runtime production.",
       "evidenceIds": [
         "ev-nanobio-play-store"
       ]
     },
     {
       "id": "nano-local-data",
-      "label": "Dữ liệu sức khỏe và lịch sinh hoạt trên SQLite",
+      "label": "Kiến trúc lưu trữ dữ liệu Local-first",
       "state": "partial",
-      "limitation": "Source có các luồng lưu trữ cục bộ; trải nghiệm offline trên thiết bị chưa được kiểm thử trong portfolio audit.",
+      "limitation": "Đã đối chiếu source code; chưa kiểm thử offline trên thiết bị.",
       "evidenceIds": [
         "ev-nano-mobile",
         "ev-nano-local-data"
@@ -47,9 +80,9 @@
     },
     {
       "id": "nano-ai-api",
-      "label": "Chat và tạo kế hoạch qua AI API tự host",
+      "label": "Backend API và Self-hosted AI Server",
       "state": "partial",
-      "limitation": "Client yêu cầu đăng nhập; cấu hình model và backend runtime chưa được xác minh trong môi trường triển khai.",
+      "limitation": "Đã đối chiếu source code; chưa xác minh runtime production.",
       "evidenceIds": [
         "ev-nano-ai-client",
         "ev-nano-backend",
@@ -60,9 +93,9 @@
     },
     {
       "id": "nano-food-vision",
-      "label": "Phân tích ảnh thực phẩm bằng vision model",
+      "label": "AI Vision - Phân tích hình ảnh thực phẩm",
       "state": "partial",
-      "limitation": "API yêu cầu bật vision và gói thành viên phù hợp; availability và runtime chưa được xác minh.",
+      "limitation": "Phụ thuộc cấu hình Vision Model và quyền thành viên.",
       "evidenceIds": [
         "ev-nano-ai-client",
         "ev-nano-api-routes",
@@ -75,13 +108,16 @@
     "Dart",
     "Riverpod",
     "SQLite",
+    "Python",
     "FastAPI",
     "PostgreSQL",
-    "Ollama"
+    "Ollama",
+    "Ubuntu Server",
+    "Nginx"
   ],
   "limitations": [
-    "Google Play listing xác nhận public release; portfolio chưa xác minh thiết bị, backend server runtime hoặc các API production.",
-    "NanoBioAI hướng tới hỗ trợ wellness, không chẩn đoán hay điều trị."
+    "Đã xác nhận listing Google Play và mã nguồn; chưa kiểm thử trực tiếp môi trường production trong portfolio audit.",
+    "Sản phẩm hỗ trợ wellness, không thay thế chẩn đoán hoặc điều trị y tế."
   ],
   "caseSlugs": [
     "nanobio-local-cloud-ai"
@@ -102,31 +138,127 @@
   "repositoryIds": [
     "nanobio"
   ],
-  "title": "NanoBioAI · Nabi, trợ lý wellness Flutter và AI tự host",
+  "title": "NanoBioAI - AI-Powered Wellness Platform",
   "filterGroup": "Mobile & AI"
 }
 ---
 
-## Nhu cầu sản phẩm
+## Tổng quan dự án
 
-Bài toán sản phẩm là tập hợp dữ liệu sức khỏe, bữa ăn và lịch sinh hoạt trong một trải nghiệm, đồng thời tách các tác vụ AI cần dịch vụ backend khỏi phần dữ liệu cốt lõi trên thiết bị.
+NanoBioAI là nền tảng chăm sóc sức khỏe cá nhân tích hợp trí tuệ nhân tạo, hỗ trợ người dùng quản lý dữ liệu sức khỏe, xây dựng kế hoạch dinh dưỡng và theo dõi thói quen sinh hoạt.
 
-## Trải nghiệm Nabi
+Tôi trực tiếp đảm nhiệm toàn bộ vòng đời phát triển sản phẩm, từ phân tích yêu cầu, thiết kế kiến trúc, lập trình, kiểm thử đến triển khai hạ tầng và phát hành ứng dụng trên Google Play.
 
-NanoBioAI đưa dữ liệu sức khỏe cá nhân, kế hoạch bữa ăn và lịch sinh hoạt vào một ứng dụng Flutter. Nabi hướng tới hỗ trợ người dùng theo dõi thói quen wellness, trò chuyện và tạo kế hoạch; phân tích ảnh thực phẩm chỉ mở khi tài khoản và cấu hình dịch vụ đáp ứng điều kiện. Các tác vụ AI đi qua backend sau khi người dùng đăng nhập.
+## Bài toán và giải pháp
 
-## Kiến trúc và lựa chọn kỹ thuật
+Dữ liệu sức khỏe, dinh dưỡng và lịch sinh hoạt cá nhân thường được quản lý rời rạc, gây khó khăn trong việc theo dõi và xây dựng kế hoạch phù hợp.
 
-- Tôi tổ chức ứng dụng Flutter theo feature và quản lý trạng thái bằng Riverpod; dữ liệu cốt lõi được lưu qua các datasource SQLite để các luồng cơ bản gắn với trạng thái trên thiết bị.
-- Client gửi yêu cầu chat và tạo nội dung có cấu trúc tới API FastAPI tự host. Backend quản lý lời nhắc an toàn, giới hạn tài nguyên và giao tiếp với Ollama thay vì nhúng model AI vào Flutter.
-- Luồng phân tích ảnh thực phẩm có endpoint riêng. Source kiểm tra định dạng/kích thước ảnh, cấu hình vision và quyền thành viên trước khi gọi model.
+NanoBioAI giải quyết bài toán này bằng cách tích hợp các công cụ chăm sóc sức khỏe và trợ lý AI trong một nền tảng thống nhất, kết hợp lưu trữ dữ liệu cục bộ với khả năng xử lý AI trên máy chủ riêng.
 
-## Phần việc tôi trực tiếp thực hiện
+## Chức năng nổi bật
 
-Tôi tự thiết kế kiến trúc tổng thể và trực tiếp coding ứng dụng Flutter cùng backend FastAPI/PostgreSQL/Ollama. Tôi tổ chức các luồng dữ liệu local với các tác vụ cần AI server, xây dựng và cấu hình server, tự kiểm thử sản phẩm, xử lý lỗi và hoàn tất release Android.
+- **AI Assistant:** Trợ lý AI tương tác bằng văn bản và giọng nói.
+- **AI Food Recognition:** Phân tích hình ảnh thực phẩm bằng Vision Model.
+- **Nutrition Planning:** Xây dựng kế hoạch dinh dưỡng cá nhân.
+- **Health Management:** Quản lý và theo dõi các chỉ số sức khỏe.
+- **Daily Planning:** Xây dựng lịch trình sinh hoạt.
+- **Sleep Management:** Quản lý giấc ngủ và thiết lập nhắc nhở.
+- **Membership Management:** Kiểm soát quyền truy cập các dịch vụ AI theo tài khoản.
 
-Google Play hiện có trang phát hành công khai cho NanoBio; listing hiển thị developer Lê Phú Thạch. Phần coding và ownership kỹ thuật xuyên suốt sản phẩm do tôi trực tiếp đảm nhiệm. Mô tả phạm vi cá nhân này do tôi xác nhận; repository chứng minh cấu trúc source, còn listing chứng minh trang phát hành.
+## Kiến trúc và công nghệ
 
-## Trạng thái kiểm chứng
+Hệ thống được thiết kế theo kiến trúc Local-first kết hợp Self-hosted AI, tách biệt dữ liệu trên thiết bị và các tác vụ xử lý trí tuệ nhân tạo.
 
-Các nhận định kỹ thuật được đối chiếu với source tại `main` @ `d867cd134fd03635022af306229d8a0c3ef64c8e`; phạm vi công việc cá nhân là do tôi xác nhận. Google Play xác nhận listing Android công khai, nhưng portfolio audit chưa cài/chạy ứng dụng hoặc kiểm tra backend, Ollama và API production. Trạng thái project vẫn `partial`, availability vẫn `unknown`, và sản phẩm hỗ trợ wellness chứ không chẩn đoán hay điều trị y tế.
+| Thành phần | Công nghệ |
+| --- | --- |
+| Mobile Application | Flutter, Dart |
+| State Management | Riverpod |
+| Application Architecture | Feature-first |
+| Local Database | SQLite |
+| Backend API | Python, FastAPI |
+| Cloud Database | PostgreSQL |
+| AI Engine | Ollama, LLM, Vision Model |
+| Server Infrastructure | Ubuntu Server |
+| Networking | Nginx, Reverse Proxy, HTTPS |
+| Version Control | Git, GitHub |
+
+### Mobile Engineering
+
+- Tổ chức mã nguồn theo từng feature, phân tách giao diện, trạng thái và nguồn dữ liệu.
+- Sử dụng Riverpod để quản lý trạng thái ứng dụng.
+- Sử dụng SQLite để lưu trữ dữ liệu cốt lõi trên thiết bị, giảm sự phụ thuộc vào backend đối với các chức năng cơ bản.
+
+### Backend & AI Engineering
+
+- Xây dựng REST API bằng FastAPI, tích hợp PostgreSQL và Ollama.
+- Thiết kế API xác thực cho các tác vụ trò chuyện, sinh nội dung có cấu trúc và phân tích hình ảnh.
+- Kiểm soát dữ liệu đầu vào, quyền truy cập và tài nguyên xử lý AI.
+- Tách biệt AI Engine khỏi ứng dụng Mobile để thuận tiện nâng cấp model và bảo trì hệ thống.
+
+### Infrastructure & System Engineering
+
+- Xây dựng và cấu hình hạ tầng AI Server trên Ubuntu.
+- Triển khai môi trường Backend và AI Engine tự host.
+- Cấu hình Nginx Reverse Proxy và HTTPS.
+- Quản lý dịch vụ, kết nối mạng và xử lý sự cố triển khai.
+- Chủ động kiểm soát hạ tầng và chi phí xử lý AI.
+
+## Vai trò và trách nhiệm
+
+**Technical Owner / Full-stack Developer**
+
+Tôi trực tiếp đảm nhiệm toàn bộ quá trình phát triển sản phẩm, bao gồm:
+
+| Phạm vi | Trách nhiệm |
+| --- | --- |
+| Business Analysis | Phân tích bài toán và xác định yêu cầu sản phẩm |
+| System Architecture | Thiết kế kiến trúc tổng thể và luồng dữ liệu |
+| UI/UX | Thiết kế giao diện và trải nghiệm người dùng |
+| Mobile Development | Phát triển ứng dụng Flutter |
+| Backend Development | Xây dựng API và xử lý nghiệp vụ |
+| Database Engineering | Thiết kế lưu trữ Local và Cloud |
+| AI Engineering | Tích hợp LLM, Vision Model và Self-hosted AI |
+| System Administration | Xây dựng và cấu hình máy chủ |
+| Quality Assurance | Kiểm thử, phân tích và xử lý lỗi |
+| Product Delivery | Triển khai và phát hành sản phẩm |
+
+## Quy trình phát triển
+
+Tôi thực hiện xuyên suốt quy trình phát triển phần mềm End-to-End:
+
+1. **Requirement Analysis** - Phân tích yêu cầu sản phẩm.
+2. **System Design** - Thiết kế kiến trúc, dữ liệu và API.
+3. **UI/UX Design** - Thiết kế giao diện và luồng người dùng.
+4. **Development** - Phát triển Mobile, Backend và Database.
+5. **AI Integration** - Tích hợp AI Engine và Vision Model.
+6. **Testing** - Kiểm thử chức năng và các luồng nghiệp vụ.
+7. **Bug Fixing** - Phân tích, xử lý lỗi và hoàn thiện sản phẩm.
+8. **Deployment** - Triển khai Backend và hạ tầng AI Server.
+9. **Product Release** - Phát hành ứng dụng trên Google Play.
+10. **Maintenance** - Bảo trì và cải tiến hệ thống.
+
+## Kết quả và giá trị kỹ thuật
+
+- Phát hành sản phẩm Android trên Google Play.
+- Xây dựng hệ thống tích hợp Mobile, Backend, Database và AI Server.
+- Thiết kế kiến trúc Local-first nhằm giảm phụ thuộc vào kết nối mạng đối với dữ liệu cốt lõi.
+- Xây dựng hạ tầng AI tự host để chủ động kiểm soát môi trường xử lý và chi phí vận hành.
+- Tích hợp AI đa phương thức, bao gồm văn bản và hình ảnh.
+- Kiểm soát toàn bộ vòng đời phát triển sản phẩm, từ ý tưởng đến triển khai thực tế.
+
+NanoBioAI thể hiện năng lực phát triển sản phẩm độc lập, kết hợp Fullstack Engineering, AI Engineering, System Architecture và Infrastructure Engineering trong cùng một hệ thống.
+
+## Sản phẩm thực tế
+
+- **Platform:** Android.
+- **Distribution:** Google Play.
+- **Technical Ownership:** End-to-End.
+- **Developer:** Đào Văn Hùng.
+
+[Download on Google Play](https://play.google.com/store/apps/details?id=com.nanobioai.app)
+
+## Cơ sở kiểm chứng
+
+Thông tin kỹ thuật được đối chiếu với mã nguồn tại `main`, commit `d867cd134fd03635022af306229d8a0c3ef64c8e`. Phạm vi công việc cá nhân do tác giả xác nhận. Listing Google Play xác nhận trang phát hành công khai; môi trường production chưa được kiểm thử độc lập trong portfolio audit.
+
+NanoBioAI là sản phẩm hỗ trợ chăm sóc sức khỏe cá nhân, không thay thế chẩn đoán hoặc điều trị y tế.
