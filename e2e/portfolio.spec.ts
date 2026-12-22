@@ -1215,6 +1215,31 @@ test('the fixed music controls stay inside mobile and desktop viewports', async 
   }
 });
 
+test('homepage sections share a consistent card and project media rhythm', async ({ page }) => {
+  await page.goto(APP);
+  await expect(page.getByRole('heading', { name: 'Đào Văn Hùng.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dự án tiêu biểu' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cách tôi giải quyết vấn đề' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cùng trao đổi về giải pháp kỹ thuật' })).toBeVisible();
+
+  const mediaFrames = page.locator('.home-page .project-card__cover, .home-page .project-card__brand');
+  await expect(mediaFrames).toHaveCount(2);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const frameSizes = await mediaFrames.evaluateAll((elements) => elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }));
+    expect(Math.abs(frameSizes[0].height - frameSizes[1].height)).toBeLessThanOrEqual(1);
+    expect(frameSizes.every((size) => size.width > 0 && size.height > 0)).toBe(true);
+  }
+
+  const corners = await page.locator('.home-page .project-card, .home-page .case-card, .home-page .contact-card').evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).borderRadius),
+  );
+  expect(new Set(corners)).toEqual(new Set(['10px']));
+});
+
 test('project filters enhance the static list and retain an all-items state', async ({ page, browser }) => {
   await page.goto(APP + 'projects/');
   const cards = page.locator('[data-project-card]');
