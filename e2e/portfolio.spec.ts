@@ -21,6 +21,13 @@ const labFixture = {
   sortOrder: 0,
   deletedAt: null,
 };
+const ubuntuLabFixture = {
+  ...labFixture,
+  id: 'ubuntu-server',
+  title: 'Ubuntu Server: cài đặt và triển khai backend',
+  content: 'Runbook hướng dẫn cài đặt Ubuntu Server, cấu hình mạng và triển khai backend.',
+  writtenOn: '2026-11-22',
+};
 type TestLabRecord = Omit<typeof labFixture, 'deletedAt'> & { deletedAt: string | null };
 
 function copyLabFixture(): TestLabRecord {
@@ -152,7 +159,8 @@ async function installAdminTestDoubles(page: Page): Promise<void> {
     }
     if (parts[0] === 'labs' && parts.length === 1 && request.method() === 'POST') {
       const input = request.postDataJSON() as { title: string; content: string };
-      const id = input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const id = input.title.toLowerCase().replace(/đ/g, 'd').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       const record: TestLabRecord = {
         ...copyLabFixture(), id, title: input.title, content: input.content, bodyMarkdown: input.content,
         writtenOn: '2026-12-27', sortOrder: records.length * 10, deletedAt: null,
@@ -252,7 +260,7 @@ test.beforeEach(async ({ page }) => {
       return;
     }
     if (url.pathname === '/labs') {
-      await route.fulfill({ status: 200, headers, body: JSON.stringify([labFixture]) });
+      await route.fulfill({ status: 200, headers, body: JSON.stringify([labFixture, ubuntuLabFixture]) });
       return;
     }
     if (url.pathname === '/capabilities') {
