@@ -43,6 +43,62 @@ export function contentTitle(record: ContentRecord): string {
   return 'label' in record ? record.title || record.label : record.title;
 }
 
+function apiObject(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null ? value as Record<string, unknown> : null;
+}
+
+function apiDate(record: Record<string, unknown>): string | null {
+  const value = record.writtenOn ?? record.createdAt;
+  if (typeof value !== 'string' || Number.isNaN(Date.parse(value))) return null;
+  return value;
+}
+
+export function normalizeLabRecord(value: unknown): LabRecord | null {
+  const record = apiObject(value);
+  if (!record || typeof record.id !== 'string' || typeof record.title !== 'string') return null;
+  const content = record.content ?? record.bodyMarkdown ?? record.description;
+  const writtenOn = apiDate(record);
+  if (typeof content !== 'string' || !writtenOn) return null;
+  return {
+    ...record,
+    id: record.id,
+    title: record.title,
+    content,
+    writtenOn,
+    description: typeof record.description === 'string' ? record.description : '',
+    topics: Array.isArray(record.topics) ? record.topics as string[] : [],
+    evidenceIds: Array.isArray(record.evidenceIds) ? record.evidenceIds as string[] : [],
+    state: typeof record.state === 'string' ? record.state as LabRecord['state'] : 'learning',
+    limitations: Array.isArray(record.limitations) ? record.limitations as string[] : [],
+    bodyMarkdown: typeof record.bodyMarkdown === 'string' ? record.bodyMarkdown : content,
+    sortOrder: typeof record.sortOrder === 'number' ? record.sortOrder : 0,
+    deletedAt: typeof record.deletedAt === 'string' ? record.deletedAt : null,
+  };
+}
+
+export function normalizeCapabilityRecord(value: unknown): CapabilityRecord | null {
+  const record = apiObject(value);
+  if (!record || typeof record.id !== 'string') return null;
+  const title = record.title ?? record.label;
+  const content = record.content ?? record.description;
+  const writtenOn = apiDate(record);
+  if (typeof title !== 'string' || typeof content !== 'string' || !writtenOn) return null;
+  return {
+    ...record,
+    id: record.id,
+    label: typeof record.label === 'string' ? record.label : title,
+    title,
+    content,
+    writtenOn,
+    description: typeof record.description === 'string' ? record.description : content,
+    projectSlugs: Array.isArray(record.projectSlugs) ? record.projectSlugs as string[] : [],
+    evidenceIds: Array.isArray(record.evidenceIds) ? record.evidenceIds as string[] : [],
+    state: typeof record.state === 'string' ? record.state : 'partial',
+    sortOrder: typeof record.sortOrder === 'number' ? record.sortOrder : 0,
+    deletedAt: typeof record.deletedAt === 'string' ? record.deletedAt : null,
+  };
+}
+
 export class PortfolioApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);

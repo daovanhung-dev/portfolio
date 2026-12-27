@@ -1,7 +1,6 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { portfolioApi, type LabRecord } from '../lib/portfolio-content-api';
-import { contentTitle } from '../lib/portfolio-content-api';
+import { contentTitle, normalizeLabRecord, portfolioApi, type LabRecord } from '../lib/portfolio-content-api';
 import { sitePath } from '../utils/paths';
 
 const initialized = new WeakSet<HTMLElement>();
@@ -104,10 +103,14 @@ function renderCard(lab: LabRecord, openLab: (id: string) => void): HTMLElement 
 async function loadLabList(root: HTMLElement, detailRoot: HTMLElement, retry = false): Promise<void> {
   if (retry) message(root, 'Đang tải Labs…');
   try {
-    const labs = await portfolioApi<LabRecord[]>('/labs');
+    const response = await portfolioApi<unknown>('/labs');
+    if (!Array.isArray(response)) throw new Error('API trả về danh sách Labs không hợp lệ.');
+    const labs = response.map(normalizeLabRecord);
+    if (labs.some((lab) => lab === null)) throw new Error('Một số bài Lab thiếu tiêu đề, nội dung hoặc ngày viết.');
+    const validLabs = labs as LabRecord[];
     const selectedId = new URLSearchParams(window.location.search).get('lab');
     if (selectedId) {
-      const lab = labs.find((record) => record.id === selectedId);
+      const lab = validLabs.find((record) => record.id === selectedId);
       if (!lab) throw new Error('Không tìm thấy lab này hoặc mục đã bị ẩn.');
       root.hidden = true;
       const listView = root.closest<HTMLElement>('[data-labs-list-view]');
@@ -125,13 +128,13 @@ async function loadLabList(root: HTMLElement, detailRoot: HTMLElement, retry = f
     }
     detailRoot.hidden = true;
     root.hidden = false;
-    root.replaceChildren(...labs.map((lab) => renderCard(lab, (id) => {
+    root.replaceChildren(...validLabs.map((lab) => renderCard(lab, (id) => {
       const url = new URL(sitePath('/labs'), window.location.origin);
       url.searchParams.set('lab', id);
       window.history.pushState({}, '', url);
       void loadLabList(root, detailRoot);
     })));
-    if (labs.length === 0) message(root, 'Chưa có lab công khai.');
+    if (validLabs.length === 0) message(root, 'Chưa có lab công khai.');
   } catch (error) {
     message(root, error instanceof Error ? error.message : 'Không tải được Labs.', () => void loadLabList(root, detailRoot, true));
   }
@@ -147,10 +150,14 @@ export function initLabsPage(): void {
   if (legacyRoot) {
     const id = legacyRoot.dataset.labId;
     if (!id) return;
-    void portfolioApi<LabRecord>('/labs/' + encodeURIComponent(id))
-      .then((lab) => renderLabDetails(legacyRoot, lab, () => {
+    void portfolioApi<unknown>('/labs/' + encodeURIComponent(id))
+      .then((response) => {
+        const lab = normalizeLabRecord(response);
+        if (!lab) throw new Error('Bài Lab thiếu tiêu đề, nội dung hoặc ngày viết.');
+        return renderLabDetails(legacyRoot, lab, () => {
         window.location.href = sitePath('/labs');
-      }))
+        });
+      })
       .catch((error: unknown) => message(legacyRoot, error instanceof Error ? error.message : 'Không tải được lab.'));
     return;
   }

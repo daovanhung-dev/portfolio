@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { portfolioApi, type CapabilityRecord } from '../lib/portfolio-content-api';
+import { normalizeCapabilityRecord, portfolioApi, type CapabilityRecord } from '../lib/portfolio-content-api';
 
 const initialized = new WeakSet<HTMLElement>();
 
@@ -29,9 +29,15 @@ async function renderCapability(item: CapabilityRecord): Promise<HTMLElement> {
 
 async function load(root: HTMLElement): Promise<void> {
   try {
-    const records = await portfolioApi<CapabilityRecord[]>('/capabilities');
-    root.replaceChildren(...await Promise.all(records.map(renderCapability)));
-    if (records.length === 0) {
+    const response = await portfolioApi<unknown>('/capabilities');
+    if (!Array.isArray(response)) throw new Error('API trả về danh sách Năng lực không hợp lệ.');
+    const records = response.map(normalizeCapabilityRecord);
+    if (records.some((record) => record === null)) {
+      throw new Error('Một số mục Năng lực thiếu tiêu đề, nội dung hoặc ngày viết.');
+    }
+    const validRecords = records as CapabilityRecord[];
+    root.replaceChildren(...await Promise.all(validRecords.map(renderCapability)));
+    if (validRecords.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'content-load-message';
       empty.textContent = 'Chưa có nội dung.';

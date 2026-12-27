@@ -329,6 +329,41 @@ test('Labs and capability articles show only title, date, and Markdown content',
   await expect(capability.locator('.status-badge, .capability-card__links, .evidence-list')).toHaveCount(0);
 });
 
+test('public content pages remain usable with the legacy Neon response shape', async ({ page }) => {
+  await page.route(PORTFOLIO_API + '/labs', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([{
+      id: 'legacy-lab',
+      title: 'Lab từ API cũ',
+      description: 'Mô tả cũ',
+      bodyMarkdown: '## Nội dung cũ\n\nBài viết Lab vẫn hiển thị.',
+      createdAt: '2026-12-09T12:59:24.353Z',
+    }]),
+  }));
+  await page.goto(APP + 'labs/');
+  const lab = page.locator('.lab-card');
+  await expect(lab.locator('h2')).toHaveText('Lab từ API cũ');
+  await expect(lab.locator('time')).toHaveText('09/12/2026');
+  await expect(lab.locator('p')).toContainText('Bài viết Lab vẫn hiển thị.');
+
+  await page.route(PORTFOLIO_API + '/capabilities', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([{
+      id: 'legacy-capability',
+      label: 'Năng lực từ API cũ',
+      description: 'Nội dung năng lực cũ vẫn hiển thị.',
+      createdAt: '2026-12-09T12:59:24.353Z',
+    }]),
+  }));
+  await page.goto(APP + 'skills/');
+  const capability = page.locator('.capability-card');
+  await expect(capability.locator('h2')).toHaveText('Năng lực từ API cũ');
+  await expect(capability.locator('time')).toHaveText('09/12/2026');
+  await expect(capability.locator('.capability-card__content')).toContainText('Nội dung năng lực cũ vẫn hiển thị.');
+});
+
 test('admin can create, edit, hide, and restore a lab without an ID', async ({ page }) => {
   await installAdminTestDoubles(page);
   await page.goto(APP + 'admin/content/');
