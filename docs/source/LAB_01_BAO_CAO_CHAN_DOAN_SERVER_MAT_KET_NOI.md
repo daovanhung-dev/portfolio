@@ -16,16 +16,6 @@ limitations:
   - "Các lệnh là quy trình chẩn đoán tham khảo, không chứng minh trạng thái vận hành hiện tại."
 ---
 
-# Chẩn đoán sự cố kết nối Ubuntu Server
-
-| Thuộc tính | Thông tin |
-|---|---|
-| **Lĩnh vực** | Linux System Administration · Network Troubleshooting |
-| **Môi trường** | Ubuntu Server 26.04 · SSH · Tailscale · Netfilter/UFW · Nginx · FastAPI |
-| **Giai đoạn khảo sát** | Tháng 10–11/2026 |
-| **Ngày tổng hợp** | 22/11/2026 |
-| **Phạm vi** | Kết nối mạng, quản trị từ xa và khả năng truy cập dịch vụ công khai |
-
 > **Phạm vi bằng chứng:** Các tóm tắt sự cố do chủ sở hữu tự xác nhận và đã lược bỏ tên dự án cùng định danh máy. Những lệnh bên dưới là quy trình chẩn đoán tham khảo, không phải xác nhận nghiệm thu server hiện tại.
 
 **Cách đọc lệnh:** Mỗi khối lệnh có bảng phân tích ngay sau đó. `sudo` chạy lệnh với quyền quản trị; `|` chuyển output; `&&` nối lệnh có điều kiện; `$NAME` là biến cần thay bằng giá trị thực; `$(...)` chạy lệnh con.

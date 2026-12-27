@@ -1,67 +1,10 @@
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { evidenceLabel, publicEvidenceFor, repositoryName } from '../utils/evidence';
 import { portfolioApi, type LabRecord } from '../lib/portfolio-content-api';
+import { contentTitle } from '../lib/portfolio-content-api';
 import { sitePath } from '../utils/paths';
 
-const statusLabels: Record<string, string> = {
-  learning: 'Đang học',
-  'source-only': 'Chỉ có tài liệu nguồn',
-  planned: 'Theo lộ trình',
-};
 const initialized = new WeakSet<HTMLElement>();
-
-function statusBadge(status: string): HTMLSpanElement {
-  const badge = document.createElement('span');
-  badge.className = 'status-badge';
-  badge.dataset.status = status;
-  const dot = document.createElement('span');
-  dot.className = 'status-badge__dot';
-  dot.setAttribute('aria-hidden', 'true');
-  badge.append(dot, document.createTextNode(statusLabels[status] || 'Đang cập nhật'));
-  return badge;
-}
-
-function evidenceList(ids: string[], compact = false): HTMLElement | null {
-  const records = publicEvidenceFor(ids);
-  if (records.length === 0) return null;
-  const list = document.createElement('ul');
-  list.className = compact ? 'evidence-list evidence-list--compact' : 'evidence-list';
-  for (const record of records) {
-    const item = document.createElement('li');
-    item.className = 'evidence-item';
-    const top = document.createElement('div');
-    top.className = 'evidence-item__top';
-    const kind = document.createElement('span');
-    kind.className = 'evidence-kind';
-    kind.textContent = evidenceLabel(record.kind);
-    top.append(kind);
-    const links = document.createElement('div');
-    links.className = 'evidence-item__links';
-    const repo = repositoryName(record.repoId);
-    if (repo) {
-      const repoName = document.createElement('span');
-      repoName.textContent = repo;
-      links.append(repoName);
-    }
-    if (record.path) {
-      const path = document.createElement('code');
-      path.textContent = record.path;
-      links.append(path);
-    }
-    if (record.url) {
-      const link = document.createElement('a');
-      link.href = record.url;
-      link.target = '_blank';
-      link.rel = 'noreferrer';
-      link.textContent = record.kind === 'verified-release' ? 'Mở Google Play ↗' : 'Xem mã nguồn ↗';
-      links.append(link);
-    }
-    item.append(top, links);
-    list.append(item);
-  }
-  return list;
-}
 
 function message(target: HTMLElement, text: string, retry?: () => void): void {
   target.replaceChildren();
@@ -80,16 +23,18 @@ function message(target: HTMLElement, text: string, retry?: () => void): void {
   }
 }
 
-function renderTopics(topics: string[]): HTMLElement {
-  const list = document.createElement('div');
-  list.className = 'tag-list';
-  for (const topic of topics) {
-    const tag = document.createElement('span');
-    tag.className = 'tag';
-    tag.textContent = topic;
-    list.append(tag);
-  }
-  return list;
+function formatDate(value: string): string {
+  const date = new Date(value + (value.length === 10 ? 'T00:00:00' : ''));
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(date);
+}
+
+function excerpt(value: string): string {
+  return value.replace(/\x60{3}[\s\S]*?\x60{3}/g, ' ').replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/<[^>]*>/g, ' ')
+    .replace(/^[#>*+\-\s|]+/gm, ' ').replace(/[*_~|]/g, ' ')
+    .replace(/\s+/g, ' ').trim().slice(0, 220);
 }
 
 function detailUrl(id: string): string {
@@ -113,85 +58,32 @@ async function renderLabDetails(target: HTMLElement, lab: LabRecord, onBack?: ()
     });
     header.append(back);
   }
-  const eyebrow = document.createElement('span');
-  eyebrow.className = 'eyebrow';
-  eyebrow.textContent = 'Lab thực hành · Linux & Network';
   const title = document.createElement('h1');
-  title.textContent = lab.title;
-  const description = document.createElement('p');
-  description.className = 'page-lede';
-  description.textContent = lab.description;
-  const meta = document.createElement('div');
-  meta.className = 'detail-header__meta';
-  meta.append(statusBadge(lab.state));
-  for (const topic of lab.topics) {
-    const item = document.createElement('span');
-    item.textContent = topic;
-    meta.append(item);
-  }
-  header.append(eyebrow, title, description, meta);
+  title.textContent = contentTitle(lab);
+  const date = document.createElement('time');
+  date.dateTime = lab.writtenOn;
+  date.textContent = formatDate(lab.writtenOn);
+  date.className = 'content-written-on';
+  header.append(title, date);
 
   const layout = document.createElement('div');
   layout.className = 'case-layout section lab-detail-layout';
   const report = document.createElement('article');
   report.className = 'case-content prose lab-report';
-  report.innerHTML = DOMPurify.sanitize(await marked.parse(lab.bodyMarkdown));
-  const sections = [...report.querySelectorAll('h2')];
-  if (sections.length > 0) {
-    const nav = document.createElement('nav');
-    nav.className = 'case-toc';
-    nav.setAttribute('aria-label', 'Trong lab');
-    const navTitle = document.createElement('h2');
-    navTitle.textContent = 'Nội dung';
-    const list = document.createElement('ul');
-    sections.forEach((section, index) => {
-      const slug = 'lab-section-' + (index + 1);
-      section.id = slug;
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = '#' + slug;
-      link.textContent = section.textContent || '';
-      item.append(link);
-      list.append(item);
-    });
-    nav.append(navTitle, list);
-    layout.append(nav);
-  }
-  const evidence = evidenceList(lab.evidenceIds);
-  if (evidence) report.append(evidence);
-  if (lab.limitations.length > 0) {
-    const limits = document.createElement('section');
-    limits.className = 'lab-limitations';
-    const heading = document.createElement('h2');
-    heading.textContent = 'Giới hạn';
-    const list = document.createElement('ul');
-    for (const limitation of lab.limitations) {
-      const item = document.createElement('li');
-      item.textContent = limitation;
-      list.append(item);
-    }
-    limits.append(heading, list);
-    report.append(limits);
-  }
+  report.innerHTML = DOMPurify.sanitize(await marked.parse(lab.content.replace(/^#\s+[^\n]*\n+/, '')));
   layout.append(report);
   target.append(header, layout);
   document.title = lab.title + ' — Lab | Đào Văn Hùng';
   const descriptionMeta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (descriptionMeta) descriptionMeta.content = lab.description;
+  if (descriptionMeta) descriptionMeta.content = excerpt(lab.content);
 }
 
 function renderCard(lab: LabRecord, openLab: (id: string) => void): HTMLElement {
   const card = document.createElement('article');
   card.className = 'lab-card';
-  const top = document.createElement('div');
-  top.className = 'case-card__top';
-  const eyebrow = document.createElement('span');
-  eyebrow.className = 'eyebrow';
-  eyebrow.textContent = 'Lab note';
-  top.append(eyebrow, statusBadge(lab.state));
   const title = document.createElement('h2');
   const link = document.createElement('a');
-  link.href = detailUrl(lab.id);
+  link.href = lab.id === 'ubuntu-server' ? sitePath('/ubuntu-server') : detailUrl(lab.id);
   link.textContent = lab.title;
   link.addEventListener('click', (event) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -199,11 +91,13 @@ function renderCard(lab: LabRecord, openLab: (id: string) => void): HTMLElement 
     openLab(lab.id);
   });
   title.append(link);
-  const description = document.createElement('p');
-  description.textContent = lab.description;
-  card.append(top, title, description, renderTopics(lab.topics));
-  const evidence = evidenceList(lab.evidenceIds, true);
-  if (evidence) card.append(evidence);
+  const date = document.createElement('time');
+  date.className = 'content-written-on';
+  date.dateTime = lab.writtenOn;
+  date.textContent = formatDate(lab.writtenOn);
+  const summary = document.createElement('p');
+  summary.textContent = excerpt(lab.content) + (lab.content.length > 220 ? '…' : '');
+  card.append(title, date, summary);
   return card;
 }
 

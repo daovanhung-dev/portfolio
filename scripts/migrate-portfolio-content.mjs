@@ -3,8 +3,10 @@ import matter from 'gray-matter';
 import pg from 'pg';
 
 const { Pool } = pg;
-const migrationId = '0001_portfolio_content';
-const migrationPath = new URL('../db/migrations/0001_portfolio_content.sql', import.meta.url);
+const migrations = [
+  ['0001_portfolio_content', new URL('../db/migrations/0001_portfolio_content.sql', import.meta.url)],
+  ['0002_minimal_content', new URL('../db/migrations/0002_minimal_content.sql', import.meta.url)],
+];
 const labsDirectory = new URL('../src/content/labs/', import.meta.url);
 const capabilitiesDirectory = new URL('../src/content/capabilities/', import.meta.url);
 const legacyLabPath = new URL('../docs/source/LAB_01_BAO_CAO_CHAN_DOAN_SERVER_MAT_KET_NOI.md', import.meta.url);
@@ -33,13 +35,15 @@ try {
     await client.query(
       'CREATE TABLE IF NOT EXISTS public.portfolio_schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())',
     );
-    const applied = await client.query(
-      'SELECT id FROM public.portfolio_schema_migrations WHERE id = $1',
-      [migrationId],
-    );
-    if (applied.rowCount === 0) {
-      await client.query(await readFile(migrationPath, 'utf8'));
-      await client.query('INSERT INTO public.portfolio_schema_migrations (id) VALUES ($1)', [migrationId]);
+    for (const [migrationId, migrationPath] of migrations) {
+      const applied = await client.query(
+        'SELECT id FROM public.portfolio_schema_migrations WHERE id = $1',
+        [migrationId],
+      );
+      if (applied.rowCount === 0) {
+        await client.query(await readFile(migrationPath, 'utf8'));
+        await client.query('INSERT INTO public.portfolio_schema_migrations (id) VALUES ($1)', [migrationId]);
+      }
     }
     await client.query('COMMIT');
   } catch (error) {

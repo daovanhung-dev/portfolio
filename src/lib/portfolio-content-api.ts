@@ -8,6 +8,9 @@ export const authClient = createAuthClient(NEON_AUTH_URL);
 export interface LabRecord {
   id: string;
   title: string;
+  content: string;
+  writtenOn: string;
+  // Legacy fields remain optional while old readers and records are migrated.
   description: string;
   topics: string[];
   evidenceIds: string[];
@@ -21,6 +24,10 @@ export interface LabRecord {
 export interface CapabilityRecord {
   id: string;
   label: string;
+  title?: string;
+  content: string;
+  writtenOn: string;
+  // Legacy fields remain optional while old readers and records are migrated.
   description: string;
   projectSlugs: string[];
   evidenceIds: string[];
@@ -31,6 +38,10 @@ export interface CapabilityRecord {
 
 export type ContentResource = 'labs' | 'capabilities';
 export type ContentRecord = LabRecord | CapabilityRecord;
+
+export function contentTitle(record: ContentRecord): string {
+  return 'label' in record ? record.title || record.label : record.title;
+}
 
 export class PortfolioApiError extends Error {
   constructor(message: string, readonly status: number) {

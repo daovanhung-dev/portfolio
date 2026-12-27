@@ -3,33 +3,9 @@ import {
   getAuthToken,
   portfolioApi,
   PortfolioApiError,
-  type CapabilityRecord,
   type ContentRecord,
   type ContentResource,
-  type LabRecord,
 } from '../lib/portfolio-content-api';
-
-interface CatalogItem {
-  id: string;
-  label: string;
-}
-
-interface ReferenceCatalog {
-  projects: CatalogItem[];
-  evidence: CatalogItem[];
-}
-
-const stateLabels: Record<string, string> = {
-  learning: 'Đang học',
-  'source-only': 'Chỉ có tài liệu nguồn',
-  planned: 'Theo lộ trình',
-  implemented: 'Đã triển khai trong mã nguồn',
-  partial: 'Triển khai một phần',
-  placeholder: 'Placeholder',
-  design: 'Thiết kế / bản mẫu',
-  'deployed-verified': 'Đã xác minh triển khai',
-  historical: 'Phiên bản lịch sử',
-};
 const initialized = new WeakSet<HTMLElement>();
 
 function requiredElement<T extends Element>(root: HTMLElement, selector: string): T {
@@ -54,50 +30,8 @@ function textField(labelText: string, name: string, value = '', options: { multi
   return label;
 }
 
-function selectField(labelText: string, name: string, options: string[], selected: string): HTMLElement {
-  const label = document.createElement('label');
-  label.className = 'admin-field';
-  label.append(document.createTextNode(labelText));
-  const select = document.createElement('select');
-  select.name = name;
-  for (const value of options) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = stateLabels[value] || value;
-    option.selected = value === selected;
-    select.append(option);
-  }
-  label.append(select);
-  return label;
-}
-
-function checkField(labelText: string, name: string, choices: CatalogItem[], selected: string[]): HTMLElement {
-  const fieldset = document.createElement('fieldset');
-  fieldset.className = 'admin-reference-field';
-  const legend = document.createElement('legend');
-  legend.textContent = labelText;
-  const selectedSet = new Set(selected);
-  fieldset.append(legend);
-  const list = document.createElement('div');
-  list.className = 'admin-check-list';
-  for (const choice of choices) {
-    const label = document.createElement('label');
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.name = name;
-    checkbox.value = choice.id;
-    checkbox.checked = selectedSet.has(choice.id);
-    const text = document.createElement('span');
-    text.textContent = choice.label;
-    label.append(checkbox, text);
-    list.append(label);
-  }
-  fieldset.append(list);
-  return fieldset;
-}
-
 function displayTitle(record: ContentRecord): string {
-  return 'title' in record ? record.title : record.label;
+  return 'label' in record ? record.title || record.label : record.title;
 }
 
 function makeAdminContent(): void {
@@ -114,7 +48,6 @@ function makeAdminContent(): void {
   const recordForm = requiredElement<HTMLFormElement>(root, '[data-admin-record-form]');
   const showDeleted = requiredElement<HTMLInputElement>(root, '[data-admin-show-deleted]');
   const adminEmail = root.dataset.adminEmail;
-  const catalog = JSON.parse(root.dataset.referenceCatalog || '{}') as ReferenceCatalog;
   if (!adminEmail) return;
 
   let resource: ContentResource = 'labs';
@@ -168,8 +101,7 @@ function makeAdminContent(): void {
       heading.textContent = displayTitle(record);
       const meta = document.createElement('p');
       meta.className = 'admin-record__meta';
-      meta.textContent = record.id + ' · ' + (stateLabels[record.state] || record.state) +
-        (record.deletedAt ? ' · Đã ẩn' : '');
+      meta.textContent = formatDate(record.writtenOn) + (record.deletedAt ? ' · Đã ẩn' : '');
       details.append(heading, meta);
       const actions = document.createElement('div');
       actions.className = 'admin-record__actions';
@@ -212,37 +144,10 @@ function makeAdminContent(): void {
     const heading = document.createElement('h3');
     heading.textContent = record ? 'Sửa nội dung' : 'Thêm nội dung';
     recordForm.append(heading);
-    const idField = textField('ID / đường dẫn', 'id', record?.id || '', {
-      readonly: Boolean(record),
-    });
-    const idHelp = document.createElement('small');
-    idHelp.textContent = record ? 'ID giữ nguyên để không đổi đường dẫn.' : 'Tự tạo từ tiêu đề nếu để trống.';
-    idField.append(idHelp);
-    recordForm.append(idField);
-
-    if (resource === 'labs') {
-      const lab = record as LabRecord | undefined;
-      recordForm.append(
-        textField('Tiêu đề', 'title', lab?.title || '', { required: true }),
-        textField('Mô tả ngắn', 'description', lab?.description || '', { multiline: true, required: true, rows: 3 }),
-        textField('Chủ đề (mỗi dòng một mục)', 'topics', lab?.topics.join('\n') || '', { multiline: true }),
-        selectField('Trạng thái', 'state', ['learning', 'source-only', 'planned'], lab?.state || 'learning'),
-        checkField('Bằng chứng công khai', 'evidenceIds', catalog.evidence, lab?.evidenceIds || []),
-        textField('Giới hạn (mỗi dòng một mục)', 'limitations', lab?.limitations.join('\n') || '', { multiline: true, required: true }),
-        textField('Nội dung Markdown', 'bodyMarkdown', lab?.bodyMarkdown || '', { multiline: true, rows: 16 }),
-      );
-    } else {
-      const capability = record as CapabilityRecord | undefined;
-      recordForm.append(
-        textField('Tên năng lực', 'label', capability?.label || '', { required: true }),
-        textField('Mô tả', 'description', capability?.description || '', { multiline: true, required: true, rows: 6 }),
-        selectField('Trạng thái', 'state', [
-          'implemented', 'partial', 'placeholder', 'source-only', 'design', 'deployed-verified', 'historical',
-        ], capability?.state || 'partial'),
-        checkField('Dự án liên quan', 'projectSlugs', catalog.projects, capability?.projectSlugs || []),
-        checkField('Bằng chứng công khai', 'evidenceIds', catalog.evidence, capability?.evidenceIds || []),
-      );
-    }
+    recordForm.append(
+      textField('Tiêu đề', 'title', record ? displayTitle(record) : '', { required: true }),
+      textField('Nội dung (Markdown)', 'content', record?.content || '', { multiline: true, required: true, rows: 24 }),
+    );
 
     const buttons = document.createElement('div');
     buttons.className = 'admin-form-actions';
@@ -261,65 +166,27 @@ function makeAdminContent(): void {
     recordForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  function formatDate(value: string): string {
+    const date = new Date(value + (value.length === 10 ? 'T00:00:00' : ''));
+    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('vi-VN', {
+      day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
+    }).format(date);
+  }
+
   function closeForm(): void {
     editingId = null;
     recordForm.hidden = true;
     recordForm.replaceChildren();
   }
 
-  function checkedValues(name: string): string[] {
-    return [...recordForm.querySelectorAll<HTMLInputElement>('input[name="' + name + '"]:checked')]
-      .map((input) => input.value);
-  }
-
-  function lineValues(value: FormDataEntryValue | null): string[] {
-    return String(value || '').split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
-  }
-
-  function generatedSlug(value: string): string {
-    return value
-      .toLowerCase()
-      .replace(/đ/g, 'd')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-  }
-
   async function saveRecord(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const isEditing = Boolean(editingId);
     const data = new FormData(recordForm);
-    const title = String(data.get(resource === 'labs' ? 'title' : 'label') || '').trim();
-    const id = String(data.get('id') || '').trim() || generatedSlug(title);
-    if (!id) {
-      workspaceNotice('Hãy nhập tiêu đề hợp lệ để tạo ID.', true);
-      return;
-    }
-    const record: Record<string, unknown> = resource === 'labs'
-      ? {
-        id,
-        title,
-        description: String(data.get('description') || '').trim(),
-        topics: lineValues(data.get('topics')),
-        evidenceIds: checkedValues('evidenceIds'),
-        state: String(data.get('state')),
-        limitations: lineValues(data.get('limitations')),
-        bodyMarkdown: String(data.get('bodyMarkdown') || ''),
-      }
-      : {
-        id,
-        label: title,
-        description: String(data.get('description') || '').trim(),
-        projectSlugs: checkedValues('projectSlugs'),
-        evidenceIds: checkedValues('evidenceIds'),
-        state: String(data.get('state')),
-      };
-    const duplicate = currentRecords.some((item) => item.id === id && item.id !== editingId);
-    if (duplicate) {
-      workspaceNotice('ID này đã tồn tại. Hãy chọn ID khác.', true);
-      return;
-    }
+    const record = {
+      title: String(data.get('title') || '').trim(),
+      content: String(data.get('content') || '').trim(),
+    };
     try {
       await request(editingId ? '/' + resource + '/' + encodeURIComponent(editingId) : '/' + resource, {
         method: editingId ? 'PUT' : 'POST',

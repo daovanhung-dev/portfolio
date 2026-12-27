@@ -10,6 +10,8 @@ const NEON_AUTH = 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast
 const labFixture = {
   id: 'server-connectivity-diagnostics',
   title: 'Chẩn đoán sự cố kết nối Ubuntu Server',
+  content: '## Phạm vi quan sát\n\nchủ sở hữu tự xác nhận đây là lab thực hành chẩn đoán Ubuntu Server.\n\n| Lớp | Kiểm tra | Kết quả |\n| --- | --- | --- |\n| DNS | Phân giải tên | Có phản hồi |\n| Route | Đường đi mạng | Có route |\n| Interface | Trạng thái giao diện | Đang hoạt động |\n| TCP | Cổng dịch vụ | Đang lắng nghe |\n| SSH | Kết nối từ xa | Đã kiểm tra |\n| Firewall | Luật lọc | Đã rà soát |\n| NAT | Chuyển tiếp cổng | Đã rà soát |\n| Nginx | Proxy HTTPS | Đã rà soát |\n| Filesystem | Dung lượng đĩa | Đã kiểm tra |',
+  writtenOn: '2026-11-22',
   description: 'Lab định vị lỗi mạng, SSH, firewall, NAT, Nginx và filesystem theo từng lớp, dựa trên bằng chứng và phép kiểm tra có kiểm soát.',
   topics: ['Network troubleshooting', 'SSH và Tailscale', 'Firewall, NAT và DNS', 'Nginx, TLS và filesystem'],
   evidenceIds: ['ev-lab-server-diagnostics'],
@@ -149,12 +151,12 @@ async function installAdminTestDoubles(page: Page): Promise<void> {
       }
     }
     if (parts[0] === 'labs' && parts.length === 1 && request.method() === 'POST') {
-      const input = request.postDataJSON() as Omit<TestLabRecord, 'sortOrder' | 'deletedAt'>;
-      if (records.some((record) => record.id === input.id)) {
-        await route.fulfill({ status: 409, headers, body: JSON.stringify({ error: 'ID này đã tồn tại.' }) });
-        return;
-      }
-      const record: TestLabRecord = { ...input, sortOrder: records.length * 10, deletedAt: null };
+      const input = request.postDataJSON() as { title: string; content: string };
+      const id = input.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const record: TestLabRecord = {
+        ...copyLabFixture(), id, title: input.title, content: input.content, bodyMarkdown: input.content,
+        writtenOn: '2026-12-27', sortOrder: records.length * 10, deletedAt: null,
+      };
       records.push(record);
       await route.fulfill({ status: 201, headers, body: JSON.stringify(record) });
       return;
@@ -174,11 +176,11 @@ async function installAdminTestDoubles(page: Page): Promise<void> {
 }
 
 const capabilityFixtures = [
-  { id: 'backend-contracts', label: 'Backend API và hợp đồng dữ liệu', description: 'Thiết kế API có kiểm soát và bám hợp đồng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-study-contracts'], state: 'implemented', sortOrder: 0, deletedAt: null },
-  { id: 'flutter-local', label: 'Flutter và dữ liệu local', description: 'Xây dựng ứng dụng Flutter và lưu trữ local.', projectSlugs: ['nanobio-local-cloud'], evidenceIds: ['ev-nano-mobile'], state: 'partial', sortOrder: 1, deletedAt: null },
-  { id: 'frontend-delivery', label: 'Frontend delivery', description: 'Giao diện responsive và truy cập được.', projectSlugs: ['labvnua-student-app'], evidenceIds: ['ev-portfolio-source'], state: 'implemented', sortOrder: 2, deletedAt: null },
-  { id: 'source-audit', label: 'Đọc và kiểm chứng mã nguồn', description: 'Đối chiếu thay đổi với nguồn hiện có.', projectSlugs: ['hvc-implementation-evolution'], evidenceIds: ['ev-hvc-vue-source'], state: 'implemented', sortOrder: 3, deletedAt: null },
-  { id: 'privacy-boundaries', label: 'Ranh giới dữ liệu và riêng tư', description: 'Tách nội dung công khai khỏi dữ liệu riêng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-portfolio-source'], state: 'partial', sortOrder: 4, deletedAt: null },
+  { id: 'backend-contracts', title: 'Backend API và hợp đồng dữ liệu', label: 'Backend API và hợp đồng dữ liệu', content: 'Thiết kế API có kiểm soát và bám hợp đồng.', writtenOn: '2026-10-24', description: 'Thiết kế API có kiểm soát và bám hợp đồng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-study-contracts'], state: 'implemented', sortOrder: 0, deletedAt: null },
+  { id: 'flutter-local', label: 'Flutter và dữ liệu local', title: 'Flutter và dữ liệu local', content: 'Xây dựng ứng dụng Flutter và lưu trữ local.', writtenOn: '2026-10-24', description: 'Xây dựng ứng dụng Flutter và lưu trữ local.', projectSlugs: ['nanobio-local-cloud'], evidenceIds: ['ev-nano-mobile'], state: 'partial', sortOrder: 1, deletedAt: null },
+  { id: 'frontend-delivery', label: 'Frontend delivery', title: 'Frontend delivery', content: 'Giao diện responsive và truy cập được.', writtenOn: '2026-10-24', description: 'Giao diện responsive và truy cập được.', projectSlugs: ['labvnua-student-app'], evidenceIds: ['ev-portfolio-source'], state: 'implemented', sortOrder: 2, deletedAt: null },
+  { id: 'source-audit', label: 'Đọc và kiểm chứng mã nguồn', title: 'Đọc và kiểm chứng mã nguồn', content: 'Đối chiếu thay đổi với nguồn hiện có.', writtenOn: '2026-10-24', description: 'Đối chiếu thay đổi với nguồn hiện có.', projectSlugs: ['hvc-implementation-evolution'], evidenceIds: ['ev-hvc-vue-source'], state: 'implemented', sortOrder: 3, deletedAt: null },
+  { id: 'privacy-boundaries', label: 'Ranh giới dữ liệu và riêng tư', title: 'Ranh giới dữ liệu và riêng tư', content: 'Tách nội dung công khai khỏi dữ liệu riêng.', writtenOn: '2026-10-24', description: 'Tách nội dung công khai khỏi dữ liệu riêng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-portfolio-source'], state: 'partial', sortOrder: 4, deletedAt: null },
 ];
 const ROUTES = [
   { path: '', heading: 'Đào Văn Hùng' },
@@ -303,6 +305,22 @@ test('content management page stays noindex and shows its admin login gate', asy
   await expect(page.locator('[data-admin-workspace]')).toBeHidden();
 });
 
+test('Labs and capability articles show only title, date, and Markdown content', async ({ page }) => {
+  await page.goto(APP + 'labs/');
+  const lab = page.locator('.lab-card').first();
+  await expect(lab.locator('h2')).toHaveText(labFixture.title);
+  await expect(lab.locator('time')).toHaveText('22/11/2026');
+  await expect(lab.locator('p')).toContainText('đây là lab thực hành');
+  await expect(lab.locator('.status-badge, .tag, .evidence-list')).toHaveCount(0);
+
+  await page.goto(APP + 'skills/');
+  const capability = page.locator('.capability-card').first();
+  await expect(capability.locator('h2')).toHaveText(capabilityFixtures[0].title);
+  await expect(capability.locator('time')).toHaveText('24/10/2026');
+  await expect(capability.locator('.capability-card__content')).toContainText(capabilityFixtures[0].content);
+  await expect(capability.locator('.status-badge, .capability-card__links, .evidence-list')).toHaveCount(0);
+});
+
 test('admin can create, edit, hide, and restore a lab without an ID', async ({ page }) => {
   await installAdminTestDoubles(page);
   await page.goto(APP + 'admin/content/');
@@ -323,19 +341,16 @@ test('admin can create, edit, hide, and restore a lab without an ID', async ({ p
   await expect(page.locator('.admin-record')).toHaveCount(1);
 
   await page.getByRole('button', { name: 'Thêm mục' }).click();
-  await page.locator('[data-admin-record-form] input[name="id"]').fill('');
+  await expect(page.locator('[data-admin-record-form] input, [data-admin-record-form] textarea, [data-admin-record-form] select')).toHaveCount(2);
+  await expect(page.locator('[data-admin-record-form] label')).toHaveCount(2);
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Định tuyến mạng');
-  await page.getByLabel('Mô tả ngắn').fill('Ghi chú kiểm tra tuyến mạng.');
-  await page.getByLabel('Chủ đề (mỗi dòng một mục)').fill('Linux\nNetworking');
-  await page.locator('[data-admin-record-form] input[name="evidenceIds"][value="ev-lab-server-diagnostics"]').check();
-  await page.getByLabel('Giới hạn (mỗi dòng một mục)').fill('Chỉ là nội dung kiểm thử.');
-  await page.getByLabel('Nội dung Markdown').fill(
+  await page.getByLabel('Nội dung (Markdown)').fill(
     '## Kết quả ban đầu\n\nNội dung ban đầu.\n\n<script>window.__labXss = true</script>',
   );
   await page.getByRole('button', { name: 'Tạo mục' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã tạo mục mới.');
   const createdRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
-  await expect(createdRow).toContainText('dinh-tuyen-mang');
+  await expect(createdRow).toContainText('27/12/2026');
 
   await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
   await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng');
@@ -348,8 +363,7 @@ test('admin can create, edit, hide, and restore a lab without an ID', async ({ p
   const rowToEdit = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
   await rowToEdit.getByRole('button', { name: 'Sửa' }).click();
   await page.getByLabel('Tiêu đề', { exact: true }).fill('Định tuyến mạng · Bản cập nhật');
-  await page.getByLabel('Mô tả ngắn').fill('Mô tả sau khi cập nhật.');
-  await page.getByLabel('Nội dung Markdown').fill('## Kết quả cập nhật\n\nNội dung sau khi sửa.');
+  await page.getByLabel('Nội dung (Markdown)').fill('## Kết quả cập nhật\n\nNội dung sau khi sửa.');
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu thay đổi.');
 
@@ -365,7 +379,7 @@ test('admin can create, edit, hide, and restore a lab without an ID', async ({ p
   page.once('dialog', (dialog) => dialog.accept());
   await updatedRow.getByRole('button', { name: 'Ẩn' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã ẩn mục khỏi trang công khai.');
-  await expect(page.locator('.admin-record').filter({ hasText: 'dinh-tuyen-mang' })).toHaveCount(0);
+  await expect(page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' })).toHaveCount(0);
 
   await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
   await expect(page.locator('[data-lab-list]')).toContainText('Không tìm thấy lab này hoặc mục đã bị ẩn.');

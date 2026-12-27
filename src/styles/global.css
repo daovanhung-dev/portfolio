@@ -629,14 +629,16 @@ body:has(.experience-detail-hero) > .ambient-player {
 .experience-related-project p { margin: 0 0 .65rem; color: var(--muted); font-size: .76rem; line-height: 1.55; }
 .experience-related-project > a { color: var(--accent); font-size: .75rem; font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
 
-.capability-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.capability-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .capability-card { padding: 1.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
-.capability-card h2 { margin: 0 0 .7rem; font-size: 1rem; }
+.capability-card h2 { margin: 0 0 .25rem; font-size: 1.2rem; }
+.content-written-on { display: block; margin: 0 0 1rem; color: var(--subtle); font-size: .76rem; }
 .capability-card__links { display: flex; flex-wrap: wrap; gap: .4rem; }
 .capability-card__links a { color: var(--muted); font-size: .74rem; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .2em; }
 .capability-card__links a:hover { color: var(--accent); }
-.capability-card__description p { margin: 0 0 .8rem; color: var(--muted); font-size: .84rem; line-height: 1.7; }
-.capability-card__description p:last-child { margin-bottom: 1rem; }
+.capability-card__content { color: var(--muted); font-size: .92rem; line-height: 1.75; }
+.capability-card__content > :first-child { margin-top: 0; }
+.capability-card__content > :last-child { margin-bottom: 0; }
 .content-admin-link { display: inline-flex; margin-top: 1rem; }
 .content-load-message { margin: 0; color: var(--muted); font-size: .9rem; }
 .lab-limitations { margin-top: 2rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
@@ -678,6 +680,7 @@ body:has(.experience-detail-hero) > .ambient-player {
   line-height: 1.5;
 }
 .admin-field textarea { resize: vertical; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.admin-record-form .admin-field textarea[name='content'] { min-height: min(68vh, 760px); }
 .admin-field input[readonly] { opacity: .72; }
 .admin-login-panel form .button { margin-top: .6rem; }
 .admin-message { min-height: 1.4em; margin: .5rem 0 0; color: var(--muted); font-size: .82rem; }
@@ -690,7 +693,7 @@ body:has(.experience-detail-hero) > .ambient-player {
 .admin-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
 .admin-tabs [role='tab'][aria-selected='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .admin-show-deleted { display: inline-flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .8rem; }
-.admin-record-layout { display: grid; grid-template-columns: minmax(260px, .82fr) minmax(0, 1.18fr); align-items: start; gap: 1rem; }
+.admin-record-layout { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr); align-items: start; gap: 1rem; }
 .admin-record-list { display: grid; gap: .7rem; }
 .admin-record { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
 .admin-record:first-child { padding-top: 0; }

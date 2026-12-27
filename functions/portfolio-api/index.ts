@@ -2,7 +2,6 @@ import { attachDatabasePool } from '@neon/functions';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { Pool } from 'pg';
 import { z } from 'zod';
-import { evidenceIds, projectSlugs } from './references';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL was not injected for this Neon Function.');
@@ -26,34 +25,20 @@ const allowedOrigins = new Set([
 ]);
 
 const idSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(90);
-const stringList = z.array(z.string().trim().min(1).max(300)).max(50);
 const labSchema = z.object({
-  id: idSchema,
   title: z.string().trim().min(1).max(180),
-  description: z.string().trim().min(1).max(600),
-  topics: stringList,
-  evidenceIds: z.array(idSchema).min(1).max(30),
-  state: z.enum(['learning', 'source-only', 'planned']),
-  limitations: z.array(z.string().trim().min(1).max(600)).min(1).max(30),
-  bodyMarkdown: z.string().max(150_000),
+  content: z.string().trim().min(1).max(150_000),
 });
 const capabilitySchema = z.object({
-  id: idSchema,
-  label: z.string().trim().min(1).max(180),
-  description: z.string().trim().min(1).max(4_000),
-  projectSlugs: z.array(idSchema).max(30),
-  evidenceIds: z.array(idSchema).min(1).max(30),
-  state: z.enum([
-    'implemented', 'partial', 'placeholder', 'source-only', 'design',
-    'deployed-verified', 'historical',
-  ]),
+  title: z.string().trim().min(1).max(180),
+  content: z.string().trim().min(1).max(150_000),
 });
 
 type Resource = 'labs' | 'capabilities';
 
 const columns: Record<Resource, string> = {
-  labs: 'id, title, description, topics, evidence_ids AS "evidenceIds", state, limitations, body_markdown AS "bodyMarkdown", sort_order AS "sortOrder", deleted_at AS "deletedAt", created_at AS "createdAt", updated_at AS "updatedAt"',
-  capabilities: 'id, label, description, project_slugs AS "projectSlugs", evidence_ids AS "evidenceIds", state, sort_order AS "sortOrder", deleted_at AS "deletedAt", created_at AS "createdAt", updated_at AS "updatedAt"',
+  labs: 'id, title, body_markdown AS content, written_on AS "writtenOn", description, topics, evidence_ids AS "evidenceIds", state, limitations, body_markdown AS "bodyMarkdown", sort_order AS "sortOrder", deleted_at AS "deletedAt", created_at AS "createdAt", updated_at AS "updatedAt"',
+  capabilities: 'id, label AS title, content, written_on AS "writtenOn", description, project_slugs AS "projectSlugs", evidence_ids AS "evidenceIds", state, sort_order AS "sortOrder", deleted_at AS "deletedAt", created_at AS "createdAt", updated_at AS "updatedAt"',
 };
 
 function json(request: Request, data: unknown, status = 200): Response {
@@ -99,12 +84,6 @@ async function requireAdmin(request: Request): Promise<string | Response> {
   );
   if (result.rowCount !== 1) return json(request, { error: 'Tài khoản không có quyền quản trị.' }, 403);
   return userId;
-}
-
-function validReferences(resource: Resource, record: z.infer<typeof labSchema> | z.infer<typeof capabilitySchema>): boolean {
-  if (!record.evidenceIds.every((id) => evidenceIds.has(id))) return false;
-  return resource === 'labs'
-    || (record as z.infer<typeof capabilitySchema>).projectSlugs.every((slug) => projectSlugs.has(slug));
 }
 
 function isResponse(value: string | Response): value is Response {
@@ -153,64 +132,69 @@ async function getOne(request: Request, resource: Resource, id: string): Promise
     : json(request, result.rows[0]);
 }
 
+function slug(value: string): string {
+  return value.toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 90).replace(/-$/g, '');
+}
+
+function plainExcerpt(value: string, max: number): string {
+  return value.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_>#|~]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function normalizeInput(input: unknown): { title: unknown; content: unknown } {
+  const record = typeof input === 'object' && input !== null ? input as Record<string, unknown> : {};
+  return {
+    title: record.title ?? record.label,
+    content: record.content ?? record.bodyMarkdown ?? record.description,
+  };
+}
+
 async function createRecord(request: Request, resource: Resource): Promise<Response> {
   const userId = await requireAdmin(request);
   if (isResponse(userId)) return userId;
   const input = await readJson(request);
-  const schema = resource === 'labs' ? labSchema : capabilitySchema;
-  const parsed = schema.safeParse(input);
+  const parsed = (resource === 'labs' ? labSchema : capabilitySchema).safeParse(normalizeInput(input));
   if (!parsed.success) return json(request, { error: 'Dữ liệu chưa hợp lệ.', issues: parsed.error.issues }, 400);
-  if (!validReferences(resource, parsed.data)) return json(request, { error: 'Có mã dự án hoặc bằng chứng không tồn tại.' }, 400);
 
-  const table = resource === 'labs' ? 'portfolio_labs' : 'portfolio_capabilities';
-  const fields = resource === 'labs'
-    ? ['id', 'title', 'description', 'topics', 'evidence_ids', 'state', 'limitations', 'body_markdown']
-    : ['id', 'label', 'description', 'project_slugs', 'evidence_ids', 'state'];
-  const values = resource === 'labs'
-    ? (() => {
-      const record = parsed.data as z.infer<typeof labSchema>;
-      return [record.id, record.title, record.description, record.topics, record.evidenceIds, record.state, record.limitations, record.bodyMarkdown];
-    })()
-    : (() => {
-      const record = parsed.data as z.infer<typeof capabilitySchema>;
-      return [record.id, record.label, record.description, record.projectSlugs, record.evidenceIds, record.state];
-    })();
-  const placeholders = values.map((_, index) => '$' + (index + 1)).join(', ');
-  const result = await pool.query(
-    'INSERT INTO public.' + table + ' (' + fields.join(', ') + ', sort_order) VALUES (' + placeholders +
-      ', COALESCE((SELECT max(sort_order) + 10 FROM public.' + table + '), 10)) RETURNING ' + columns[resource],
-    values,
-  );
-  return json(request, result.rows[0], 201);
+  const title = parsed.data.title;
+  const content = parsed.data.content;
+  const baseId = slug(title);
+  if (!baseId) return json(request, { error: 'Hãy nhập tiêu đề hợp lệ.' }, 400);
+  for (let suffix = 1; suffix <= 100; suffix += 1) {
+    const id = suffix === 1 ? baseId : baseId.slice(0, 87) + '-' + suffix;
+    const result = resource === 'labs'
+      ? await pool.query(
+        "INSERT INTO public.portfolio_labs (id,title,description,topics,evidence_ids,state,limitations,body_markdown,sort_order) VALUES ($1,$2,$3,ARRAY[]::text[],ARRAY[]::text[],'learning',ARRAY[]::text[],$4,COALESCE((SELECT max(sort_order)+10 FROM public.portfolio_labs),10)) ON CONFLICT (id) DO NOTHING RETURNING " + columns.labs,
+        [id, title, plainExcerpt(content, 600) || title, content],
+      )
+      : await pool.query(
+        "INSERT INTO public.portfolio_capabilities (id,label,description,content,project_slugs,evidence_ids,state,sort_order) VALUES ($1,$2,$3,$3,ARRAY[]::text[],ARRAY[]::text[],'partial',COALESCE((SELECT max(sort_order)+10 FROM public.portfolio_capabilities),10)) ON CONFLICT (id) DO NOTHING RETURNING " + columns.capabilities,
+        [id, title, content],
+      );
+    if (result.rowCount) return json(request, result.rows[0], 201);
+  }
+  return json(request, { error: 'Không tạo được đường dẫn duy nhất cho tiêu đề này.' }, 409);
 }
 
 async function updateRecord(request: Request, resource: Resource, id: string): Promise<Response> {
   const userId = await requireAdmin(request);
   if (isResponse(userId)) return userId;
   const input = await readJson(request);
-  const schema = resource === 'labs' ? labSchema : capabilitySchema;
-  const parsed = schema.safeParse(input);
+  const parsed = (resource === 'labs' ? labSchema : capabilitySchema).safeParse(normalizeInput(input));
   if (!parsed.success) return json(request, { error: 'Dữ liệu chưa hợp lệ.', issues: parsed.error.issues }, 400);
-  if (parsed.data.id !== id) return json(request, { error: 'Không thể đổi ID sau khi tạo mục.' }, 400);
-  if (!validReferences(resource, parsed.data)) return json(request, { error: 'Có mã dự án hoặc bằng chứng không tồn tại.' }, 400);
 
   const result = resource === 'labs'
-    ? await (() => {
-      const record = parsed.data as z.infer<typeof labSchema>;
-      return pool.query(
-        'UPDATE public.portfolio_labs SET title=$2, description=$3, topics=$4, evidence_ids=$5, state=$6, limitations=$7, body_markdown=$8, updated_at=now() WHERE id=$1 AND deleted_at IS NULL RETURNING ' + columns.labs,
-        [id, record.title, record.description, record.topics, record.evidenceIds, record.state, record.limitations, record.bodyMarkdown],
-      );
-    })()
-    : await (() => {
-      const record = parsed.data as z.infer<typeof capabilitySchema>;
-      return pool.query(
-        'UPDATE public.portfolio_capabilities SET label=$2, description=$3, project_slugs=$4, evidence_ids=$5, state=$6, updated_at=now() WHERE id=$1 AND deleted_at IS NULL RETURNING ' + columns.capabilities,
-        [id, record.label, record.description, record.projectSlugs, record.evidenceIds, record.state],
-      );
-    })();
+    ? await pool.query(
+      'UPDATE public.portfolio_labs SET title=$2, description=$3, body_markdown=$4, updated_at=now() WHERE id=$1 AND deleted_at IS NULL RETURNING ' + columns.labs,
+      [id, parsed.data.title, plainExcerpt(parsed.data.content, 600) || parsed.data.title, parsed.data.content],
+    )
+    : await pool.query(
+      'UPDATE public.portfolio_capabilities SET label=$2, description=$3, content=$3, updated_at=now() WHERE id=$1 AND deleted_at IS NULL RETURNING ' + columns.capabilities,
+      [id, parsed.data.title, parsed.data.content],
+    );
   return result.rowCount === 0
-    ? json(request, { error: 'Không tìm thấy nội dung cần sửa.' }, 404)
+    ? json(request, { error: 'Không tìm thấy mục cần sửa.' }, 404)
     : json(request, result.rows[0]);
 }
 

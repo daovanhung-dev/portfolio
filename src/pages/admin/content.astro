@@ -1,19 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
-import evidenceRecords from '../../data/evidence.json';
 import { sitePath } from '../../utils/paths';
 
-const [contactEntries, projects] = await Promise.all([
-  getCollection('contact'),
-  getCollection('projects'),
-]);
-const referenceCatalog = {
-  projects: projects.map((project) => ({ id: project.id, label: project.data.title })),
-  evidence: evidenceRecords
-    .filter((record) => record.publicSafe)
-    .map((record) => ({ id: record.id, label: record.kind + ' · ' + (record.path || record.id) })),
-};
+const contactEntries = await getCollection('contact');
 ---
 
 <SiteLayout title="Quản trị nội dung — Đào Văn Hùng" description="Đăng nhập để quản lý Labs và Năng lực." noindex>
@@ -32,7 +22,6 @@ const referenceCatalog = {
       class="admin-content-root"
       data-admin-root
       data-admin-email={contactEntries[0]?.data.email}
-      data-reference-catalog={JSON.stringify(referenceCatalog)}
     >
       <section class="admin-login-panel" data-admin-login>
         <h2>Đăng nhập</h2>
