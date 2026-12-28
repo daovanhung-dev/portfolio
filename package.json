@@ -15,6 +15,7 @@
     "validate:project-data": "node scripts/validate-project-data.mjs",
     "validate:links": "node scripts/validate-links.mjs",
     "validate:render": "node scripts/validate-render.mjs",
+    "content:export:web": "npm run build && node scripts/export-portfolio-web-content.mjs",
     "db:portfolio:migrate": "node --env-file=.env.local scripts/migrate-portfolio-content.mjs",
     "db:portfolio:bootstrap-admin": "node --env-file=.env.local scripts/bootstrap-portfolio-admin.mjs",
     "cms:seed:preview": "node scripts/seed-portfolio-cms.mjs --dry-run",
