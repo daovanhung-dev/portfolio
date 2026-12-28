@@ -31,6 +31,18 @@ type PortfolioCollections = Record<string, PortfolioEntry[]> & {
 };
 const portfolio = await readPortfolioData() as { collections: PortfolioCollections };
 const collections = portfolio.collections;
+type PublicSnapshotEntry = {
+  contentType: string;
+  slug: string;
+  locale: 'vi' | 'en';
+  payload: Record<string, unknown>;
+};
+const cmsSnapshotResponse = await fetch(PORTFOLIO_API + '/snapshot?locale=vi', { headers: { accept: 'application/json' } });
+if (!cmsSnapshotResponse.ok) throw new Error('Could not load public CMS snapshot for E2E: HTTP ' + cmsSnapshotResponse.status);
+const cmsSnapshot = await cmsSnapshotResponse.json() as { entries?: PublicSnapshotEntry[] };
+if (!Array.isArray(cmsSnapshot.entries)) throw new Error('Public CMS snapshot is missing entries for E2E.');
+const cmsEntries = cmsSnapshot.entries;
+const publishedProjects = cmsEntries.filter((entry) => entry.contentType === 'projects' && entry.locale === 'vi');
 
 function entryById(collection: keyof PortfolioCollections, id: string) {
   const entry = collections[collection].find((candidate) => candidate.data.id === id);
@@ -206,12 +218,14 @@ const ROUTES = [
   { path: 'about/', heading: 'Đào Văn Hùng' },
   { path: 'contact/', heading: 'Trao đổi về kỹ thuật và công việc' },
   { path: 'case-studies/', heading: 'Case study' },
-  ...collections.projects.filter(isPublishedVi).map((entry) => ({ path: 'projects/' + entry.slug + '/', heading: entry.data.title ?? entry.data.id })),
-  ...collections.experiences
-    .filter((entry) => isPublishedVi(entry) && entry.data.displayOnExperiencePage === true)
-    .map((entry) => ({ path: 'experience/' + entry.slug + '/', heading: entry.data.role ?? entry.data.id })),
-  ...collections.cases.filter(isPublishedVi).map((entry) => ({ path: 'case-studies/' + entry.slug + '/', heading: entry.data.title ?? entry.data.id })),
-  ...collections.labs.filter(isPublishedVi).map((entry) => ({ path: 'labs/' + entry.slug + '/', heading: entry.data.title ?? entry.data.id })),
+  ...cmsEntries.filter((entry) => entry.contentType === 'projects' && entry.locale === 'vi')
+    .map((entry) => ({ path: 'projects/?slug=' + encodeURIComponent(entry.slug), heading: String(entry.payload.title ?? entry.payload.id ?? entry.slug) })),
+  ...cmsEntries.filter((entry) => entry.contentType === 'experiences' && entry.locale === 'vi' && entry.payload.displayOnExperiencePage === true)
+    .map((entry) => ({ path: 'experience/?slug=' + encodeURIComponent(entry.slug), heading: String(entry.payload.role ?? entry.payload.id ?? entry.slug) })),
+  ...cmsEntries.filter((entry) => entry.contentType === 'cases' && entry.locale === 'vi')
+    .map((entry) => ({ path: 'case-studies/?slug=' + encodeURIComponent(entry.slug), heading: String(entry.payload.title ?? entry.payload.id ?? entry.slug) })),
+  ...cmsEntries.filter((entry) => entry.contentType === 'labs' && entry.locale === 'vi')
+    .map((entry) => ({ path: 'labs/?slug=' + encodeURIComponent(entry.slug), heading: String(entry.payload.title ?? entry.payload.id ?? entry.slug) })),
 ];
 
 test('static pages and deep routes open directly and survive refresh under the Pages base', async ({ page }) => {
@@ -629,14 +643,18 @@ test('About gives recruiters a concise, cross-project profile', async ({ page })
   await expect(page.locator('.about-hero__actions a[href="' + APP + 'contact/"]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Công việc tôi đã tham gia' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Từ yêu cầu đến bàn giao' })).toBeVisible();
-  const expectedSlugs = collections.profile[0].data.aboutProjectSlugs ?? [];
+  const profile = cmsEntries.find((entry) => entry.contentType === 'profile' && entry.locale === 'vi');
+  const sourceProjectSlugs = Array.isArray(profile?.payload.aboutProjectSlugs)
+    ? profile.payload.aboutProjectSlugs.filter((slug): slug is string => typeof slug === 'string') : [];
+  const publishedSlugs = new Set(publishedProjects.map((entry) => entry.slug));
+  const expectedSlugs = sourceProjectSlugs.filter((slug) => publishedSlugs.has(slug));
   const projectRows = page.locator('.about-project-list > li');
-  await expect(projectRows).toHaveCount(6);
+  await expect(projectRows).toHaveCount(expectedSlugs.length);
   for (const slug of expectedSlugs) {
     await expect(page.locator('.about-project-list a[href="' + APP + 'projects/?slug=' + slug + '"]')).toHaveCount(2);
   }
   await page.reload();
-  await expect(page.locator('.about-project-list > li')).toHaveCount(6);
+  await expect(page.locator('.about-project-list > li')).toHaveCount(expectedSlugs.length);
 });
 
 test('header avatar loads on home and project pages with circular styling', async ({ page }) => {
@@ -767,10 +785,10 @@ test('homepage leads with three evenly sized selected projects', async ({ page }
   expect(await page.locator('.home-page').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test('project catalog keeps six projects balanced in a responsive two-column grid', async ({ page }) => {
+test('project catalog keeps published projects balanced in a responsive two-column grid', async ({ page }) => {
   await page.goto(APP + 'projects/');
   const cards = page.locator('[data-project-card]');
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(publishedProjects.length);
   const catalog = page.locator('.project-catalog-grid');
   await page.setViewportSize({ width: 1440, height: 1000 });
   expect(await catalog.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(2);
@@ -781,17 +799,18 @@ test('project catalog keeps six projects balanced in a responsive two-column gri
 test('project filters retain the selected group in the URL and an all-items state', async ({ page, browser }) => {
   await page.goto(APP + 'projects/');
   const cards = page.locator('[data-project-card]');
-  await expect(cards).toHaveCount(6);
+  const deviceSoftwareCount = publishedProjects.filter((entry) => entry.payload.filterGroup === 'device-software').length;
+  await expect(cards).toHaveCount(publishedProjects.length);
   await expect(page.getByRole('link', { name: /ai_local · Mô hình ngôn ngữ trên thiết bị/ })).toBeVisible();
   await expect(cards.locator('[data-status]')).toHaveCount(0);
   const mobileAi = page.getByRole('button', { name: 'Phần mềm trên thiết bị' });
   await mobileAi.click();
-  await expect(cards.filter({ visible: true })).toHaveCount(2);
+  await expect(cards.filter({ visible: true })).toHaveCount(deviceSoftwareCount);
   await expect(page).toHaveURL(/group=device-software/);
-  await expect(page.getByText('Đang hiển thị 2 dự án.')).toBeAttached();
+  await expect(page.getByText(`Đang hiển thị ${deviceSoftwareCount} dự án.`)).toBeAttached();
   await page.getByRole('button', { name: 'Tất cả' }).click();
   await expect(page).not.toHaveURL(/group=device-software/);
-  await expect(cards.filter({ visible: true })).toHaveCount(6);
+  await expect(cards.filter({ visible: true })).toHaveCount(publishedProjects.length);
 
   const noScript = await browser.newPage({ javaScriptEnabled: false });
   await noScript.goto(APP + 'projects/');
