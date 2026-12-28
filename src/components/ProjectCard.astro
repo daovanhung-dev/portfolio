@@ -27,14 +27,14 @@ interface Props {
 }
 
 const { project, isEnglish = false } = Astro.props;
-const cover = project.data.coverImage ?? project.data.gallery?.[0];
+const cover = project.data.brandLogo ? undefined : project.data.coverImage ?? project.data.gallery?.[0];
 const title = isEnglish ? project.data.titleEn ?? project.data.title : project.data.title;
 const category = isEnglish ? project.data.categoryEn ?? 'Selected work' : project.data.category;
 const role = isEnglish ? project.data.roleEn ?? project.data.role : project.data.role;
 const summary = isEnglish ? project.data.summaryEn ?? project.data.summary : project.data.summary;
 ---
 
-<article class="project-card" data-project-card data-category={project.data.filterGroup}>
+<article class="project-card" data-project-card data-project-id={project.id} data-category={project.data.filterGroup}>
   {cover && (
     <a class="project-card__cover" href={sitePath('/projects/' + project.id)}>
       <img src={siteAsset(cover.file)} alt={cover.alt} width={project.data.coverImage?.width ?? 698} height={project.data.coverImage?.height ?? 1600} loading="lazy" decoding="async" />

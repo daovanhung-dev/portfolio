@@ -715,6 +715,13 @@ test('homepage leads with three evenly sized selected projects', async ({ page }
   await expect(page.getByRole('heading', { name: 'Bạn đang tìm người cùng giải quyết một bài toán phần mềm?' })).toBeVisible();
   const cards = page.locator('.home-page [data-project-card]');
   await expect(cards).toHaveCount(3);
+  const nanoBioCard = page.locator('.home-page [data-project-id="nanobio-mobile"]');
+  await expect(nanoBioCard.locator('.project-card__cover')).toHaveCount(0);
+  const nanoBioLogo = nanoBioCard.locator('.project-card__logo');
+  await expect(nanoBioLogo).toBeVisible();
+  const nanoBioLogoBounds = await nanoBioLogo.boundingBox();
+  expect(nanoBioLogoBounds?.width).toBeLessThanOrEqual(92);
+  expect(nanoBioLogoBounds?.height).toBeLessThanOrEqual(42);
   const desktopBounds = await cards.evaluateAll((items) => items.map((item) => {
     const rect = item.getBoundingClientRect();
     return { width: rect.width, height: rect.height };
