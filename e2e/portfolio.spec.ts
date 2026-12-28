@@ -318,6 +318,7 @@ test('public content shows a retryable error when the CMS API is unavailable', a
 
 test('admin can create, edit, preview, publish, hide, and restore portfolio content', async ({ page }) => {
   await installAdminTestDoubles(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(APP + 'admin/');
 
   const unauthenticatedStatus = await page.evaluate(async (apiUrl) => {
@@ -337,7 +338,13 @@ test('admin can create, edit, preview, publish, hide, and restore portfolio cont
   await expect(page.locator('.admin-data-table tbody tr')).toHaveCount(0);
 
   await page.getByLabel('Loại nội dung').selectOption('projects');
+  const listOnlyLayout = await page.locator('.admin-record-layout').evaluate((element) => getComputedStyle(element).gridTemplateColumns);
+  expect(listOnlyLayout.trim().split(/\s+/)).toHaveLength(1);
+  expect((await page.locator('.admin-record-list').boundingBox())?.width).toBeGreaterThan(1000);
   await page.getByRole('button', { name: 'Thêm nội dung' }).click();
+  await expect(page.locator('[data-admin-record-form]')).toBeVisible();
+  const listAndFormLayout = await page.locator('.admin-record-layout').evaluate((element) => getComputedStyle(element).gridTemplateColumns);
+  expect(listAndFormLayout.trim().split(/\s+/)).toHaveLength(2);
   await page.getByLabel('Tên nội dung').fill('Định tuyến mạng');
   await page.getByLabel('Tóm tắt dự án').fill('Thiết kế luồng định tuyến có thể kiểm chứng.');
   await page.getByLabel('Đường dẫn nội bộ').fill('network-routing');
@@ -375,6 +382,8 @@ test('admin can create, edit, preview, publish, hide, and restore portfolio cont
   await hiddenRow.getByRole('button', { name: 'Khôi phục' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã khôi phục nội dung.');
   await expect(page.locator('.admin-data-table tbody tr').filter({ hasText: 'Đã ẩn' })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
 test('all previous Ubuntu Server URLs land on a current runbook section', async ({ page }) => {

@@ -644,7 +644,8 @@ main { min-height: 72vh; }
 .lab-limitations h2 { margin-top: 0; font-size: 1rem; }
 .lab-limitations ul { margin-bottom: 0; color: var(--muted); }
 
-.admin-content-page { max-width: 1180px; }
+.admin-content-page { max-width: none; }
+main:has(.admin-content-page) { width: min(100% - 3rem, 1760px); }
 .admin-page-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
 .admin-content-root { display: grid; gap: 1.5rem; }
 .admin-content-root [hidden] { display: none !important; }
@@ -744,6 +745,8 @@ main { min-height: 72vh; }
 .admin-toolbar [data-admin-create] { margin-left: auto; }
 .admin-tabs { align-self: end; }
 .admin-record-layout { grid-template-columns: minmax(280px, .76fr) minmax(0, 1.24fr); gap: 1.15rem; }
+.admin-record-layout:has(> .admin-record-form[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.admin-record-layout:not(:has(> .admin-record-form[hidden])) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
 .admin-record-list { border-radius: 9px; }
 .admin-record__text { min-width: 0; }
 .admin-record__text h3 { overflow-wrap: anywhere; }
@@ -1019,6 +1022,7 @@ main { min-height: 72vh; }
   .site-header__inner,
   .site-footer__inner,
   main { width: min(100% - 2rem, 1120px); }
+  main:has(.admin-content-page) { width: min(100% - 2rem, 1760px); }
   .project-prose th:first-child { width: 46%; }
   .project-prose th,
   .project-prose td { padding: .58rem .7rem; }
