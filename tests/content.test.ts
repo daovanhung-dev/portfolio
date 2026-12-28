@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readPortfolioData, validatePortfolioData } from '../scripts/content-data.mjs';
+import { addCmsRouteAlias, createCmsRouteAliases, normalizeCmsRelationships } from '../scripts/cms-route-aliases.mjs';
+import { safeCmsMarkdown } from '../scripts/cms-markdown.mjs';
 import { siteAsset, sitePath } from '../src/utils/paths';
 
 describe('portfolio content model', () => {
@@ -43,6 +45,58 @@ describe('portfolio content model', () => {
     expect(project?.data.demoAccess).toBeUndefined();
     expect(project?.data.evidenceIds).toContain('ev-study-demo-runtime');
     expect(portfolio.evidence.find((item: { id: string }) => item.id === 'ev-study-demo-runtime')?.kind).toBe('verified-runtime');
+  });
+
+  it('maps legacy CMS relationship slugs to the currently published routes', () => {
+    const entries = [
+      { contentType: 'projects', slug: 'ai-local', payload: { slug: 'ai-local-inference' } },
+      { contentType: 'experiences', slug: 'study-work', payload: { projectSlugs: ['study2work-contracts'] } },
+      { contentType: 'projects', slug: 'study2work', payload: { slug: 'study2work-contracts' } },
+      { contentType: 'cases', slug: 'ai-local', payload: { slug: 'ai-local-inference', projectSlugs: ['ai-local-inference'] } },
+      { contentType: 'profile', slug: 'profile', payload: { aboutProjectSlugs: ['ai-local-inference'] } },
+    ];
+    const aliases = createCmsRouteAliases(entries);
+
+    expect(normalizeCmsRelationships(entries[3], aliases).payload.projectSlugs).toEqual(['ai-local']);
+    expect(normalizeCmsRelationships({
+      contentType: 'projects', slug: 'consumer', payload: { caseSlugs: ['ai-local-inference'] },
+    }, aliases).payload.caseSlugs).toEqual(['ai-local']);
+    expect(normalizeCmsRelationships(entries[1], aliases).payload.projectSlugs).toEqual(['study2work']);
+    expect(normalizeCmsRelationships(entries[4], aliases).payload.aboutProjectSlugs).toEqual(['ai-local']);
+  });
+
+  it('stops CMS export when a legacy route alias points at two current routes', () => {
+    expect(() => createCmsRouteAliases([
+      { contentType: 'projects', slug: 'current-one', payload: { slug: 'legacy-route' } },
+      { contentType: 'projects', slug: 'current-two', payload: { slug: 'legacy-route' } },
+    ])).toThrow('CMS route alias is ambiguous: projects/legacy-route.');
+  });
+
+  it('normalizes a historical project route through its repository identity', () => {
+    const aliases = createCmsRouteAliases([
+      { contentType: 'projects', slug: 'xiaozhi-board-support', payload: { repositoryIds: ['xiaozhi-fork'] } },
+    ]);
+    addCmsRouteAlias(aliases, 'projects', 'xiaozhi-esp32-fork', 'xiaozhi-board-support');
+
+    expect(normalizeCmsRelationships({
+      contentType: 'profile', slug: 'profile', payload: { aboutProjectSlugs: ['xiaozhi-esp32-fork'] },
+    }, aliases).payload.aboutProjectSlugs).toEqual(['xiaozhi-board-support']);
+  });
+
+  it('preserves accessible CMS HTML layouts while stripping unsafe attributes', () => {
+    const markdown = safeCmsMarkdown(
+      '&lt;table class="portfolio-table" onclick="run()"&gt;' +
+      '&lt;caption class="visually-hidden"&gt;Architecture&lt;/caption&gt;' +
+      '&lt;tbody&gt;&lt;tr&gt;&lt;th scope="row"&gt;Mobile&lt;/th&gt;&lt;td&gt;Flutter&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;' +
+      '&lt;/table&gt; [unsafe](javascript:alert(1)) {expression}',
+    );
+
+    expect(markdown).toContain('<table class="portfolio-table">');
+    expect(markdown).toContain('<caption class="visually-hidden">Architecture</caption>');
+    expect(markdown).toContain('<th scope="row">Mobile</th>');
+    expect(markdown).not.toContain('onclick');
+    expect(markdown).not.toContain('javascript:');
+    expect(markdown).toContain('&#123;expression&#125;');
   });
 });
 

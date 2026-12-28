@@ -2,6 +2,8 @@ import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/pro
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import { addCmsRouteAlias, createCmsRouteAliases, normalizeCmsRelationships } from './cms-route-aliases.mjs';
+import { safeCmsMarkdown as safeMarkdown } from './cms-markdown.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const apiUrl = process.env.PORTFOLIO_CONTENT_API_URL ||
@@ -48,14 +50,6 @@ function restrictedField(value) {
   if (typeof value !== 'object' || value === null) return false;
   return Object.entries(value).some(([key, child]) =>
     /password|secret|token|credential|demoaccess|private.?note/i.test(key) || restrictedField(child));
-}
-
-function safeMarkdown(value) {
-  return String(value || '')
-    .replace(/\]\(\s*(?:javascript|data|vbscript):[^)]*\)/gi, '](#)')
-    .replace(/(^|[^\\])</g, '$1&lt;')
-    .replace(/\\?\{/g, '&#123;')
-    .replace(/\\?\}/g, '&#125;');
 }
 
 function mergeEnglish(type, base, english) {
@@ -112,6 +106,29 @@ function safeEntry(entry, expectedLocale) {
   if (restrictedField(entry.payload)) throw new Error('CMS contains a restricted field; export stopped.');
 }
 
+async function addLegacyProjectRouteAliases(aliases, publishedEntries) {
+  const publishedProjects = publishedEntries.filter((entry) => entry.contentType === 'projects');
+  const directory = join(root, contentFolders.projects);
+  const files = (await readdir(directory)).filter((filename) => filename.endsWith('.mdx'));
+
+  for (const filename of files) {
+    const source = matter(await readFile(join(directory, filename), 'utf8'));
+    const repositoryIds = source.data.repositoryIds;
+    if (!Array.isArray(repositoryIds) || !repositoryIds.length) continue;
+    const matches = publishedProjects.filter((entry) =>
+      Array.isArray(entry.payload.repositoryIds) &&
+      entry.payload.repositoryIds.some((repositoryId) => repositoryIds.includes(repositoryId)));
+    if (matches.length > 1) {
+      throw new Error('CMS export cannot resolve the legacy project route for ' + filename + '.');
+    }
+    if (matches.length === 1) {
+      const currentSlug = matches[0].slug;
+      addCmsRouteAlias(aliases, 'projects', filename.slice(0, -4), currentSlug);
+      addCmsRouteAlias(aliases, 'projects', source.data.id, currentSlug);
+    }
+  }
+}
+
 async function fetchSnapshot(locale) {
   const response = await fetch(apiUrl + '/snapshot?locale=' + locale, { headers: { accept: 'application/json' } });
   if (!response.ok) throw new Error('CMS snapshot for ' + locale + ' returned HTTP ' + response.status + '.');
@@ -142,6 +159,8 @@ async function existingPayload(type, slug) {
 const [viEntries, enEntries] = await Promise.all([fetchSnapshot('vi'), fetchSnapshot('en')]);
 for (const entry of viEntries) safeEntry(entry, 'vi');
 for (const entry of enEntries) safeEntry(entry, 'en');
+const routeAliases = createCmsRouteAliases([...viEntries, ...enEntries]);
+await addLegacyProjectRouteAliases(routeAliases, viEntries);
 
 const byKey = new Map();
 for (const entry of viEntries) {
@@ -186,6 +205,7 @@ for (const entry of enEntries) {
 
 const keepByType = new Map();
 for (const entry of byKey.values()) {
+  entry.payload = normalizeCmsRelationships(entry, routeAliases).payload;
   if (!entry.payload.published && !entry.payload.publishedEn) continue;
   const folder = contentFolders[entry.contentType];
   const filename = entry.contentType === 'ubuntu-server'

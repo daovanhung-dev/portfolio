@@ -1,12 +1,51 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { readPortfolioData } from '../scripts/content-data.mjs';
 
 const ubuntuAliases = JSON.parse(readFileSync(new URL('../src/data/ubuntuServerAliases.json', import.meta.url), 'utf8')) as Array<{ slug: string; notice?: string }>;
 
 const APP = '/portfolio/';
 const PORTFOLIO_API = 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 const NEON_AUTH = 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
+type PortfolioEntry = {
+  slug: string;
+  data: {
+    id: string;
+    title?: string;
+    role?: string;
+    published?: boolean;
+    publishedEn?: boolean;
+    displayOnExperiencePage?: boolean;
+    aboutProjectSlugs?: string[];
+  };
+};
+type PortfolioCollections = Record<string, PortfolioEntry[]> & {
+  projects: PortfolioEntry[];
+  experiences: PortfolioEntry[];
+  cases: PortfolioEntry[];
+  labs: PortfolioEntry[];
+  profile: PortfolioEntry[];
+};
+const portfolio = await readPortfolioData() as { collections: PortfolioCollections };
+const collections = portfolio.collections;
+
+function entryById(collection: keyof PortfolioCollections, id: string) {
+  const entry = collections[collection].find((candidate) => candidate.data.id === id);
+  if (!entry) throw new Error('Missing ' + collection + ' content entry: ' + id);
+  return entry;
+}
+
+function contentPath(collection: 'projects' | 'cases', id: string) {
+  const entry = entryById(collection, id);
+  const routeGroup = collection === 'cases' ? 'case-studies' : collection;
+  return routeGroup + '/' + entry.slug + '/';
+}
+
+const projectPath = (id: string) => contentPath('projects', id);
+const casePath = (id: string) => contentPath('cases', id);
+const isPublishedVi = (entry: PortfolioEntry) => entry.data.published !== false;
+
 async function installAdminTestDoubles(page: Page): Promise<void> {
   let signedIn = false;
   const testUser = { id: 'test-admin', name: 'admin', email: 'admin@example.test' };
@@ -157,20 +196,19 @@ async function installAdminTestDoubles(page: Page): Promise<void> {
 const ROUTES = [
   { path: '', heading: /Đào Văn\s*Hùng/ },
   { path: 'projects/', heading: 'Dự án tiêu biểu' },
-  { path: 'projects/nanobio-local-cloud/', heading: 'NanoBioAI · Ứng dụng và dịch vụ AI' },
-  { path: 'projects/hvc-implementation-evolution/', heading: 'HVC Education · Luồng học vụ và dữ liệu' },
-  { path: 'projects/labvnua-student-app/', heading: 'EduAI' },
   { path: 'experience/', heading: 'Kinh nghiệm' },
-  { path: 'experience/maiatech/', heading: 'Backend Developer Intern' },
   { path: 'skills/', heading: 'Kỹ năng được hình thành qua công việc thực tế.' },
   { path: 'labs/', heading: 'Thực hành kỹ thuật, ghi lại điều có thể kiểm chứng.' },
-  { path: 'labs/server-connectivity-diagnostics/', heading: 'Chẩn đoán sự cố kết nối Ubuntu Server' },
   { path: 'ubuntu-server/', heading: 'Ubuntu Server — Cài đặt và triển khai backend' },
   { path: 'about/', heading: 'Đào Văn Hùng' },
   { path: 'contact/', heading: 'Trao đổi về kỹ thuật và công việc' },
   { path: 'case-studies/', heading: 'Case study' },
-  { path: 'case-studies/nanobio-local-cloud-ai/', heading: 'NanoBioAI · Từ dữ liệu wellness local đến AI tự host' },
-  { path: 'case-studies/hvc-implementation-evolution/', heading: 'HVC Education · Tổ chức lớp và theo dõi tiến độ học tập' },
+  ...collections.projects.filter(isPublishedVi).map((entry) => ({ path: 'projects/' + entry.slug + '/', heading: entry.data.title ?? entry.data.id })),
+  ...collections.experiences
+    .filter((entry) => isPublishedVi(entry) && entry.data.displayOnExperiencePage === true)
+    .map((entry) => ({ path: 'experience/' + entry.slug + '/', heading: entry.data.role ?? entry.data.id })),
+  ...collections.cases.filter(isPublishedVi).map((entry) => ({ path: 'case-studies/' + entry.slug + '/', heading: entry.data.title ?? entry.data.id })),
+  ...collections.labs.filter(isPublishedVi).map((entry) => ({ path: 'labs/' + entry.slug + '/', heading: entry.data.title ?? entry.data.id })),
 ];
 
 test('static pages and deep routes open directly and survive refresh under the Pages base', async ({ page }) => {
@@ -196,7 +234,7 @@ test('English routes preserve locale, translated content, and language switching
   await expect(page).toHaveURL(/\/portfolio\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
 
-  await page.goto(APP + 'en/projects/nanobio-local-cloud/');
+  await page.goto(APP + 'en/' + projectPath('nanobio-mobile'));
   await expect(page.locator('main h1')).toHaveText('NanoBioAI · Mobile product and AI services');
   await expect(page.locator('main')).toContainText('The public store listing was checked');
   await expect(page.locator('main')).not.toContainText('Phát hành ứng dụng Android');
@@ -206,23 +244,32 @@ test('English routes preserve locale, translated content, and language switching
   await expect(page.locator('main')).toContainText('Created detailed designs and test cases for 30 APIs and 13 screens');
 });
 
-test('technical notes link to the Ubuntu Server command runbook', async ({ page }) => {
+test('technical notes link to the Ubuntu Server command runbook and respect lab publication state', async ({ page }) => {
   await page.goto(APP + 'labs/');
   await expect(page.getByRole('link', { name: /Ubuntu Server: cài đặt và triển khai backend/i })).toHaveAttribute('href', APP + 'ubuntu-server/');
   for (const title of ['Linux và SSH fundamentals', 'Networking fundamentals', 'Web security fundamentals', 'XiaoZhi / ESP32 source study']) {
     await expect(page.locator('main')).not.toContainText(title);
   }
-  const labLink = page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' });
-  await expect(labLink).toHaveAttribute('href', APP + 'labs/server-connectivity-diagnostics/');
-  await labLink.click();
-  await expect(page.locator('main h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
-  await expect(page.locator('main')).toContainText('ghi nhận sự cố đã ẩn danh');
-  const reportTable = page.locator('main table');
-  expect(await reportTable.count()).toBeGreaterThan(0);
-  expect(await reportTable.first().locator('tbody tr').count()).toBeGreaterThan(0);
-  await expect(page.locator('main')).not.toContainText(/NanoBioAI|Study2Work|enp5s0|\/dev\/sdb|errors_count|emergency_ro/);
-  await page.reload();
-  await expect(page.locator('main h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+  const diagnosticEntry = collections.labs.find((entry) => entry.data.id === 'server-connectivity-diagnostics');
+  if (diagnosticEntry) {
+    if (!isPublishedVi(diagnosticEntry)) {
+      await expect(page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' })).toHaveCount(0);
+      const response = await page.goto(APP + 'labs/' + diagnosticEntry.slug + '/');
+      expect(response?.status()).toBe(404);
+    } else {
+      const labLink = page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' });
+      await expect(labLink).toHaveAttribute('href', APP + 'labs/' + diagnosticEntry.slug + '/');
+      await labLink.click();
+      await expect(page.locator('main h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+      await expect(page.locator('main')).toContainText('ghi nhận sự cố đã ẩn danh');
+      const reportTable = page.locator('main table');
+      expect(await reportTable.count()).toBeGreaterThan(0);
+      expect(await reportTable.first().locator('tbody tr').count()).toBeGreaterThan(0);
+      await expect(page.locator('main')).not.toContainText(/NanoBioAI|Study2Work|enp5s0|\/dev\/sdb|errors_count|emergency_ro/);
+      await page.reload();
+      await expect(page.locator('main h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+    }
+  }
 });
 
 test('content management page stays noindex and shows its admin login gate', async ({ page }) => {
@@ -240,7 +287,7 @@ test('public content remains readable when the CMS API is unavailable', async ({
   await page.route(PORTFOLIO_API + '/**', (route) => route.abort());
   await page.goto(APP + 'labs/');
   await expect(page.getByRole('heading', { name: 'Thực hành kỹ thuật, ghi lại điều có thể kiểm chứng.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ubuntu Server: cài đặt và triển khai backend/i })).toBeVisible();
 
   await page.goto(APP + 'skills/');
   await expect(page.locator('main h1')).toHaveText('Kỹ năng được hình thành qua công việc thực tế.');
@@ -389,9 +436,9 @@ test('EduAI project uses its current brand and has a direct catalog route', asyn
   const card = page.locator('[data-project-card]').filter({ hasText: 'EduAI' });
   await expect(card).toHaveCount(1);
   await expect(card).not.toContainText('LabVnua');
-  await expect(card.locator('h2 a')).toHaveAttribute('href', APP + 'projects/labvnua-student-app/');
+  await expect(card.locator('h2 a')).toHaveAttribute('href', APP + projectPath('labvnua'));
 
-  await page.goto(APP + 'projects/labvnua-student-app/');
+  await page.goto(APP + projectPath('labvnua'));
   await expect(page.locator('main h1')).toHaveText('EduAI · Ứng dụng học vụ trên Flutter');
   await expect(page.locator('.detail-header [data-status="partial"]')).toBeVisible();
   await expect(page.locator('main')).toContainText(/API đào tạo VNUA/);
@@ -412,7 +459,7 @@ test('NanoBio presents its updated project details without stale on-device claim
   await expect.poll(() => coverImage.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(nanoCard.getByRole('link', { name: 'Google Play' })).toHaveAttribute('href', storeUrl);
 
-  await page.goto(APP + 'projects/nanobio-local-cloud/');
+  await page.goto(APP + projectPath('nanobio-mobile'));
   await expect(page.locator('main h1')).toHaveText('NanoBioAI · Ứng dụng và dịch vụ AI');
   const projectTables = page.locator('.project-prose table');
   await expect(projectTables).toHaveCount(2);
@@ -454,7 +501,7 @@ test('NanoBio presents its updated project details without stale on-device claim
     await expect.poll(() => screenshot.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   }
 
-  await page.goto(APP + 'case-studies/nanobio-local-cloud-ai/');
+  await page.goto(APP + casePath('nano-local-cloud'));
   await expect(page.getByRole('heading', { name: 'Quyết định' })).toBeVisible();
   await expect(page.locator('main')).toContainText(/Tôi đối chiếu Flutter entrypoint/i);
   await expect(page.locator('main')).not.toContainText(/AI trên thiết bị|llamadart/i);
@@ -463,11 +510,11 @@ test('NanoBio presents its updated project details without stale on-device claim
 
 test('project detail pages omit feature and evidence sections', async ({ page }) => {
   const projectPaths = [
-    'projects/nanobio-local-cloud/',
-    'projects/study2work-contracts/',
-    'projects/hvc-implementation-evolution/',
-    'projects/labvnua-student-app/',
-    'projects/ai-local-inference/',
+    projectPath('nanobio-mobile'),
+    projectPath('study2work'),
+    projectPath('hvc-evolution'),
+    projectPath('labvnua'),
+    projectPath('ai-local'),
   ];
 
   for (const path of projectPaths) {
@@ -483,14 +530,14 @@ test('project detail pages omit feature and evidence sections', async ({ page })
 test('HVC project and case cite the current edu_center source snapshot', async ({ page }) => {
   const sourceUrl = 'https://github.com/daovanhung-dev/edu_center/tree/77256fc906eb83bcb9e18e9b5036491f4a635f57/frontend/src';
 
-  await page.goto(APP + 'projects/hvc-implementation-evolution/');
+  await page.goto(APP + projectPath('hvc-evolution'));
   await expect(page.locator('main h1')).toHaveText('HVC Education · Luồng học vụ và dữ liệu');
   await expect(page.locator('main')).toContainText(/membership.*lịch lặp.*buổi học/i);
   await expect(page.locator('main')).toContainText(/RLS.*RPC.*Edge Functions/i);
   await expect(page.locator('main')).not.toContainText(/FastAPI|Angular/i);
   await expect(page.locator('main a[href="' + sourceUrl + '"]')).toBeVisible();
 
-  await page.goto(APP + 'case-studies/hvc-implementation-evolution/');
+  await page.goto(APP + casePath('hvc-evolution'));
   await expect(page.locator('main h1')).toHaveText('HVC Education · Tổ chức lớp và theo dõi tiến độ học tập');
   await expect(page.locator('main')).toContainText(/lần rà soát này/i);
   await expect(page.locator('main')).toContainText(/Supabase runtime/i);
@@ -591,14 +638,7 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
   await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Trách nhiệm không dừng ở lúc code chạy' })).toBeVisible();
 
-  const projectSlugs = [
-    'study2work-contracts',
-    'nanobio-local-cloud',
-    'labvnua-student-app',
-    'hvc-implementation-evolution',
-    'ai-local-inference',
-    'xiaozhi-esp32-fork',
-  ];
+  const projectSlugs = collections.profile[0].data.aboutProjectSlugs ?? [];
   const expectedRoles = [
     'Tech Lead / Full-stack Developer',
     'Technical Owner / Full-stack Developer',
@@ -632,7 +672,7 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
 });
 
 test('header avatar loads on home and project pages with circular styling', async ({ page }) => {
-  for (const path of ['', 'projects/nanobio-local-cloud/']) {
+  for (const path of ['', projectPath('nanobio-mobile')]) {
     await page.goto(APP + path);
     await expect(page.getByRole('link', { name: 'Đào Văn Hùng — trang chủ' })).toBeVisible();
 
@@ -777,7 +817,7 @@ test('CREI experience detail presents institutional context and the EduAI role w
   await expect(page.locator('main')).not.toContainText(/Backend Developer|Mai A|Express Route|MySQL/);
 
   const projectLink = page.getByRole('link', { name: 'Xem dự án EduAI' });
-  await expect(projectLink).toHaveAttribute('href', APP + 'projects/labvnua-student-app/');
+  await expect(projectLink).toHaveAttribute('href', APP + projectPath('labvnua'));
   const contextLink = page.getByRole('link', { name: 'Trang giới thiệu CREI' });
   await expect(contextLink).toHaveAttribute('href', 'https://crei.vnua.edu.vn/?page_id=29');
   await expect(page.getByRole('link', { name: 'Mở nguồn biểu trưng công ty' })).toHaveAttribute('href', 'https://crei.vnua.edu.vn/wp-content/uploads/2025/02/Picture2.png');
@@ -1165,7 +1205,7 @@ test('Study2Work project and case separate product vision from source status', a
   await expect(cardLogo).toHaveAttribute('src', APP + 'projects/study2work/study2work-mark.svg');
   await expect.poll(() => cardLogo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(256);
 
-  await page.goto(APP + 'projects/study2work-contracts/');
+  await page.goto(APP + projectPath('study2work'));
   await expect(page.getByRole('heading', { name: 'Study2Work · Kiến trúc sản phẩm đa thành phần' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Biểu trưng S2W của Study2Work' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Study2Work — Từ học tập đến việc làm' })).toBeVisible();
@@ -1183,7 +1223,7 @@ test('Study2Work project and case separate product vision from source status', a
   await expect(page.getByText(/CV\/JD matching/i).first()).toBeVisible();
   await expect(page.getByText(/Study API #99–103 mới có DD/i).first()).toBeVisible();
 
-  await page.goto(APP + 'case-studies/study2work-contracts-runtime/');
+  await page.goto(APP + casePath('study-contracts'));
   await expect(page.getByRole('heading', { name: /Study2Work/, level: 1 })).toBeVisible();
   await expect(page.getByText(/Tôi trực tiếp coding codebase và các API #1–8, #48–103/i)).toBeVisible();
   await expect(page.getByText(/user-attested|do người sở hữu xác nhận|theo xác nhận cá nhân/i)).toHaveCount(0);
@@ -1192,7 +1232,7 @@ test('Study2Work project and case separate product vision from source status', a
 
 test('case navigation, reduced motion, and private project boundaries render correctly', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(APP + 'case-studies/nanobio-local-cloud-ai/');
+  await page.goto(APP + casePath('nano-local-cloud'));
   await expect(page.getByRole('navigation', { name: 'Trong case study' }).getByRole('link', { name: 'Quyết định' })).toBeVisible();
   await expect(page.getByText(/MISSING_SOURCE|tự xác nhận|tự thuật|unverified|chưa được cung cấp|mức attribution/i)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Phạm vi', level: 2 })).toBeVisible();
@@ -1215,9 +1255,10 @@ test('unknown direct route returns a readable 404 with working base links', asyn
 test('responsive routes have no horizontal overflow at required widths', async ({ page }) => {
   test.setTimeout(90_000);
   const paths = [
-    '', 'projects/', 'projects/nanobio-local-cloud/', 'projects/study2work-contracts/', 'experience/', 'experience/maiatech/', 'skills/',
-    'labs/', 'labs/server-connectivity-diagnostics/', 'ubuntu-server/', 'ubuntu-server/setup-netplan/', 'ubuntu-server/operate-port-443-playbook/',
-    'about/', 'contact/', 'case-studies/nanobio-local-cloud-ai/', 'case-studies/study2work-contracts-runtime/',
+    '', 'projects/', projectPath('nanobio-mobile'), projectPath('study2work'), 'experience/', 'experience/maiatech/', 'skills/',
+    'labs/', ...(collections.labs.filter(isPublishedVi).map((entry) => 'labs/' + entry.slug + '/')),
+    'ubuntu-server/', 'ubuntu-server/setup-netplan/', 'ubuntu-server/operate-port-443-playbook/',
+    'about/', 'contact/', casePath('nano-local-cloud'), casePath('study-contracts'),
   ];
   const widths = [320, 360, 390, 768, 1024, 1280, 1440];
   for (const path of paths) {
@@ -1263,7 +1304,17 @@ test('responsive routes have no horizontal overflow at required widths', async (
 test('representative routes pass automated accessibility checks', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const path of ['', 'projects/', 'projects/study2work-contracts/', 'experience/', 'experience/maiatech/', 'about/', 'labs/', 'labs/server-connectivity-diagnostics/', 'ubuntu-server/', 'case-studies/nanobio-local-cloud-ai/', 'case-studies/study2work-contracts-runtime/', 'contact/', 'en/', 'en/about/', 'en/projects/', 'en/projects/nanobio-local-cloud/', 'en/experience/', 'en/experience/maiatech/', 'en/labs/', 'en/labs/server-connectivity-diagnostics/', 'en/case-studies/', 'en/case-studies/study2work-contracts-runtime/', 'en/contact/']) {
+  const englishNanoPath = 'en/' + projectPath('nanobio-mobile');
+  const englishStudyCasePath = 'en/' + casePath('study-contracts');
+  const accessibilityPaths = [
+    '', 'projects/', projectPath('study2work'), 'experience/', 'experience/maiatech/', 'about/', 'labs/',
+    ...collections.labs.filter(isPublishedVi).map((entry) => 'labs/' + entry.slug + '/'),
+    'ubuntu-server/', casePath('nano-local-cloud'), casePath('study-contracts'), 'contact/',
+    'en/', 'en/about/', 'en/projects/', englishNanoPath, 'en/experience/', 'en/experience/maiatech/', 'en/labs/',
+    ...collections.labs.filter((entry) => entry.data.publishedEn !== false).map((entry) => 'en/labs/' + entry.slug + '/'),
+    'en/case-studies/', englishStudyCasePath, 'en/contact/',
+  ];
+  for (const path of accessibilityPaths) {
     await page.goto(APP + path);
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
