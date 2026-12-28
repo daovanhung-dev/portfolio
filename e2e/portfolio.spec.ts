@@ -244,6 +244,18 @@ test('English routes preserve locale, translated content, and language switching
   await expect(page.locator('main')).toContainText('dozens of APIs');
 });
 
+test('capability pages do not link to projects in either language', async ({ page }) => {
+  await page.goto(APP + 'skills/');
+  await expect(page.locator('.capability-card')).not.toHaveCount(0);
+  await expect(page.locator('.capability-card a[href*="/projects/"]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Dự án', exact: true })).toHaveAttribute('href', APP + 'projects/');
+
+  await page.goto(APP + 'en/skills/');
+  await expect(page.locator('.capability-card')).not.toHaveCount(0);
+  await expect(page.locator('.capability-card a[href*="/projects/"]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Projects', exact: true })).toHaveAttribute('href', APP + 'en/projects/');
+});
+
 test('technical notes link to the Ubuntu Server command runbook and respect lab publication state', async ({ page }) => {
   await page.goto(APP + 'labs/');
   await expect(page.getByRole('link', { name: /Ubuntu Server: cài đặt và triển khai ứng dụng/i })).toHaveAttribute('href', APP + 'ubuntu-server/');
