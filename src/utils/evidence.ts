@@ -1,5 +1,6 @@
 import records from '../data/evidence.json';
 import repositories from '../data/repositories.json';
+import { siteCopy, type PublicLocale } from './site-copy';
 
 export type EvidenceKind =
   | 'verified-source'
@@ -34,19 +35,19 @@ interface RepositoryRecord {
 export const evidence = records as EvidenceRecord[];
 const repositoryRecords = repositories as RepositoryRecord[];
 
-const labels: Record<EvidenceKind, string> = {
-  'verified-source': 'Mã nguồn',
-  'verified-runtime': 'Kiểm thử ứng dụng',
-  'verified-release': 'Phát hành công khai',
-  'sanitized-private': 'Tư liệu riêng tư',
-  'user-attested': 'Thông tin hồ sơ',
-  'design-doc': 'Tài liệu thiết kế',
-  'learning-lab': 'Ghi chú học tập',
-  unverified: 'Tư liệu nội bộ',
+const labelKeys: Record<EvidenceKind, string> = {
+  'verified-source': 'evidence.kind.source',
+  'verified-runtime': 'evidence.kind.runtime',
+  'verified-release': 'evidence.kind.release',
+  'sanitized-private': 'evidence.kind.sanitized',
+  'user-attested': 'evidence.kind.attested',
+  'design-doc': 'evidence.kind.design',
+  'learning-lab': 'evidence.kind.learning',
+  unverified: 'evidence.kind.unverified',
 };
 
-export function evidenceLabel(kind: EvidenceKind): string {
-  return labels[kind];
+export function evidenceLabel(kind: EvidenceKind, locale: PublicLocale = 'vi'): string {
+  return siteCopy(locale, labelKeys[kind]);
 }
 
 export function evidenceFor(ids: string[]): EvidenceRecord[] {

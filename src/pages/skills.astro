@@ -1,13 +1,14 @@
 ---
 import { getCollection } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
+import { siteCopy } from '../utils/site-copy';
 
 const capabilities = await getCollection('capabilities', ({ data }) => data.published);
 ---
 
-<SiteLayout title="Năng lực — Đào Văn Hùng" description="Các nhóm công việc kỹ thuật của Đào Văn Hùng, gắn với dự án và kinh nghiệm đã thực hiện." hasEnglishAlternate>
+<SiteLayout title={siteCopy('vi', 'skills.title')} description={siteCopy('vi', 'skills.description')} hasEnglishAlternate>
   <div class="page-shell">
-    <header class="page-intro"><span class="eyebrow">Hồ sơ năng lực</span><h1 class="page-title">Năng lực chuyên môn</h1><p class="page-lede">Những công việc tôi đã đảm nhiệm trong quá trình phân tích, thiết kế, phát triển và triển khai phần mềm.</p></header>
+    <header class="page-intro"><span class="eyebrow">{siteCopy('vi', 'skills.eyebrow')}</span><h1 class="page-title">{siteCopy('vi', 'skills.heading')}</h1><p class="page-lede">{siteCopy('vi', 'skills.lede')}</p></header>
     <div class="capability-grid">
       {capabilities.map((capability) => <article class="capability-card"><h2>{capability.data.label}</h2><p>{capability.data.summary}</p></article>)}
     </div>

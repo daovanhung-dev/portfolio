@@ -57,6 +57,7 @@ const capabilitySchema = z.object({
 });
 const contentTypeSchema = z.enum([
   'profile', 'projects', 'experiences', 'cases', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
+  'evidence', 'repositories', 'ubuntu-guides', 'site-copy',
 ]);
 const localeSchema = z.enum(['vi', 'en']);
 const contentStatusSchema = z.enum(['draft', 'published', 'archived']);
@@ -78,6 +79,7 @@ const mediaMetadataSchema = z.object({
 });
 const contentTypes = new Set([
   'profile', 'projects', 'experiences', 'cases', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
+  'evidence', 'repositories', 'ubuntu-guides', 'site-copy',
 ]);
 
 type Resource = 'labs' | 'capabilities';
@@ -324,6 +326,7 @@ function encodedEntryId(part: string): string | null {
 const entryColumns = `entry_id AS id, content_type AS "contentType", slug, locale, payload,
   body_markdown AS "bodyMarkdown", body_document AS "bodyDocument", body_format AS "bodyFormat",
   status, version, sort_order AS "sortOrder", deleted_at AS "deletedAt",
+  published_version AS "publishedVersion",
   created_at AS "createdAt", updated_at AS "updatedAt"`;
 
 function publicationColumns(): string {
@@ -469,8 +472,18 @@ async function createCmsEntry(request: Request): Promise<Response> {
     const result = await client.query(
       `INSERT INTO public.portfolio_content_entries (
         entry_id, content_type, slug, locale, payload, body_markdown, body_document,
-        body_format, status, sort_order, created_by, updated_by
-      ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$11)
+        body_format, status, sort_order, created_by, updated_by,
+        published_payload,published_body_markdown,published_body_document,published_body_format,
+        published_version,published_sort_order
+      ) VALUES (
+        $1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$11,
+        CASE WHEN $9='published' THEN $5::jsonb ELSE NULL END,
+        CASE WHEN $9='published' THEN $6 ELSE NULL END,
+        CASE WHEN $9='published' THEN $7::jsonb ELSE NULL END,
+        CASE WHEN $9='published' THEN $8 ELSE NULL END,
+        CASE WHEN $9='published' THEN 1 ELSE NULL END,
+        CASE WHEN $9='published' THEN $10 ELSE NULL END
+      )
       RETURNING ${entryColumns}`,
       [id, parsed.data.contentType, parsed.data.slug, parsed.data.locale,
         JSON.stringify(parsed.data.payload), bodyMarkdown,
@@ -678,9 +691,19 @@ async function publicSnapshot(request: Request): Promise<Response> {
   const values: unknown[] = [localeParsed.data];
   const typeFilter = type ? (values.push(type), ' AND content_type=$2') : '';
   const result = await pool.query(
-    `SELECT ${entryColumns} FROM public.portfolio_content_entries
-      WHERE locale=$1 AND status='published' AND deleted_at IS NULL${typeFilter}
-      ORDER BY content_type, sort_order, slug`,
+    `SELECT entry_id AS id, content_type AS "contentType", slug, locale,
+        published_payload AS payload,
+        COALESCE(published_body_markdown, '') AS "bodyMarkdown",
+        published_body_document AS "bodyDocument",
+        COALESCE(published_body_format, 'markdown') AS "bodyFormat",
+        'published'::text AS status,
+        COALESCE(published_version, version) AS version,
+        COALESCE(published_sort_order, sort_order) AS "sortOrder",
+        deleted_at AS "deletedAt", created_at AS "createdAt", updated_at AS "updatedAt"
+      FROM public.portfolio_content_entries
+      WHERE (locale=$1 OR (content_type IN ('evidence','repositories','ubuntu-guides') AND locale='vi'))
+        AND published_payload IS NOT NULL AND deleted_at IS NULL${typeFilter}
+      ORDER BY content_type, COALESCE(published_sort_order, sort_order), slug`,
     values,
   );
   return json(request, { locale: localeParsed.data, entries: result.rows });
@@ -895,6 +918,9 @@ async function publishEntry(request: Request, id: string): Promise<Response> {
     await client.query('BEGIN');
     const result = await client.query(
       `UPDATE public.portfolio_content_entries SET status='published', published_at=now(),
+        published_payload=payload, published_body_markdown=body_markdown,
+        published_body_document=body_document, published_body_format=body_format,
+        published_version=version+1, published_sort_order=sort_order,
         version=version+1, updated_by=$2, updated_at=now()
        WHERE entry_id=$1 AND deleted_at IS NULL RETURNING ${entryColumns}`,
       [id, userId],

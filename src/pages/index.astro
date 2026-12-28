@@ -4,6 +4,7 @@ import SiteLayout from '../components/SiteLayout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import CaseCard from '../components/CaseCard.astro';
 import { siteAsset, sitePath } from '../utils/paths';
+import { siteCopy } from '../utils/site-copy';
 
 const [allProjects, allCases, allExperiences, profiles] = await Promise.all([
   getCollection('projects'),
@@ -29,35 +30,35 @@ const experiences = allExperiences
 ---
 
 <SiteLayout
-  title="Đào Văn Hùng — Kỹ sư phần mềm"
-  description="Hồ sơ năng lực của Đào Văn Hùng. Phân tích bài toán, thiết kế hệ thống và trực tiếp phát triển sản phẩm phần mềm."
+  title={siteCopy('vi', 'home.title', 'Đào Văn Hùng — Kỹ sư phần mềm')}
+  description={siteCopy('vi', 'home.description', 'Hồ sơ năng lực của Đào Văn Hùng. Phân tích bài toán, thiết kế hệ thống và trực tiếp phát triển sản phẩm phần mềm.')}
 >
   <div class="home-page">
     <section class="hero editorial-hero" aria-labelledby="home-title">
       <div class="hero__left editorial-hero__copy">
-        <p class="eyebrow">Hồ sơ năng lực</p>
+        <p class="eyebrow">{siteCopy('vi', 'home.eyebrow')}</p>
         <h1 class="hero-title" id="home-title">{firstNames}<br class="hero-title__break" />{' '}{lastName}</h1>
-        <p class="editorial-hero__role">{profile?.role ?? 'Kỹ sư phần mềm'}</p>
-        <p class="hero__lede">{profile?.headline ?? 'Tôi phân tích yêu cầu, thiết kế hệ thống và trực tiếp phát triển phần mềm cho web và thiết bị di động.'}</p>
+        <p class="editorial-hero__role">{profile?.role ?? siteCopy('vi', 'home.role')}</p>
+        <p class="hero__lede">{profile?.headline ?? siteCopy('vi', 'home.headline')}</p>
         <p>{profile?.supportingStatement}</p>
         {profile?.availability && <p class="eyebrow">{profile.availability}</p>}
         <div class="hero__actions">
-          <a class="button button--primary" href={sitePath('/projects')}>Xem dự án tiêu biểu <span aria-hidden="true">↗</span></a>
-          <a class="button button--quiet" href={sitePath('/contact')}>Trao đổi công việc <span aria-hidden="true">→</span></a>
+          <a class="button button--primary" href={sitePath('/projects')}>{siteCopy('vi', 'home.projectCta')} <span aria-hidden="true">↗</span></a>
+          <a class="button button--quiet" href={sitePath('/contact')}>{siteCopy('vi', 'home.contactCta')} <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <figure class="editorial-hero__portrait">
         <div class="editorial-hero__portrait-frame">
-          <img src={siteAsset('AVT.jpg')} alt="Đào Văn Hùng" width="960" height="958" fetchpriority="high" />
+          <img src={siteAsset(profile?.portraitFile || 'AVT.jpg')} alt={siteCopy('vi', 'profile.portraitAlt')} width="960" height="958" fetchpriority="high" />
         </div>
-        <figcaption><span>{profile?.role ?? 'Kỹ sư phần mềm'}</span><span>Việt Nam</span></figcaption>
+        <figcaption><span>{profile?.role ?? siteCopy('vi', 'home.role')}</span><span>{siteCopy('vi', 'home.country')}</span></figcaption>
       </figure>
     </section>
 
     <section class="section work-section" aria-labelledby="selected-work">
       <div class="section-heading editorial-section-heading">
-        <div><span class="eyebrow">Dự án tiêu biểu</span><h2 id="selected-work">Sản phẩm tôi đã tham gia phát triển</h2></div>
-        <a class="text-link" href={sitePath('/projects')}>Tất cả dự án <span aria-hidden="true">→</span></a>
+        <div><span class="eyebrow">{siteCopy('vi', 'home.projectsEyebrow')}</span><h2 id="selected-work">{siteCopy('vi', 'home.projectsTitle')}</h2></div>
+        <a class="text-link" href={sitePath('/projects')}>{siteCopy('vi', 'common.allProjects')} <span aria-hidden="true">→</span></a>
       </div>
       <div class="grid project-grid editorial-project-grid" data-home-projects>
         {featuredProjects.map((project) => <ProjectCard project={project} />)}
@@ -66,15 +67,15 @@ const experiences = allExperiences
 
     <section class="section experience-preview" aria-labelledby="experience-preview-title">
       <div class="section-heading editorial-section-heading">
-        <div><span class="eyebrow">Kinh nghiệm làm việc</span><h2 id="experience-preview-title">Những môi trường đã rèn luyện cách tôi làm việc</h2></div>
-        <a class="text-link" href={sitePath('/experience')}>Xem toàn bộ kinh nghiệm <span aria-hidden="true">→</span></a>
+        <div><span class="eyebrow">{siteCopy('vi', 'home.experienceEyebrow')}</span><h2 id="experience-preview-title">{siteCopy('vi', 'home.experienceTitle')}</h2></div>
+        <a class="text-link" href={sitePath('/experience')}>{siteCopy('vi', 'home.allExperience', 'Xem toàn bộ kinh nghiệm')} <span aria-hidden="true">→</span></a>
       </div>
       <ol class="home-experience-list">
         {experiences.slice(0, 3).map((item) => (
           <li>
             <span class="home-experience-list__period">{item.data.period}</span>
             <div><h3>{item.data.organization}</h3><p>{item.data.role}</p></div>
-            {item.data.detailPage && <a href={sitePath('/experience/' + item.id)} aria-label={'Chi tiết kinh nghiệm tại ' + item.data.organization}>Chi tiết <span aria-hidden="true">↗</span></a>}
+            {item.data.detailPage && <a href={sitePath('/experience/' + item.id)} aria-label={siteCopy('vi', 'home.experienceDetailAria', 'Chi tiết kinh nghiệm tại') + ' ' + item.data.organization}>{siteCopy('vi', 'home.experienceDetail')} <span aria-hidden="true">↗</span></a>}
           </li>
         ))}
       </ol>
@@ -82,8 +83,8 @@ const experiences = allExperiences
 
     <section class="section expertise-section" aria-labelledby="expertise-title">
       <div class="section-heading editorial-section-heading">
-        <div><span class="eyebrow">Cách tôi làm việc</span><h2 id="expertise-title">Từ yêu cầu đến bàn giao</h2></div>
-        <a class="text-link" href={sitePath('/skills')}>Xem năng lực <span aria-hidden="true">→</span></a>
+        <div><span class="eyebrow">{siteCopy('vi', 'home.expertiseEyebrow')}</span><h2 id="expertise-title">{siteCopy('vi', 'home.expertiseTitle')}</h2></div>
+        <a class="text-link" href={sitePath('/skills')}>{siteCopy('vi', 'home.viewSkills', 'Xem năng lực')} <span aria-hidden="true">→</span></a>
       </div>
       <ol class="expertise-list">
         {(profile?.principles ?? []).map((principle) => <li><span>{principle.number}</span><div><h3>{principle.title}</h3><p>{principle.description}</p></div></li>)}
@@ -92,15 +93,15 @@ const experiences = allExperiences
 
     <section class="section writing-section" aria-labelledby="case-notes">
       <div class="section-heading editorial-section-heading">
-        <div><span class="eyebrow">Góc nhìn kỹ thuật</span><h2 id="case-notes">Quyết định và cách tiếp cận</h2></div>
-        <a class="text-link" href={sitePath('/case-studies')}>Tất cả bài phân tích <span aria-hidden="true">→</span></a>
+        <div><span class="eyebrow">{siteCopy('vi', 'home.caseEyebrow')}</span><h2 id="case-notes">{siteCopy('vi', 'home.caseTitle')}</h2></div>
+        <a class="text-link" href={sitePath('/case-studies')}>{siteCopy('vi', 'home.allCases', 'Tất cả bài phân tích')} <span aria-hidden="true">→</span></a>
       </div>
       <div class="grid case-grid editorial-case-grid">{featuredCases.map((item) => <CaseCard item={item} />)}</div>
     </section>
 
     <section class="section section--compact final-contact" aria-labelledby="final-contact-title">
-      <div><span class="eyebrow">Bắt đầu một cuộc trò chuyện</span><h2 id="final-contact-title">Bạn đang tìm người cùng giải quyết một bài toán phần mềm?</h2></div>
-      <a class="button button--primary" href={sitePath('/contact')}>Liên hệ với tôi <span aria-hidden="true">↗</span></a>
+      <div><span class="eyebrow">{siteCopy('vi', 'home.finalEyebrow')}</span><h2 id="final-contact-title">{siteCopy('vi', 'home.finalTitle')}</h2><p>{siteCopy('vi', 'home.finalSummary')}</p></div>
+      <a class="button button--primary" href={sitePath('/contact')}>{siteCopy('vi', 'home.finalCta')} <span aria-hidden="true">↗</span></a>
     </section>
   </div>
 </SiteLayout>

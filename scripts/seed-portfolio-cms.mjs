@@ -2,6 +2,10 @@ import { readFile, readdir } from 'node:fs/promises';
 import { basename } from 'node:path';
 import matter from 'gray-matter';
 import pg from 'pg';
+import evidenceSource from '../src/data/evidence.json' with { type: 'json' };
+import repositorySource from '../src/data/repositories.json' with { type: 'json' };
+import ubuntuSource from '../src/data/ubuntuServerGuides.json' with { type: 'json' };
+import siteCopySource from '../src/data/site-copy.json' with { type: 'json' };
 
 const { Pool } = pg;
 const root = new URL('../', import.meta.url);
@@ -167,11 +171,33 @@ entries.push({
   contentType: 'ubuntu-server', slug: 'ubuntu-server', locale: 'vi', payload: runbook.data,
   bodyMarkdown: runbook.content.trim(), bodyFormat: 'legacy-mdx', status: 'published', sortOrder: 0,
 });
+for (const [index, payload] of evidenceSource.entries()) {
+  entries.push({ contentType: 'evidence', slug: payload.id, locale: 'vi', payload,
+    bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: index * 10 });
+}
+for (const [index, payload] of repositorySource.entries()) {
+  entries.push({ contentType: 'repositories', slug: payload.id, locale: 'vi', payload,
+    bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: index * 10 });
+}
+for (const [index, section] of ubuntuSource.sections.entries()) {
+  entries.push({ contentType: 'ubuntu-guides', slug: 'section-' + section.id, locale: 'vi',
+    payload: { kind: 'section', ...section }, bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: index * 10 });
+}
+for (const guide of ubuntuSource.guides) {
+  entries.push({ contentType: 'ubuntu-guides', slug: guide.slug, locale: 'vi',
+    payload: { kind: 'guide', ...guide }, bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: guide.order * 10 });
+}
+for (const locale of ['vi', 'en']) {
+  entries.push({ contentType: 'site-copy', slug: 'public-copy', locale,
+    payload: { strings: siteCopySource[locale] }, bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: 0 });
+}
 
 for (const entry of entries) checkPublicPayload(entry.payload, entry.contentType + '/' + entry.slug + '/' + entry.locale);
 if (process.argv.includes('--dry-run')) {
-  const countByType = Object.fromEntries(Object.keys(collectionFolders).map((type) => [type, entries.filter((entry) => entry.contentType === type).length]));
+  const countByType = Object.fromEntries([...new Set(entries.map((entry) => entry.contentType))].sort()
+    .map((type) => [type, entries.filter((entry) => entry.contentType === type).length]));
   console.log('CMS seed dry run passed: ' + entries.length + ' public-safe records across ' + Object.keys(countByType).length + ' content types.');
+  console.log(JSON.stringify(countByType));
   process.exit(0);
 }
 
@@ -182,8 +208,14 @@ if (process.env.NEON_BRANCH_ID && process.env.NEON_BRANCH_ID !== expectedBranch)
   throw new Error('CMS seeding target branch does not match the reviewed portfolio production branch.');
 }
 const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 15_000 });
+const viCopyKeys = Object.keys(siteCopySource.vi).sort();
+const enCopyKeys = Object.keys(siteCopySource.en).sort();
+if (JSON.stringify(viCopyKeys) !== JSON.stringify(enCopyKeys)) {
+  throw new Error('Vietnamese and English public copy must have matching keys.');
+}
 let inserted = 0;
 let preserved = 0;
+let profileMediaDefaultsUpdated = 0;
 try {
   const client = await pool.connect();
   try {
@@ -192,8 +224,16 @@ try {
       const id = entry.contentType + '/' + entry.slug + '/' + entry.locale;
       const result = await client.query(
         `INSERT INTO public.portfolio_content_entries (
-          entry_id,content_type,slug,locale,payload,body_markdown,body_format,status,sort_order
-        ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING version`,
+          entry_id,content_type,slug,locale,payload,body_markdown,body_format,status,sort_order,
+          published_payload,published_body_markdown,published_body_format,published_version,published_sort_order
+        ) VALUES (
+          $1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::integer,
+          CASE WHEN $8='published' THEN $5::jsonb ELSE NULL END,
+          CASE WHEN $8='published' THEN $6 ELSE NULL END,
+          CASE WHEN $8='published' THEN $7 ELSE NULL END,
+          CASE WHEN $8='published' THEN 1 ELSE NULL END,
+          CASE WHEN $8='published' THEN $9::integer ELSE NULL END
+        ) ON CONFLICT DO NOTHING RETURNING version`,
         [id, entry.contentType, entry.slug, entry.locale, JSON.stringify(entry.payload),
           entry.bodyMarkdown, entry.bodyFormat, entry.status, entry.sortOrder],
       );
@@ -206,6 +246,35 @@ try {
         [id, JSON.stringify(entry.payload), entry.bodyMarkdown, entry.bodyFormat, entry.status],
       );
     }
+    const profileMedia = await client.query(
+      `UPDATE public.portfolio_content_entries SET
+        payload = payload || jsonb_build_object(
+          'portraitFile', CASE WHEN jsonb_typeof(payload->'portraitFile')='string' THEN payload->'portraitFile' ELSE to_jsonb('AVT.jpg'::text) END,
+          'brandImageFile', CASE WHEN jsonb_typeof(payload->'brandImageFile')='string' THEN payload->'brandImageFile' ELSE to_jsonb('AVT2.jpg'::text) END
+        ),
+        published_payload = CASE WHEN published_payload IS NULL THEN NULL ELSE published_payload || jsonb_build_object(
+          'portraitFile', CASE WHEN jsonb_typeof(published_payload->'portraitFile')='string' THEN published_payload->'portraitFile' ELSE to_jsonb('AVT.jpg'::text) END,
+          'brandImageFile', CASE WHEN jsonb_typeof(published_payload->'brandImageFile')='string' THEN published_payload->'brandImageFile' ELSE to_jsonb('AVT2.jpg'::text) END
+        ) END,
+        published_version = CASE WHEN published_payload IS NULL THEN published_version ELSE version + 1 END,
+        version = version + 1,
+        updated_at = now()
+       WHERE entry_id='profile/profile/vi'
+         AND (jsonb_typeof(payload->'portraitFile') IS DISTINCT FROM 'string'
+           OR jsonb_typeof(payload->'brandImageFile') IS DISTINCT FROM 'string')
+       RETURNING entry_id,version,payload,body_markdown,body_document,body_format,status`,
+    );
+    for (const profile of profileMedia.rows) {
+      profileMediaDefaultsUpdated += 1;
+      await client.query(
+        `INSERT INTO public.portfolio_content_revisions (
+          entry_id,version,payload,body_markdown,body_document,body_format,status
+        ) VALUES ($1,$2,$3::jsonb,$4,$5::jsonb,$6,$7)`,
+        [profile.entry_id, profile.version, JSON.stringify(profile.payload), profile.body_markdown,
+          profile.body_document ? JSON.stringify(profile.body_document) : null,
+          profile.body_format, profile.status],
+      );
+    }
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -213,7 +282,8 @@ try {
   } finally {
     client.release();
   }
-  console.log('Portfolio CMS seed complete. New records: ' + inserted + '; existing records preserved: ' + preserved + '.');
+  console.log('Portfolio CMS seed complete. New records: ' + inserted + '; existing records preserved: ' + preserved +
+    '; profile media defaults added: ' + profileMediaDefaultsUpdated + '.');
 } finally {
   await pool.end();
 }

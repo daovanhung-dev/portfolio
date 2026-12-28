@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
 import { sitePath } from '../../utils/paths';
+import { siteCopy } from '../../utils/site-copy';
 
 export async function getStaticPaths() {
   const labs = await getCollection('labs', ({ data }) => data.published);
@@ -14,9 +15,9 @@ const { Content } = await render(lab);
 
 <SiteLayout title={lab.data.title + ' — Ghi chú kỹ thuật | Đào Văn Hùng'} description={lab.data.description} route={'/labs/' + lab.id} hasEnglishAlternate>
   <div class="page-shell">
-    <a class="eyebrow-link" href={sitePath('/labs')}>← Tất cả ghi chú kỹ thuật</a>
+    <a class="eyebrow-link" href={sitePath('/labs')}>{siteCopy('vi', 'labs.back')}</a>
     <header class="detail-header">
-      <span class="eyebrow">Ghi chú kỹ thuật</span>
+      <span class="eyebrow">{siteCopy('vi', 'labs.label')}</span>
       <h1>{lab.data.title}</h1>
       <p class="page-lede">{lab.data.description}</p>
     </header>

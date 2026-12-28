@@ -2,20 +2,21 @@
 import { getCollection } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
 import { siteAsset, sitePath } from '../utils/paths';
+import { siteCopy } from '../utils/site-copy';
 
 const experiences = (await getCollection('experiences'))
   .filter((item) => item.data.published && item.data.displayOnExperiencePage)
   .sort((a, b) => a.data.order - b.data.order);
 ---
 
-<SiteLayout title="Kinh nghiệm — Đào Văn Hùng" description="Lịch sử vai trò, phạm vi công việc và công nghệ liên quan của Đào Văn Hùng.">
+<SiteLayout title={siteCopy('vi', 'experience.title')} description={siteCopy('vi', 'experience.description')}>
   <div class="page-shell">
     <header class="page-intro">
-      <span class="eyebrow">Lịch sử công việc</span>
-      <h1 class="page-title">Kinh nghiệm</h1>
-      <p class="page-lede">Các vị trí, phạm vi công việc và công nghệ tôi đã làm việc cùng.</p>
+      <span class="eyebrow">{siteCopy('vi', 'experience.eyebrow')}</span>
+      <h1 class="page-title">{siteCopy('vi', 'experience.heading')}</h1>
+      <p class="page-lede">{siteCopy('vi', 'experience.lede')}</p>
     </header>
-    <ol class="timeline-list" aria-label="Lịch sử kinh nghiệm làm việc">
+    <ol class="timeline-list" aria-label={siteCopy('vi', 'experience.timelineAria')}>
       {experiences.map((item) => (
         <li class="timeline-entry" data-experience-entry data-experience-id={item.data.id}>
           <time class="timeline-entry__date">{item.data.period}</time>
@@ -24,7 +25,7 @@ const experiences = (await getCollection('experiences'))
               <div class="experience-entry__overview" data-experience-media>
                 <div class="experience-entry__copy">
                   <div class="experience-entry__identity">
-                    <a class="experience-company-logo" href={item.data.companyMedia.logo.sourceUrl} target="_blank" rel="noreferrer" aria-label="Mở nguồn biểu trưng công ty">
+                    <a class="experience-company-logo" href={item.data.companyMedia.logo.sourceUrl} target="_blank" rel="noreferrer" aria-label={siteCopy('vi', 'experience.logoSource', 'Mở nguồn biểu trưng công ty')}>
                       <img
                         data-experience-logo
                         src={siteAsset(item.data.companyMedia.logo.file)}
@@ -54,7 +55,7 @@ const experiences = (await getCollection('experiences'))
                       decoding="async"
                     />
                     <figcaption>
-                      {item.data.companyMedia.photos[0].caption} · <a href={item.data.companyMedia.photos[0].sourceUrl} target="_blank" rel="noreferrer">Nguồn ảnh <span aria-hidden="true">↗</span></a>
+                      {item.data.companyMedia.photos[0].caption} · <a href={item.data.companyMedia.photos[0].sourceUrl} target="_blank" rel="noreferrer">{siteCopy('vi', 'experience.photoSource', 'Nguồn ảnh')} <span aria-hidden="true">↗</span></a>
                     </figcaption>
                   </figure>
                 )}
@@ -68,20 +69,20 @@ const experiences = (await getCollection('experiences'))
             )}
             {item.data.mapUrl && (
               <a class="timeline-entry__location" href={item.data.mapUrl} target="_blank" rel="noreferrer">
-                Xem địa điểm trên Google Maps <span aria-hidden="true">↗</span>
+                {siteCopy('vi', 'experience.map', 'Xem địa điểm trên Google Maps')} <span aria-hidden="true">↗</span>
               </a>
             )}
             {item.data.technologies.length > 0 && (
               <div class="timeline-entry__technologies">
-                <p class="timeline-entry__label">Công nghệ liên quan</p>
-                <ul class="tag-list" aria-label="Công nghệ liên quan" data-experience-technologies>
+                <p class="timeline-entry__label">{siteCopy('vi', 'experience.technologies')}</p>
+                <ul class="tag-list" aria-label={siteCopy('vi', 'experience.technologies')} data-experience-technologies>
                   {item.data.technologies.map((technology) => <li class="tag">{technology}</li>)}
                 </ul>
               </div>
             )}
             {item.data.detailPage && (
               <a class="button button--quiet timeline-entry__detail-link" data-experience-detail-link href={sitePath('/experience/' + item.id)}>
-                Xem rõ hơn về công việc và vai trò của tôi <span aria-hidden="true">→</span>
+                {siteCopy('vi', 'experience.more', 'Xem rõ hơn về công việc và vai trò của tôi')} <span aria-hidden="true">→</span>
               </a>
             )}
           </article>

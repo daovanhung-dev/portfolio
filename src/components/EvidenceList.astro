@@ -1,12 +1,14 @@
 ---
 import { evidenceLabel, publicEvidenceFor, repositoryName } from '../utils/evidence';
+import { siteCopy, type PublicLocale } from '../utils/site-copy';
 
 interface Props {
   ids: string[];
   compact?: boolean;
+  locale?: PublicLocale;
 }
 
-const { ids, compact = false } = Astro.props;
+const { ids, compact = false, locale = 'vi' } = Astro.props;
 const refs = publicEvidenceFor(ids);
 ---
 
@@ -15,14 +17,14 @@ const refs = publicEvidenceFor(ids);
     {refs.map((ref) => (
       <li class="evidence-item">
         <div class="evidence-item__top">
-          <span class="evidence-kind">{evidenceLabel(ref.kind)}</span>
+          <span class="evidence-kind">{evidenceLabel(ref.kind, locale)}</span>
         </div>
         <div class="evidence-item__links">
           {repositoryName(ref.repoId) && <span>{repositoryName(ref.repoId)}</span>}
           {ref.path && <code>{ref.path}</code>}
           {ref.url && (
             <a href={ref.url} target="_blank" rel="noreferrer">
-              {ref.kind === 'verified-release' ? 'Mở Google Play' : 'Xem mã nguồn'} <span aria-hidden="true">↗</span>
+              {ref.kind === 'verified-release' ? siteCopy(locale, 'evidence.release') : siteCopy(locale, 'evidence.source')} <span aria-hidden="true">↗</span>
             </a>
           )}
         </div>

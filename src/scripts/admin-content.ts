@@ -24,15 +24,20 @@ const typeLabels: Record<PortfolioContentType, string> = {
   education: 'Học vấn',
   contact: 'Liên hệ',
   'ubuntu-server': 'Ubuntu Server',
+  evidence: 'Bằng chứng công khai',
+  repositories: 'Kho mã nguồn',
+  'ubuntu-guides': 'Chương runbook',
+  'site-copy': 'Nội dung giao diện công khai',
 };
 const titleFields: Partial<Record<PortfolioContentType, string>> = {
   profile: 'name', projects: 'title', experiences: 'role', cases: 'title',
   capabilities: 'label', labs: 'title', education: 'institution',
-  contact: 'email', 'ubuntu-server': 'title',
+  contact: 'email', 'ubuntu-server': 'title', evidence: 'id', repositories: 'name', 'ubuntu-guides': 'title',
 };
 const summaryFields: Partial<Record<PortfolioContentType, string>> = {
   profile: 'summary', projects: 'summary', experiences: 'summary', cases: 'context',
   capabilities: 'summary', labs: 'description', education: 'field', 'ubuntu-server': 'description',
+  evidence: 'note', 'ubuntu-guides': 'summary',
 };
 const summaryLabels: Partial<Record<PortfolioContentType, string>> = {
   profile: 'Tóm tắt hồ sơ', projects: 'Tóm tắt dự án', experiences: 'Mô tả vai trò',
@@ -41,7 +46,7 @@ const summaryLabels: Partial<Record<PortfolioContentType, string>> = {
 
 const templates: Record<PortfolioContentType, Record<string, unknown>> = {
   profile: {
-    name: '', shortName: '', role: '', headline: '', supportingStatement: '', availability: '', summary: '',
+    name: '', shortName: '', portraitFile: 'AVT.jpg', brandImageFile: 'AVT2.jpg', role: '', headline: '', supportingStatement: '', availability: '', summary: '',
     responsibilityStatement: '', aboutProjectSlugs: [], principles: [], workflow: [], focusAreas: [], evidenceIds: [],
   },
   projects: {
@@ -65,7 +70,12 @@ const templates: Record<PortfolioContentType, Record<string, unknown>> = {
     title: '', description: '', date: '', tags: [], category: '', status: 'draft', version: '1.0',
     verified_on: '', content_type: 'runbook', source_policy: '',
   },
+  evidence: { id: '', kind: 'unverified', repoId: '', path: '', commitSha: '', branch: '', url: '', observedAt: '', note: '', publicSafe: true },
+  repositories: { id: '', name: '', url: '', state: 'available' },
+  'ubuntu-guides': { id: '', slug: '', group: 'setup', order: 1, title: '', summary: '', level: '', risk: 'low', minutes: 1, tags: [], commands: [], note: '' },
+  'site-copy': { strings: {} },
 };
+const objectArrayFields = new Set(['principles', 'principlesEn', 'featureProofs', 'decisions', 'decisionsEn', 'links', 'gallery', 'photos', 'commands']);
 
 function requiredElement<T extends Element>(root: HTMLElement, selector: string): T {
   const element = root.querySelector<T>(selector);
@@ -89,6 +99,102 @@ function field(labelText: string, name: string, value = '', options: { required?
     label.append(help);
   }
   return label;
+}
+
+function humanizeField(key: string): string {
+  return key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function appendPayloadField(parent: HTMLElement, key: string, value: unknown, path: string[], omit: Set<string>): void {
+  if (omit.has(key)) return;
+  const labelText = humanizeField(key);
+  if (Array.isArray(value)) {
+    const label = document.createElement('label');
+    label.className = 'admin-field admin-field--structured-array';
+    label.append(document.createTextNode(labelText));
+    const textarea = document.createElement('textarea');
+    textarea.rows = Math.max(3, Math.min(10, value.length + 1));
+    textarea.spellcheck = false;
+    textarea.dataset.payloadPath = JSON.stringify([...path, key]);
+    textarea.dataset.payloadType = objectArrayFields.has(key) || value.some((item) => typeof item === 'object' && item !== null)
+      ? 'json-array' : 'string-array';
+    textarea.value = objectArrayFields.has(key) || value.some((item) => typeof item === 'object' && item !== null)
+      ? JSON.stringify(value, null, 2)
+      : value.map((item) => String(item)).join('\n');
+    label.append(textarea);
+    const help = document.createElement('small');
+    help.textContent = textarea.dataset.payloadType === 'json-array'
+      ? 'Danh sách đối tượng có cấu trúc; sửa từng mục trong mảng JSON.'
+      : 'Mỗi dòng là một mục. Xóa dòng để bỏ mục khỏi danh sách.';
+    label.append(help);
+    parent.append(label);
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const group = document.createElement('fieldset');
+    group.className = 'admin-fieldset';
+    const legend = document.createElement('legend');
+    legend.textContent = labelText;
+    group.append(legend);
+    for (const [childKey, childValue] of Object.entries(value)) {
+      appendPayloadField(group, childKey, childValue, [...path, key], new Set());
+    }
+    parent.append(group);
+    return;
+  }
+  const label = document.createElement('label');
+  label.className = 'admin-field';
+  label.append(document.createTextNode(labelText));
+  let control: HTMLInputElement | HTMLTextAreaElement;
+  if (typeof value === 'boolean') {
+    const checkboxLabel = document.createElement('span');
+    checkboxLabel.className = 'admin-checkbox-field';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = value;
+    control = checkbox;
+    checkboxLabel.append(checkbox, document.createTextNode('Bật'));
+    label.append(checkboxLabel);
+  } else if (typeof value === 'number') {
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.value = String(value);
+    control = input;
+    label.append(input);
+  } else {
+    const stringValue = typeof value === 'string' ? value : '';
+    if (stringValue.length > 110 || stringValue.includes('\n')) {
+      const textarea = document.createElement('textarea');
+      textarea.rows = stringValue.includes('\n') ? 5 : 3;
+      textarea.value = stringValue;
+      control = textarea;
+      label.append(textarea);
+    } else {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = stringValue;
+      control = input;
+      label.append(input);
+    }
+  }
+  control.dataset.payloadPath = JSON.stringify([...path, key]);
+  control.dataset.payloadType = typeof value;
+  parent.append(label);
+}
+
+function renderPayloadFields(parent: HTMLElement, payload: Record<string, unknown>, omit: Set<string>): void {
+  for (const [key, value] of Object.entries(payload)) appendPayloadField(parent, key, value, [], omit);
+}
+
+function writePayloadPath(target: Record<string, unknown>, path: string[], value: unknown): void {
+  let record: Record<string, unknown> = target;
+  for (const key of path.slice(0, -1)) {
+    const child = record[key];
+    if (typeof child !== 'object' || child === null || Array.isArray(child)) return;
+    record = child as Record<string, unknown>;
+  }
+  const key = path[path.length - 1];
+  if (key) record[key] = value;
 }
 
 function statusName(status: PortfolioContentEntry['status']): string {
@@ -319,6 +425,7 @@ function makeAdminContent(): void {
       const meta = document.createElement('p');
       meta.className = 'admin-record__meta';
       meta.textContent = `${typeLabels[entry.contentType]} · ${entry.locale.toUpperCase()} · ${statusName(entry.status)} · v${entry.version}` +
+        (entry.publishedVersion ? ` · bản công khai v${entry.publishedVersion}` : '') +
         (entry.deletedAt ? ' · Đã ẩn' : '');
       text.append(heading, meta);
       const actions = document.createElement('div');
@@ -400,7 +507,36 @@ function makeAdminContent(): void {
     const slugInput = slugField.querySelector('input');
     if (slugInput && entry) slugInput.readOnly = true;
     editorFields.append(slugField);
-    payloadInput.value = JSON.stringify(entry?.payload || templates[typeSelect.value as PortfolioContentType], null, 2);
+    const typeValue = typeSelect.value as PortfolioContentType;
+    const initialPayload = entry?.payload || templates[typeValue];
+    payloadInput.value = JSON.stringify(initialPayload, null, 2);
+    const omitted = new Set([titleKey, summaryKey, ...(['projects', 'experiences', 'cases', 'capabilities', 'labs', 'evidence', 'repositories', 'ubuntu-guides'].includes(typeValue) ? ['id'] : [])].filter((key): key is string => Boolean(key)));
+    const structuredHeading = document.createElement('h4');
+    structuredHeading.className = 'admin-structured-heading';
+    structuredHeading.textContent = typeValue === 'site-copy' ? 'Nội dung công khai theo ngôn ngữ' : 'Thông tin có cấu trúc';
+    editorFields.append(structuredHeading);
+    renderPayloadFields(editorFields, initialPayload, omitted);
+    if (typeValue === 'site-copy') {
+      const searchLabel = document.createElement('label');
+      searchLabel.className = 'admin-field admin-copy-search';
+      searchLabel.textContent = 'Tìm trường nội dung';
+      const searchInput = document.createElement('input');
+      searchInput.type = 'search';
+      searchInput.placeholder = 'Tìm theo tên khóa hoặc nội dung…';
+      searchInput.autocomplete = 'off';
+      searchLabel.append(searchInput);
+      editorFields.insertBefore(searchLabel, editorFields.querySelector('.admin-fieldset') || null);
+      searchInput.addEventListener('input', () => {
+        const query = searchInput.value.trim().toLocaleLowerCase('vi');
+        for (const control of editorFields.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-payload-path]')) {
+          const container = control.closest<HTMLElement>('.admin-field');
+          if (container) {
+            const value = (container.textContent || '') + ' ' + control.value;
+            container.hidden = Boolean(query) && !value.toLocaleLowerCase('vi').includes(query);
+          }
+        }
+      });
+    }
     const saveButton = requiredElement<HTMLButtonElement>(root, '[data-admin-save]');
     saveButton.disabled = true;
     void createEditor(entry).then(() => { saveButton.disabled = false; }).catch((error: unknown) => {
@@ -435,6 +571,20 @@ function makeAdminContent(): void {
       throw new Error('Dữ liệu JSON phải là một object.');
     }
     const payload = { ...(parsed as Record<string, unknown>) };
+    for (const control of recordForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-payload-path]')) {
+      const path = JSON.parse(control.dataset.payloadPath || '[]') as string[];
+      const kind = control.dataset.payloadType;
+      let value: unknown = control.value;
+      if (kind === 'boolean' && control instanceof HTMLInputElement) value = control.checked;
+      else if (kind === 'number') value = control.value === '' ? 0 : Number(control.value);
+      else if (kind === 'string-array') value = control.value.split('\n').map((item) => item.trim()).filter(Boolean);
+      else if (kind === 'json-array') {
+        try { value = JSON.parse(control.value || '[]') as unknown; }
+        catch { throw new Error('Danh sách ' + path.join(' · ') + ' phải là JSON hợp lệ.'); }
+        if (!Array.isArray(value)) throw new Error('Danh sách ' + path.join(' · ') + ' phải là một mảng.');
+      }
+      writePayloadPath(payload, path, value);
+    }
     const type = typeSelect.value as PortfolioContentType;
     const titleKey = titleFields[type];
     const summaryKey = type === 'capabilities' && locale === 'en' ? 'summaryEn' : summaryFields[type];
@@ -443,7 +593,7 @@ function makeAdminContent(): void {
     if (titleKey && titleInput instanceof HTMLInputElement) payload[titleKey] = titleInput.value.trim();
     if (summaryKey && summaryInput instanceof HTMLInputElement && summaryInput.value.trim()) payload[summaryKey] = summaryInput.value.trim();
     const idInput = recordForm.elements.namedItem('slug');
-    if (type === 'projects' || type === 'experiences' || type === 'cases' || type === 'capabilities' || type === 'labs') {
+    if (type === 'projects' || type === 'experiences' || type === 'cases' || type === 'capabilities' || type === 'labs' || type === 'evidence' || type === 'repositories' || type === 'ubuntu-guides') {
       if (idInput instanceof HTMLInputElement) payload.id = idInput.value.trim();
     }
     return payload;
@@ -544,6 +694,7 @@ function makeAdminContent(): void {
     const routes: Record<PortfolioContentType, string> = {
       profile: 'about/', projects: 'projects/', experiences: 'experience/', cases: 'case-studies/',
       capabilities: 'skills/', labs: 'labs/', education: 'about/', contact: 'contact/', 'ubuntu-server': 'ubuntu-server/',
+      evidence: '', repositories: '', 'ubuntu-guides': 'ubuntu-server/', 'site-copy': '',
     };
     return base + routes[entry.contentType] + (['projects', 'experiences', 'cases', 'labs', 'ubuntu-server'].includes(entry.contentType)
       ? entry.slug + '/' : '');

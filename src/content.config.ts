@@ -230,6 +230,8 @@ const profile = defineCollection({
     ...publicationState,
     name: z.string(),
     shortName: z.string(),
+    portraitFile: z.string().default('AVT.jpg'),
+    brandImageFile: z.string().default('AVT2.jpg'),
     role: z.string(),
     roleEn: z.string().optional(),
     headline: z.string(),

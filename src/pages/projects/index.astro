@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
+import { siteCopy } from '../../utils/site-copy';
 
 const projects = (await getCollection('projects')).filter((project) => project.data.published && project.data.featured)
   .sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)
@@ -10,25 +11,25 @@ const categoryOrder = ['system-design', 'application-development', 'device-softw
 const availableCategories = new Set(projects.map((project) => project.data.filterGroup));
 const categories = categoryOrder.filter((category) => availableCategories.has(category));
 const categoryLabels: Record<string, string> = {
-  'system-design': 'Thiết kế hệ thống',
-  'application-development': 'Phát triển ứng dụng',
-  'device-software': 'Phần mềm trên thiết bị',
+  'system-design': siteCopy('vi', 'projects.filterDesign'),
+  'application-development': siteCopy('vi', 'projects.filterDevelopment'),
+  'device-software': siteCopy('vi', 'projects.filterDevice'),
 };
 ---
 
-<SiteLayout title="Dự án tiêu biểu — Đào Văn Hùng" description="Các dự án được chọn của Đào Văn Hùng trong backend, dữ liệu, ứng dụng di động và AI trên thiết bị.">
+<SiteLayout title={siteCopy('vi', 'projects.title')} description={siteCopy('vi', 'projects.description')}>
   <div class="page-shell">
     <header class="page-intro">
-      <span class="eyebrow">Hồ sơ năng lực</span>
-      <h1 class="page-title">Dự án tiêu biểu</h1>
-      <p class="page-lede">Một số sản phẩm tôi đã tham gia phát triển với những vai trò và trách nhiệm khác nhau. Mỗi trang trình bày phạm vi công việc và mức độ đã được kiểm chứng.</p>
+      <span class="eyebrow">{siteCopy('vi', 'projects.eyebrow')}</span>
+      <h1 class="page-title">{siteCopy('vi', 'projects.heading')}</h1>
+      <p class="page-lede">{siteCopy('vi', 'projects.lede')}</p>
     </header>
-    <div class="filter-bar" data-filter-bar hidden role="group" aria-label="Lọc dự án">
-      <span class="filter-label">Lọc dự án</span>
-      <button class="filter-button" type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+    <div class="filter-bar" data-filter-bar hidden role="group" aria-label={siteCopy('vi', 'projects.filterLabel')}>
+      <span class="filter-label">{siteCopy('vi', 'projects.filterLabel')}</span>
+      <button class="filter-button" type="button" data-filter="all" aria-pressed="true">{siteCopy('vi', 'projects.filterAll')}</button>
       {categories.map((category) => <button class="filter-button" type="button" data-filter={category} aria-pressed="false">{categoryLabels[category] ?? category}</button>)}
     </div>
-    <p class="visually-hidden" data-filter-status aria-live="polite"></p>
+    <p class="visually-hidden" data-filter-status data-message-template={siteCopy('vi', 'projects.filterStatus')} aria-live="polite"></p>
     <div class="grid project-grid project-catalog-grid" data-project-list>
       {projects.map((project) => <ProjectCard project={project} />)}
     </div>
@@ -61,7 +62,7 @@ const categoryLabels: Record<string, string> = {
           card.hidden = !show;
           if (show) visible += 1;
         });
-        if (status) status.textContent = 'Đang hiển thị ' + visible + ' dự án.';
+        if (status) status.textContent = (status.dataset.messageTemplate || 'Đang hiển thị {count} dự án.').replace('{count}', String(visible));
       });
     });
   }

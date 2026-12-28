@@ -1,9 +1,10 @@
 ---
 import { sitePath } from '../utils/paths';
+import { siteCopy } from '../utils/site-copy';
 ---
 <a href={sitePath('/ubuntu-server')} class="ubuntu-promo">
-  <span class="ubuntu-promo__eyebrow">UBUNTU SERVER · COMMAND RUNBOOK</span>
-  <span class="ubuntu-promo__body"><strong>Ubuntu Server: cài đặt và triển khai backend</strong><span>Các lệnh Tailscale, router/DNS, PostgreSQL, FastAPI/systemd, Nginx và HTTPS.</span></span>
+  <span class="ubuntu-promo__eyebrow">{siteCopy('vi', 'runbook.promoEyebrow', 'UBUNTU SERVER · COMMAND RUNBOOK')}</span>
+  <span class="ubuntu-promo__body"><strong>{siteCopy('vi', 'runbook.promoTitle', 'Ubuntu Server: cài đặt và triển khai backend')}</strong><span>{siteCopy('vi', 'runbook.promoSummary', 'Các lệnh Tailscale, router/DNS, PostgreSQL, FastAPI/systemd, Nginx và HTTPS.')}</span></span>
   <span class="ubuntu-promo__arrow" aria-hidden="true">↗</span>
 </a>
 <style>

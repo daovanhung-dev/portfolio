@@ -1,25 +1,29 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
+import { siteCopy } from '../utils/site-copy';
 
 interface Props extends HTMLAttributes<'span'> {
   status: string;
 }
 
 const { status, ...attrs } = Astro.props;
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const localPath = Astro.url.pathname.replace(basePath, '') || '/';
+const locale = localPath === '/en' || localPath.startsWith('/en/') ? 'en' : 'vi';
 const labels: Record<string, string> = {
-  implemented: 'Đã triển khai trong mã nguồn',
-  partial: 'Đã có một phần trong mã nguồn',
-  placeholder: 'Placeholder',
-  'source-only': 'Mã nguồn',
-  design: 'Thiết kế / bản mẫu',
-  'deployed-verified': 'Đã xác minh triển khai',
-  historical: 'Phiên bản lịch sử',
-  learning: 'Đang học',
-  planned: 'Theo lộ trình',
+  implemented: siteCopy(locale, 'status.implemented', 'Đã triển khai trong mã nguồn'),
+  partial: siteCopy(locale, 'status.partial', 'Đã có một phần trong mã nguồn'),
+  placeholder: siteCopy(locale, 'status.placeholder', 'Placeholder'),
+  'source-only': siteCopy(locale, 'status.sourceOnly', 'Mã nguồn'),
+  design: siteCopy(locale, 'status.design', 'Thiết kế / bản mẫu'),
+  'deployed-verified': siteCopy(locale, 'status.deployed', 'Đã xác minh triển khai'),
+  historical: siteCopy(locale, 'status.historical', 'Phiên bản lịch sử'),
+  learning: siteCopy(locale, 'status.learning', 'Đang học'),
+  planned: siteCopy(locale, 'status.planned', 'Theo lộ trình'),
 };
 ---
 
 <span class="status-badge" data-status={status} {...attrs}>
   <span class="status-badge__dot" aria-hidden="true"></span>
-  {labels[status] ?? 'Đang cập nhật'}
+  {labels[status] ?? siteCopy(locale, 'status.updating', 'Đang cập nhật')}
 </span>

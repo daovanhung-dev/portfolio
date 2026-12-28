@@ -48,7 +48,11 @@ export type PortfolioContentType =
   | 'labs'
   | 'education'
   | 'contact'
-  | 'ubuntu-server';
+  | 'ubuntu-server'
+  | 'evidence'
+  | 'repositories'
+  | 'ubuntu-guides'
+  | 'site-copy';
 export type ContentLocale = 'vi' | 'en';
 export type ContentStatus = 'draft' | 'published' | 'archived';
 export type ContentRecord = LabRecord | CapabilityRecord;
@@ -64,6 +68,7 @@ export interface PortfolioContentEntry {
   bodyFormat: 'legacy-mdx' | 'markdown' | 'tiptap';
   status: ContentStatus;
   version: number;
+  publishedVersion: number | null;
   sortOrder: number;
   deletedAt: string | null;
   createdAt: string;

@@ -4,6 +4,7 @@ import SiteLayout from '../../components/SiteLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 import { siteAsset, sitePath } from '../../utils/paths';
 import evidenceRecords from '../../data/evidence.json';
+import { siteCopy } from '../../utils/site-copy';
 
 export async function getStaticPaths() {
   const [projects, cases, experiences, labs] = await Promise.all([
@@ -54,63 +55,49 @@ const project = id && section === 'projects' ? projects.find((entry) => entry.id
 const experience = id && section === 'experience' ? experiences.find((entry) => entry.id === id) : undefined;
 const caseStudy = id && section === 'case-studies' ? cases.find((entry) => entry.id === id) : undefined;
 const lab = id && section === 'labs' ? labs.find((entry) => entry.id === id) : undefined;
-const labCopy: Record<string, { title: string; description: string }> = {
-  'server-connectivity-diagnostics': {
-    title: 'Ubuntu Server connectivity diagnostics',
-    description: 'A layered investigation of networking, SSH, firewall, NAT, Nginx, and filesystem symptoms using controlled checks and explicit evidence limits.',
-  },
-  'huong-dan-build-docker-image-va-trien-khai-len-server-qua-ssh': {
-    title: 'Build a Docker image and deploy it over SSH',
-    description: 'Package an application as a Docker image on a development machine, transfer it over SSH/SCP, start the container, and check the service without building source on production.',
-  },
-  'huong-dan-cap-nhat-ung-dung-sau-khi-trien-khai-docker': {
-    title: 'Update an application after Docker deployment',
-    description: 'Build and transfer a new image, replace the container, and describe a rollback path that preserves existing data.',
-  },
-};
 const featuredProjects = projects.filter((entry) => entry.data.featuredOnHome);
 const featuredCases = cases.filter((entry) => entry.data.featured).slice(0, 2);
 const projectTitle = (entry: typeof projects[number]) => entry.data.titleEn || entry.data.title;
-const projectSummary = (entry: typeof projects[number]) => entry.data.summaryEn || 'Project summary is being prepared.';
+const projectSummary = (entry: typeof projects[number]) => entry.data.summaryEn || siteCopy('en', 'project.summary');
 const projectStack = (entry: typeof projects[number]) => entry.data.stackEn.length ? entry.data.stackEn : entry.data.stack;
 const caseTitle = (entry: typeof cases[number]) => entry.data.titleEn || entry.data.title;
 const publicReferencesFor = (ids: string[]) => ids
   .map((id) => evidenceRecords.find((entry) => entry.id === id))
   .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry?.url));
 const statusLabel: Record<string, string> = {
-  implemented: 'Implemented',
-  partial: 'Partially implemented in source',
-  placeholder: 'Placeholder',
-  'source-only': 'Source reviewed',
-  design: 'Design scope',
-  'deployed-verified': 'Deployment checked',
-  historical: 'Historical',
+  implemented: siteCopy('en', 'status.implemented'),
+  partial: siteCopy('en', 'status.partial'),
+  placeholder: siteCopy('en', 'status.placeholder'),
+  'source-only': siteCopy('en', 'status.sourceOnly'),
+  design: siteCopy('en', 'status.design'),
+  'deployed-verified': siteCopy('en', 'status.deployed'),
+  historical: siteCopy('en', 'status.historical'),
 };
-const pageTitle = page === 'home' ? 'Dao Van Hung — Software Engineer'
-  : page === 'about' ? 'About — Dao Van Hung'
-  : page === 'skills' ? 'Capabilities — Dao Van Hung'
-  : page === 'experience' ? 'Experience — Dao Van Hung'
-  : page === 'projects' ? 'Projects — Dao Van Hung'
-  : page === 'case-studies' ? 'Case studies — Dao Van Hung'
-  : page === 'labs' ? 'Technical notes — Dao Van Hung'
-  : page === 'contact' ? 'Contact — Dao Van Hung'
-  : project ? `${projectTitle(project)} — Project`
-  : experience ? `${experience.data.roleEn || experience.data.role} — Experience`
-  : caseStudy ? `${caseTitle(caseStudy)} — Case study`
-  : lab ? `${lab.data.titleEn || labCopy[lab.id]?.title || 'Technical note'} — Lab`
-  : 'Portfolio — Dao Van Hung';
+const pageTitle = page === 'home' ? siteCopy('en', 'home.title')
+  : page === 'about' ? siteCopy('en', 'about.title')
+  : page === 'skills' ? siteCopy('en', 'skills.title')
+  : page === 'experience' ? siteCopy('en', 'experience.title')
+  : page === 'projects' ? siteCopy('en', 'projects.title')
+  : page === 'case-studies' ? siteCopy('en', 'cases.title')
+  : page === 'labs' ? siteCopy('en', 'labs.title')
+  : page === 'contact' ? siteCopy('en', 'contact.title')
+  : project ? `${projectTitle(project)} — ${siteCopy('en', 'meta.projectSuffix')}`
+  : experience ? `${experience.data.roleEn || experience.data.role} — ${siteCopy('en', 'meta.experienceSuffix')}`
+  : caseStudy ? `${caseTitle(caseStudy)} — ${siteCopy('en', 'meta.caseSuffix')}`
+  : lab ? `${lab.data.titleEn || siteCopy('en', 'labs.label')} — ${siteCopy('en', 'meta.labSuffix')}`
+  : siteCopy('en', 'meta.siteName');
 const pageDescription = page === 'home'
-  ? profile?.summaryEn || 'Software engineering portfolio: product development, systems, web, mobile, and data.'
+  ? profile?.summaryEn || siteCopy('en', 'home.description')
   : page === 'projects' || page === 'projects-detail'
-    ? project ? projectSummary(project) : 'Selected software projects, with roles, source references, and verification limits.'
+    ? project ? projectSummary(project) : siteCopy('en', 'projects.description')
     : page === 'case-studies' || page === 'case-studies-detail'
-      ? caseStudy?.data.contextEn || 'Engineering case studies with decisions, evidence, and limitations.'
-      : page === 'about' ? profile?.summaryEn || 'About my work and engineering approach.'
-      : page === 'experience' || page === 'experience-detail' ? 'Work history, responsibilities, and evidence-backed project contributions.'
-      : page === 'skills' ? 'Capabilities connected to projects and public evidence.'
-      : page === 'contact' ? 'Contact Dao Van Hung about software engineering opportunities.'
-      : page === 'labs-detail' && lab ? lab.data.descriptionEn || labCopy[lab.id]?.description || 'A technical note with documented scope and verification limits.'
-      : 'Technical notes and learning labs.';
+      ? caseStudy?.data.contextEn || siteCopy('en', 'cases.description')
+      : page === 'about' ? profile?.summaryEn || siteCopy('en', 'about.description')
+      : page === 'experience' || page === 'experience-detail' ? siteCopy('en', 'experience.description')
+      : page === 'skills' ? siteCopy('en', 'skills.description')
+      : page === 'contact' ? siteCopy('en', 'contact.description')
+      : page === 'labs-detail' && lab ? lab.data.descriptionEn || siteCopy('en', 'labs.description')
+      : siteCopy('en', 'labs.description');
 ---
 
 <SiteLayout title={pageTitle} description={pageDescription}>
@@ -118,77 +105,77 @@ const pageDescription = page === 'home'
     <div class="home-page">
       <section class="hero editorial-hero" aria-labelledby="home-title">
         <div class="hero__left editorial-hero__copy">
-          <p class="eyebrow">Engineering portfolio</p>
+          <p class="eyebrow">{siteCopy('en', 'home.eyebrow')}</p>
           <h1 class="hero-title" id="home-title">{firstNames}<br class="hero-title__break" />{' '}{lastName}</h1>
-          <p class="editorial-hero__role">{profile?.roleEn || profile?.role || 'Software Engineer'}</p>
-          <p class="hero__lede">{profile?.headlineEn || 'I turn real-world problems into software that is clear, verifiable, and ready to evolve.'}</p>
+          <p class="editorial-hero__role">{profile?.roleEn || profile?.role || siteCopy('en', 'home.role')}</p>
+          <p class="hero__lede">{profile?.headlineEn || siteCopy('en', 'home.description')}</p>
           <p>{profile?.supportingStatementEn}</p>
           {profile?.availabilityEn && <p class="eyebrow">{profile.availabilityEn}</p>}
           <div class="hero__actions">
-            <a class="button button--primary" href={sitePath('/en/projects')}>Selected projects <span aria-hidden="true">↗</span></a>
-            <a class="button button--quiet" href={sitePath('/en/contact')}>Get in touch <span aria-hidden="true">→</span></a>
+            <a class="button button--primary" href={sitePath('/en/projects')}>{siteCopy('en', 'home.projectCta')} <span aria-hidden="true">↗</span></a>
+            <a class="button button--quiet" href={sitePath('/en/contact')}>{siteCopy('en', 'home.contactCta')} <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <figure class="editorial-hero__portrait">
-          <div class="editorial-hero__portrait-frame"><img src={siteAsset('AVT.jpg')} alt="Dao Van Hung" width="960" height="958" fetchpriority="high" /></div>
-          <figcaption><span>Software Engineer</span><span>Vietnam</span></figcaption>
+          <div class="editorial-hero__portrait-frame"><img src={siteAsset(profile?.portraitFile || 'AVT.jpg')} alt={siteCopy('en', 'profile.portraitAlt')} width="960" height="958" fetchpriority="high" /></div>
+          <figcaption><span>{siteCopy('en', 'home.role', 'Software Engineer')}</span><span>{siteCopy('en', 'home.country', 'Vietnam')}</span></figcaption>
         </figure>
       </section>
 
       <section class="section work-section" aria-labelledby="selected-work">
-        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">Selected work</span><h2 id="selected-work">Products I have helped build</h2></div><a class="text-link" href={sitePath('/en/projects')}>All projects <span aria-hidden="true">→</span></a></div>
+        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">{siteCopy('en', 'home.projectsEyebrow')}</span><h2 id="selected-work">{siteCopy('en', 'home.projectsTitle')}</h2></div><a class="text-link" href={sitePath('/en/projects')}>{siteCopy('en', 'common.allProjects')} <span aria-hidden="true">→</span></a></div>
         <div class="grid project-grid editorial-project-grid" data-home-projects>
           {featuredProjects.map((entry) => <ProjectCard project={entry} isEnglish />)}
         </div>
       </section>
 
       <section class="section experience-preview" aria-labelledby="experience-title">
-        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">Experience</span><h2 id="experience-title">Teams and products that shaped how I work</h2></div><a class="text-link" href={sitePath('/en/experience')}>Full experience <span aria-hidden="true">→</span></a></div>
-        <ol class="experience-preview__list">{experiences.map((entry) => <li><span>{entry.data.period}</span><div><h3>{entry.data.roleEn || entry.data.role}</h3><p>{entry.data.organizationEn || entry.data.organization}</p></div><a href={sitePath('/en/experience/' + entry.id)} aria-label={`View ${entry.data.roleEn || entry.data.role} at ${entry.data.organizationEn || entry.data.organization}`}>↗</a></li>)}</ol>
+        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">{siteCopy('en', 'home.experienceEyebrow')}</span><h2 id="experience-title">{siteCopy('en', 'home.experienceTitle')}</h2></div><a class="text-link" href={sitePath('/en/experience')}>{siteCopy('en', 'home.allExperience')} <span aria-hidden="true">→</span></a></div>
+        <ol class="experience-preview__list">{experiences.map((entry) => <li><span>{entry.data.period}</span><div><h3>{entry.data.roleEn || entry.data.role}</h3><p>{entry.data.organizationEn || entry.data.organization}</p></div><a href={sitePath('/en/experience/' + entry.id)} aria-label={siteCopy('en', 'home.viewExperienceAria') + ' ' + (entry.data.organizationEn || entry.data.organization)}>↗</a></li>)}</ol>
       </section>
 
       <section class="section expertise-section" aria-labelledby="expertise-title">
-        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">How I work</span><h2 id="expertise-title">From requirements to handoff</h2></div><a class="text-link" href={sitePath('/en/skills')}>View capabilities <span aria-hidden="true">→</span></a></div>
+        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">{siteCopy('en', 'home.expertiseEyebrow')}</span><h2 id="expertise-title">{siteCopy('en', 'home.expertiseTitle')}</h2></div><a class="text-link" href={sitePath('/en/skills')}>{siteCopy('en', 'home.viewSkills')} <span aria-hidden="true">→</span></a></div>
         <ol class="expertise-list">
           {(profile?.principlesEn?.length ? profile.principlesEn : profile?.principles || []).map((principle) => <li><span>{principle.number}</span><div><h3>{principle.title}</h3><p>{principle.description}</p></div></li>)}
         </ol>
       </section>
 
       <section class="section case-preview" aria-labelledby="case-title">
-        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">Engineering notes</span><h2 id="case-title">How I approach technical problems</h2></div><a class="text-link" href={sitePath('/en/case-studies')}>All case studies <span aria-hidden="true">→</span></a></div>
-        <div class="grid case-grid">{featuredCases.map((entry) => <article class="case-card"><span class="eyebrow">{entry.data.roleEn || entry.data.role}</span><h3><a href={sitePath('/en/case-studies/' + entry.id)}>{caseTitle(entry)}</a></h3><p>{entry.data.contextEn || 'Engineering case study with documented scope and evidence.'}</p></article>)}</div>
+        <div class="section-heading editorial-section-heading"><div><span class="eyebrow">{siteCopy('en', 'home.caseEyebrow')}</span><h2 id="case-title">{siteCopy('en', 'home.caseTitle')}</h2></div><a class="text-link" href={sitePath('/en/case-studies')}>{siteCopy('en', 'home.allCases')} <span aria-hidden="true">→</span></a></div>
+        <div class="grid case-grid">{featuredCases.map((entry) => <article class="case-card"><span class="eyebrow">{entry.data.roleEn || entry.data.role}</span><h3><a href={sitePath('/en/case-studies/' + entry.id)}>{caseTitle(entry)}</a></h3><p>{entry.data.contextEn || siteCopy('en', 'case.summaryFallback')}</p></article>)}</div>
       </section>
 
-      <section class="section final-contact" aria-labelledby="final-contact-title"><span class="eyebrow">Start a conversation</span><h2 id="final-contact-title">Looking for a thoughtful software engineer?</h2><p>I am open to discussing product engineering opportunities and technical collaboration.</p><a class="button button--primary" href={sitePath('/en/contact')}>Contact me <span aria-hidden="true">↗</span></a></section>
+      <section class="section final-contact" aria-labelledby="final-contact-title"><span class="eyebrow">{siteCopy('en', 'home.finalEyebrow')}</span><h2 id="final-contact-title">{siteCopy('en', 'home.finalTitle')}</h2><p>{siteCopy('en', 'home.finalSummary', 'I am open to discussing product engineering opportunities and technical collaboration.')}</p><a class="button button--primary" href={sitePath('/en/contact')}>{siteCopy('en', 'home.finalCta')} <span aria-hidden="true">↗</span></a></section>
     </div>
   )}
 
   {page === 'about' && <div class="page-shell about-page">
-    <header class="page-intro"><span class="eyebrow">About</span><h1 class="page-title">Đào Văn Hùng · Software Engineer</h1><p class="page-lede">{profile?.summaryEn || 'My experience spans requirements analysis, system design, application development, and data modeling.'}</p></header>
-    <section class="section"><div class="section-heading"><div><span class="eyebrow">Selected work</span><h2>Projects and responsibilities</h2></div><a class="text-link" href={sitePath('/en/projects')}>All projects <span aria-hidden="true">→</span></a></div><ul class="about-project-list">{(profile?.aboutProjectSlugs ?? []).map((slug) => {const entry=projects.find((item)=>item.id===slug);return entry&&<li><h3><a href={sitePath('/en/projects/'+entry.id)}>{projectTitle(entry)}</a></h3><p>{entry.data.roleEn||entry.data.role}</p><a href={sitePath('/en/projects/'+entry.id)} aria-label={'View '+projectTitle(entry)}>View project <span aria-hidden="true">→</span></a></li>;})}</ul></section>
-    <section class="section"><div class="section-heading"><div><span class="eyebrow">How I work</span><h2>From requirements to handoff</h2></div></div><p class="page-lede">{profile?.responsibilityStatementEn || 'I clarify requirements, check important workflows, and document decisions the team needs to continue developing a product.'}</p></section>
-    <section class="about-education"><div><span class="eyebrow">Education</span><h2>{education?.institutionEn || education?.institution || 'Vietnam National University of Agriculture'}</h2></div>{education&&<p>{education.fieldEn||education.field} · {education.cohortEn||education.cohort} · {education.graduationEn||education.graduation}</p>}</section>
+    <header class="page-intro"><span class="eyebrow">{siteCopy('en', 'about.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'about.heading', 'Đào Văn Hùng · Software Engineer')}</h1><p class="page-lede">{profile?.summaryEn || siteCopy('en', 'about.description')}</p></header>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">{siteCopy('en', 'about.projectsEyebrow')}</span><h2>{siteCopy('en', 'about.projectsTitle')}</h2></div><a class="text-link" href={sitePath('/en/projects')}>{siteCopy('en', 'common.allProjects')} <span aria-hidden="true">→</span></a></div><ul class="about-project-list">{(profile?.aboutProjectSlugs ?? []).map((slug) => {const entry=projects.find((item)=>item.id===slug);return entry&&<li><h3><a href={sitePath('/en/projects/'+entry.id)}>{projectTitle(entry)}</a></h3><p>{entry.data.roleEn||entry.data.role}</p><a href={sitePath('/en/projects/'+entry.id)} aria-label={siteCopy('en', 'about.viewProjectAria')+' '+projectTitle(entry)}>{siteCopy('en', 'about.projectCta')} <span aria-hidden="true">→</span></a></li>;})}</ul></section>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">{siteCopy('en', 'about.workEyebrow')}</span><h2>{siteCopy('en', 'about.workTitle')}</h2></div></div><p class="page-lede">{profile?.responsibilityStatementEn || siteCopy('en', 'about.responsibility', 'I clarify requirements, check important workflows, and document decisions the team needs to continue developing a product.')}</p></section>
+    <section class="about-education"><div><span class="eyebrow">{siteCopy('en', 'about.education')}</span><h2>{education?.institutionEn || education?.institution}</h2></div>{education&&<p>{education.fieldEn||education.field} · {education.cohortEn||education.cohort} · {education.graduationEn||education.graduation}</p>}</section>
   </div>}
 
-  {page === 'skills' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">Professional profile</span><h1 class="page-title">Engineering capabilities</h1><p class="page-lede">Responsibilities I have taken on across requirements analysis, system design, application development, and delivery.</p></header><div class="grid capability-grid">{capabilities.map((entry) => <article class="capability-card"><h2>{entry.data.labelEn || entry.data.label}</h2><p>{entry.data.summaryEn || 'Capabilities developed through engineering responsibilities across different projects.'}</p></article>)}</div></div>}
+  {page === 'skills' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">{siteCopy('en', 'skills.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'skills.heading')}</h1><p class="page-lede">{siteCopy('en', 'skills.lede')}</p></header><div class="grid capability-grid">{capabilities.map((entry) => <article class="capability-card"><h2>{entry.data.labelEn || entry.data.label}</h2><p>{entry.data.summaryEn || siteCopy('en', 'skills.description')}</p></article>)}</div></div>}
 
-  {page === 'projects' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">Selected projects</span><h1 class="page-title">Selected software projects</h1><p class="page-lede">Products I have contributed to across different roles and areas of responsibility. Each page describes my contribution and what has been verified.</p></header><div class="filter-bar" data-filter-bar hidden role="group" aria-label="Filter projects"><span class="filter-label">Filter projects</span><button class="filter-button" type="button" data-filter="all" aria-pressed="true">All projects</button><button class="filter-button" type="button" data-filter="system-design" aria-pressed="false">System design</button><button class="filter-button" type="button" data-filter="application-development" aria-pressed="false">Application development</button><button class="filter-button" type="button" data-filter="device-software" aria-pressed="false">Device software</button></div><p class="visually-hidden" data-filter-status aria-live="polite"></p><div class="grid project-grid project-catalog-grid" data-project-list>{projects.map((entry) => <ProjectCard project={entry} isEnglish />)}</div></div>}
+  {page === 'projects' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">{siteCopy('en', 'projects.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'projects.heading')}</h1><p class="page-lede">{siteCopy('en', 'projects.lede')}</p></header><div class="filter-bar" data-filter-bar hidden role="group" aria-label={siteCopy('en', 'projects.filterLabel')}><span class="filter-label">{siteCopy('en', 'projects.filterLabel')}</span><button class="filter-button" type="button" data-filter="all" aria-pressed="true">{siteCopy('en', 'projects.filterAll')}</button><button class="filter-button" type="button" data-filter="system-design" aria-pressed="false">{siteCopy('en', 'projects.filterDesign')}</button><button class="filter-button" type="button" data-filter="application-development" aria-pressed="false">{siteCopy('en', 'projects.filterDevelopment')}</button><button class="filter-button" type="button" data-filter="device-software" aria-pressed="false">{siteCopy('en', 'projects.filterDevice')}</button></div><p class="visually-hidden" data-filter-status data-message-template={siteCopy('en', 'projects.filterStatus')} aria-live="polite"></p><div class="grid project-grid project-catalog-grid" data-project-list>{projects.map((entry) => <ProjectCard project={entry} isEnglish />)}</div></div>}
 
-  {page === 'projects-detail' && project && <div class="page-shell project-detail-page"><a class="eyebrow-link" href={sitePath('/en/projects')}>← All projects</a><header class="detail-header"><span class="eyebrow">{project.data.categoryEn||'Project'}</span><h1>{projectTitle(project)}</h1><p class="page-lede">{projectSummary(project)}</p><p><strong>Role:</strong> {project.data.roleEn||project.data.role}{project.data.period&&<> · {project.data.period}</>}</p></header><div class="case-layout"><article class="case-content prose"><section><h2>Implementation and verification</h2><h3>Technology</h3><div class="tag-list">{projectStack(project).map((tag)=><span class="tag">{tag}</span>)}</div><h3>Feature status</h3><ul>{project.data.featureProofs.map((proof)=><li><strong>{proof.labelEn||proof.label}</strong> — {statusLabel[proof.state]||proof.state}{proof.limitationEn&&<p>{proof.limitationEn}</p>}</li>)}</ul><h3>Limitations</h3><ul>{(project.data.limitationsEn.length?project.data.limitationsEn:['Runtime and production behavior have not been verified beyond the listed evidence.']).map((item)=><li>{item}</li>)}</ul></section><section><h2>Public references</h2><ul>{publicReferencesFor(project.data.evidenceIds).map((reference)=><li><a href={reference.url} target="_blank" rel="noreferrer">{reference.kind==='verified-release'?'Public release':reference.kind==='design-doc'?'Design documentation':'Public source'}{reference.path?' — '+reference.path:''}</a></li>)}</ul><p class="content-note">The role description comes from my project record. Public links document the product and implementation; they do not assign authorship to individual files.</p></section>{project.data.caseSlugs.length>0&&<section><h2>Related case studies</h2><ul>{project.data.caseSlugs.map((slug)=>{const entry=cases.find((item)=>item.id===slug);return entry&&<li><a href={sitePath('/en/case-studies/'+entry.id)}>{caseTitle(entry)}</a></li>;})}</ul></section>}</article><aside class="case-aside"><h2>Project summary</h2><dl><dt>Status</dt><dd>{statusLabel[project.data.status]||project.data.status}</dd><dt>Role</dt><dd>{project.data.roleEn||project.data.role}</dd><dt>Availability</dt><dd>{project.data.availability==='reachable'?'Public link checked':project.data.availability==='unreachable'?'Unavailable':'No production check recorded'}</dd></dl></aside></div></div>}
+  {page === 'projects-detail' && project && <div class="page-shell project-detail-page"><a class="eyebrow-link" href={sitePath('/en/projects')}>{siteCopy('en', 'project.back')}</a><header class="detail-header"><span class="eyebrow">{project.data.categoryEn||siteCopy('en', 'projects.eyebrow')}</span><h1>{projectTitle(project)}</h1><p class="page-lede">{projectSummary(project)}</p><p><strong>{siteCopy('en', 'project.role')}:</strong> {project.data.roleEn||project.data.role}{project.data.period&&<> · {project.data.period}</>}</p></header><div class="case-layout"><article class="case-content prose"><section><h2>{siteCopy('en', 'project.implementation')}</h2><h3>{siteCopy('en', 'project.technology')}</h3><div class="tag-list">{projectStack(project).map((tag)=><span class="tag">{tag}</span>)}</div><h3>{siteCopy('en', 'project.featureStatus')}</h3><ul>{project.data.featureProofs.map((proof)=><li><strong>{proof.labelEn||proof.label}</strong> — {statusLabel[proof.state]||proof.state}{proof.limitationEn&&<p>{proof.limitationEn}</p>}</li>)}</ul><h3>{siteCopy('en', 'project.limitations')}</h3><ul>{project.data.limitationsEn.map((item)=><li>{item}</li>)}</ul></section><section><h2>{siteCopy('en', 'project.references')}</h2><ul>{publicReferencesFor(project.data.evidenceIds).map((reference)=><li><a href={reference.url} target="_blank" rel="noreferrer">{reference.kind==='verified-release'?siteCopy('en', 'project.publicRelease'):reference.kind==='design-doc'?siteCopy('en', 'project.designDoc'):siteCopy('en', 'project.publicSource')}{reference.path?' — '+reference.path:''}</a></li>)}</ul><p class="content-note">{siteCopy('en', 'project.note')}</p></section>{project.data.caseSlugs.length>0&&<section><h2>{siteCopy('en', 'project.relatedCases')}</h2><ul>{project.data.caseSlugs.map((slug)=>{const entry=cases.find((item)=>item.id===slug);return entry&&<li><a href={sitePath('/en/case-studies/'+entry.id)}>{caseTitle(entry)}</a></li>;})}</ul></section>}</article><aside class="case-aside"><h2>{siteCopy('en', 'project.summary')}</h2><dl><dt>{siteCopy('en', 'project.status')}</dt><dd>{statusLabel[project.data.status]||project.data.status}</dd><dt>{siteCopy('en', 'project.role')}</dt><dd>{project.data.roleEn||project.data.role}</dd><dt>{siteCopy('en', 'project.availability')}</dt><dd>{project.data.availability==='reachable'?siteCopy('en', 'project.reachable'):project.data.availability==='unreachable'?siteCopy('en', 'project.unreachable'):siteCopy('en', 'project.unknown')}</dd></dl></aside></div></div>}
 
-  {page === 'experience' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">Experience</span><h1 class="page-title">Roles and responsibilities.</h1><p class="page-lede">Each role includes its dates and responsibilities, with links to relevant public project references where available.</p></header><ol class="experience-preview__list">{experiences.map((entry)=><li><span>{entry.data.period}</span><div><h2>{entry.data.roleEn||entry.data.role}</h2><p>{entry.data.organizationEn||entry.data.organization}</p><p>{entry.data.summaryEn||'See the related project pages for context and public references.'}</p></div><a href={sitePath('/en/experience/'+entry.id)} aria-label={`View ${entry.data.roleEn||entry.data.role}`}>↗</a></li>)}</ol></div>}
+  {page === 'experience' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">{siteCopy('en', 'experience.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'experience.heading')}</h1><p class="page-lede">{siteCopy('en', 'experience.lede')}</p></header><ol class="experience-preview__list">{experiences.map((entry)=><li><span>{entry.data.period}</span><div><h2>{entry.data.roleEn||entry.data.role}</h2><p>{entry.data.organizationEn||entry.data.organization}</p><p>{entry.data.summaryEn||siteCopy('en', 'experience.description')}</p></div><a href={sitePath('/en/experience/'+entry.id)} aria-label={siteCopy('en', 'experience.detailAria')+' '+(entry.data.organizationEn||entry.data.organization)}>↗</a></li>)}</ol></div>}
 
-  {page === 'experience-detail' && experience && <div class="page-shell"><a class="eyebrow-link" href={sitePath('/en/experience')}>← All experience</a><header class="detail-header"><span class="eyebrow">{experience.data.period}</span><h1>{experience.data.roleEn||experience.data.role}</h1><p class="page-lede">{experience.data.organizationEn||experience.data.organization}</p><p>{experience.data.summaryEn||'Role and project details are summarized from the experience record.'}</p></header>{experience.data.contributionsEn.length>0&&<section class="section"><h2>Selected contributions</h2><ul>{experience.data.contributionsEn.map((contribution)=><li>{contribution}</li>)}</ul></section>}<section class="section"><h2>Technologies</h2><div class="tag-list">{(experience.data.technologiesEn.length?experience.data.technologiesEn:experience.data.technologies).map((tag)=><span class="tag">{tag}</span>)}</div></section><section class="section"><h2>Related projects</h2><div class="grid project-grid">{experience.data.projectSlugs.map((slug)=>{const entry=projects.find((item)=>item.id===slug);return entry&&<article class="content-card"><h3><a href={sitePath('/en/projects/'+entry.id)}>{projectTitle(entry)}</a></h3><p>{projectSummary(entry)}</p></article>;})}</div></section></div>}
+  {page === 'experience-detail' && experience && <div class="page-shell"><a class="eyebrow-link" href={sitePath('/en/experience')}>{siteCopy('en', 'experience.allBack')}</a><header class="detail-header"><span class="eyebrow">{experience.data.period}</span><h1>{experience.data.roleEn||experience.data.role}</h1><p class="page-lede">{experience.data.organizationEn||experience.data.organization}</p><p>{experience.data.summaryEn||siteCopy('en', 'experience.description')}</p></header>{experience.data.contributionsEn.length>0&&<section class="section"><h2>{siteCopy('en', 'experience.contributions')}</h2><ul>{experience.data.contributionsEn.map((contribution)=><li>{contribution}</li>)}</ul></section>}<section class="section"><h2>{siteCopy('en', 'experience.technologies')}</h2><div class="tag-list">{(experience.data.technologiesEn.length?experience.data.technologiesEn:experience.data.technologies).map((tag)=><span class="tag">{tag}</span>)}</div></section><section class="section"><h2>{siteCopy('en', 'experience.relatedProjects')}</h2><div class="grid project-grid">{experience.data.projectSlugs.map((slug)=>{const entry=projects.find((item)=>item.id===slug);return entry&&<article class="content-card"><h3><a href={sitePath('/en/projects/'+entry.id)}>{projectTitle(entry)}</a></h3><p>{projectSummary(entry)}</p></article>;})}</div></section></div>}
 
-  {page === 'case-studies' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">Case studies</span><h1 class="page-title">Engineering decisions, constraints, and evidence.</h1><p class="page-lede">These notes explain the context and trade-offs behind selected work without overstating runtime or product readiness.</p></header><div class="grid case-grid">{cases.map((entry)=><article class="case-card"><span class="eyebrow">{entry.data.roleEn||entry.data.role}</span><h2><a href={sitePath('/en/case-studies/'+entry.id)}>{caseTitle(entry)}</a></h2><p>{entry.data.contextEn||'Technical context and scope are described in the case.'}</p><span class="status-badge">{statusLabel[entry.data.status]||'Reviewed'}</span></article>)}</div></div>}
+  {page === 'case-studies' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">{siteCopy('en', 'cases.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'cases.heading')}</h1><p class="page-lede">{siteCopy('en', 'cases.lede')}</p></header><div class="grid case-grid">{cases.map((entry)=><article class="case-card"><span class="eyebrow">{entry.data.roleEn||entry.data.role}</span><h2><a href={sitePath('/en/case-studies/'+entry.id)}>{caseTitle(entry)}</a></h2><p>{entry.data.contextEn||siteCopy('en', 'case.details')}</p><span class="status-badge">{statusLabel[entry.data.status]||siteCopy('en', 'status.updating')}</span></article>)}</div></div>}
 
-  {page === 'case-studies-detail' && caseStudy && <div class="page-shell"><a class="eyebrow-link" href={sitePath('/en/case-studies')}>← All case studies</a><header class="detail-header"><span class="eyebrow">{caseStudy.data.roleEn||caseStudy.data.role}</span><h1>{caseTitle(caseStudy)}</h1><p class="page-lede">{caseStudy.data.contextEn||'Technical context for the case study.'}</p></header><div class="case-layout"><article class="case-content prose"><section><h2>Constraints</h2><ul>{(caseStudy.data.constraintsEn.length?caseStudy.data.constraintsEn:['The scope and evidence limits are listed on the related project page.']).map((item)=><li>{item}</li>)}</ul></section><section><h2>Approach</h2><ol>{(caseStudy.data.approachEn.length?caseStudy.data.approachEn:['A translated summary of the approach is being prepared.']).map((item)=><li>{item}</li>)}</ol></section>{caseStudy.data.decisionsEn.length>0&&<section><h2>Technical decisions</h2><ol>{caseStudy.data.decisionsEn.map((translation)=><li><strong>{translation.decision}</strong><p>{translation.rationale}</p></li>)}</ol></section>}<section><h2>Result</h2><p>{caseStudy.data.resultEn||'The result is described in the Vietnamese source.'}</p></section><section><h2>Verification</h2><p>{caseStudy.data.verificationEn||'Verification details are available in Vietnamese.'}</p><p class="content-note">My role description reflects my project record. Public references document the implementation and observed checks listed on the related project page.</p></section><section><h2>Limitations</h2><ul>{(caseStudy.data.limitationsEn.length?caseStudy.data.limitationsEn:['The available evidence and its limits are described on the Vietnamese source page.']).map((item)=><li>{item}</li>)}</ul></section></article><aside class="case-aside"><h2>Case details</h2><dl><dt>Status</dt><dd>{statusLabel[caseStudy.data.status]||'Reviewed'}</dd><dt>Role</dt><dd>{caseStudy.data.roleEn||caseStudy.data.role}</dd><dt>Public references</dt><dd>{caseStudy.data.evidenceIds.filter((evidenceId)=>evidenceRecords.some((reference)=>reference.id===evidenceId&&reference.url)).length}</dd></dl></aside></div></div>}
+  {page === 'case-studies-detail' && caseStudy && <div class="page-shell"><a class="eyebrow-link" href={sitePath('/en/case-studies')}>{siteCopy('en', 'case.all')}</a><header class="detail-header"><span class="eyebrow">{caseStudy.data.roleEn||caseStudy.data.role}</span><h1>{caseTitle(caseStudy)}</h1><p class="page-lede">{caseStudy.data.contextEn||siteCopy('en', 'case.details')}</p></header><div class="case-layout"><article class="case-content prose"><section><h2>{siteCopy('en', 'case.constraints')}</h2><ul>{caseStudy.data.constraintsEn.map((item)=><li>{item}</li>)}</ul></section><section><h2>{siteCopy('en', 'case.approach')}</h2><ol>{caseStudy.data.approachEn.map((item)=><li>{item}</li>)}</ol></section>{caseStudy.data.decisionsEn.length>0&&<section><h2>{siteCopy('en', 'case.decisions')}</h2><ol>{caseStudy.data.decisionsEn.map((translation)=><li><strong>{translation.decision}</strong><p>{translation.rationale}</p></li>)}</ol></section>}<section><h2>{siteCopy('en', 'case.result')}</h2><p>{caseStudy.data.resultEn||siteCopy('en', 'case.details')}</p></section><section><h2>{siteCopy('en', 'case.verification')}</h2><p>{caseStudy.data.verificationEn||siteCopy('en', 'case.details')}</p><p class="content-note">{siteCopy('en', 'project.note')}</p></section><section><h2>{siteCopy('en', 'case.limitations')}</h2><ul>{caseStudy.data.limitationsEn.map((item)=><li>{item}</li>)}</ul></section></article><aside class="case-aside"><h2>{siteCopy('en', 'case.details')}</h2><dl><dt>{siteCopy('en', 'project.status')}</dt><dd>{statusLabel[caseStudy.data.status]||siteCopy('en', 'status.updating')}</dd><dt>{siteCopy('en', 'case.role')}</dt><dd>{caseStudy.data.roleEn||caseStudy.data.role}</dd><dt>{siteCopy('en', 'case.references')}</dt><dd>{caseStudy.data.evidenceIds.filter((evidenceId)=>evidenceRecords.some((reference)=>reference.id===evidenceId&&reference.url)).length}</dd></dl></aside></div></div>}
 
-  {page === 'labs' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">Technical notes</span><h1 class="page-title">Labs and practical engineering notes.</h1><p class="page-lede">Selected source and learning notes. Their scope and verification limits are stated on each page.</p></header><div class="grid case-grid">{labs.map((entry)=><article class="case-card"><span class="eyebrow">Technical note</span><h2><a href={sitePath('/en/labs/'+entry.id)}>{entry.data.titleEn||labCopy[entry.id]?.title||'Technical note'}</a></h2><p>{entry.data.descriptionEn||labCopy[entry.id]?.description||'A technical note with documented scope and verification limits.'}</p><a class="text-link" href={sitePath('/en/labs/'+entry.id)}>View note <span aria-hidden="true">→</span></a></article>)}</div></div>}
+  {page === 'labs' && <div class="page-shell"><header class="page-intro"><span class="eyebrow">{siteCopy('en', 'labs.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'labs.heading')}</h1><p class="page-lede">{siteCopy('en', 'labs.lede')}</p></header><div class="grid case-grid">{labs.map((entry)=><article class="case-card"><span class="eyebrow">{siteCopy('en', 'labs.label')}</span><h2><a href={sitePath('/en/labs/'+entry.id)}>{entry.data.titleEn||siteCopy('en', 'labs.label')}</a></h2><p>{entry.data.descriptionEn||siteCopy('en', 'labs.description')}</p><a class="text-link" href={sitePath('/en/labs/'+entry.id)}>{siteCopy('en', 'labs.read')} <span aria-hidden="true">→</span></a></article>)}</div></div>}
 
-  {page === 'labs-detail' && lab && <div class="page-shell"><a class="eyebrow-link" href={sitePath('/en/labs')}>← All technical notes</a><header class="detail-header"><span class="eyebrow">Learning note</span><h1>{lab.data.titleEn||labCopy[lab.id]?.title||'Technical note'}</h1><p class="page-lede">{lab.data.descriptionEn||labCopy[lab.id]?.description||'A technical note with documented scope and verification limits.'}</p></header><section class="content-card"><h2>Verification scope</h2><ul>{(lab.data.limitationsEn.length ? lab.data.limitationsEn : ['The scope and limits of this note are described in Vietnamese.']).map((limitation)=><li>{limitation}</li>)}</ul><p>The full step-by-step guide is currently maintained in Vietnamese.</p><a class="text-link" lang="vi" href={sitePath('/labs/'+lab.id)}>Read the Vietnamese guide <span aria-hidden="true">↗</span></a></section></div>}
+  {page === 'labs-detail' && lab && <div class="page-shell"><a class="eyebrow-link" href={sitePath('/en/labs')}>{siteCopy('en', 'labs.back')}</a><header class="detail-header"><span class="eyebrow">{siteCopy('en', 'labs.label')}</span><h1>{lab.data.titleEn||siteCopy('en', 'labs.label')}</h1><p class="page-lede">{lab.data.descriptionEn||siteCopy('en', 'labs.description')}</p></header><section class="content-card"><h2>{siteCopy('en', 'labs.verificationScope')}</h2><ul>{lab.data.limitationsEn.map((limitation)=><li>{limitation}</li>)}</ul><p>{siteCopy('en', 'labs.fullGuideVi')}</p><a class="text-link" lang="vi" href={sitePath('/labs/'+lab.id)}>{siteCopy('en', 'labs.readVietnamese')} <span aria-hidden="true">↗</span></a></section></div>}
 
-  {page === 'contact' && <div class="page-shell contact-page"><header class="page-intro"><span class="eyebrow">Contact</span><h1 class="page-title">Let’s talk about software engineering.</h1><p class="page-lede">I am open to discussing engineering roles and collaboration. Use a public channel below to reach me.</p></header><section class="contact-card"><p><a class="contact-email" href={`mailto:${contact?.email}`}>{contact?.email}</a></p><ul>{contact?.links.map((link)=><li><a href={link.url} target="_blank" rel="noreferrer">{link.labelEn || link.label} ↗</a></li>)}</ul></section></div>}
+  {page === 'contact' && <div class="page-shell contact-page"><header class="page-intro"><span class="eyebrow">{siteCopy('en', 'contact.eyebrow')}</span><h1 class="page-title">{siteCopy('en', 'contact.heading', 'Let’s talk about software engineering.')}</h1><p class="page-lede">{siteCopy('en', 'contact.lede', 'I am open to discussing engineering roles and collaboration. Use a public channel below to reach me.')}</p></header><section class="contact-card"><p><a class="contact-email" href={`mailto:${contact?.email}`}>{contact?.email}</a></p><ul>{contact?.links.map((link)=><li><a href={link.url} target="_blank" rel="noreferrer">{link.labelEn || link.label} ↗</a></li>)}</ul></section></div>}
 </SiteLayout>
 
 <script>
@@ -208,7 +195,8 @@ const pageDescription = page === 'home'
         card.hidden = !show;
         if (show) visible += 1;
       });
-      if (status) status.textContent = `${visible} project${visible === 1 ? '' : 's'} shown.`;
+      if (status) status.textContent = (status.dataset.messageTemplate || '{count} projects shown.')
+        .replace('{count}', String(visible));
     };
     apply(initial);
     filterButtons.forEach((button) => button.addEventListener('click', () => {

@@ -1,14 +1,16 @@
 ---
 import { sitePath } from '../utils/paths';
+import { siteCopy } from '../utils/site-copy';
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const localPath = Astro.url.pathname.replace(basePath, '') || '/';
 const isEnglish = localPath === '/en' || localPath.startsWith('/en/');
+const locale = isEnglish ? 'en' : 'vi';
 ---
 
 <footer class="site-footer">
   <div class="site-footer__inner">
     <p>© {new Date().getFullYear()} Đào Văn Hùng</p>
-    <p class="site-footer__note">{isEnglish ? 'Software engineer · Product development, systems, and data' : 'Kỹ sư phần mềm · Phát triển sản phẩm, hệ thống và dữ liệu'}</p>
-    <a href={sitePath((isEnglish ? '/en' : '') + '/contact')}>{isEnglish ? 'Contact' : 'Liên hệ'} <span aria-hidden="true">↗</span></a>
+    <p class="site-footer__note">{siteCopy(locale, 'footer.note')}</p>
+    <a href={sitePath((isEnglish ? '/en' : '') + '/contact')}>{siteCopy(locale, 'common.contact')} <span aria-hidden="true">↗</span></a>
   </div>
 </footer>

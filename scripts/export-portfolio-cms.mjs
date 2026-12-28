@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/pro
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import checkedInSiteCopy from '../src/data/site-copy.json' with { type: 'json' };
 import { addCmsRouteAlias, createCmsRouteAliases, normalizeCmsRelationships } from './cms-route-aliases.mjs';
 import { safeCmsMarkdown as safeMarkdown } from './cms-markdown.mjs';
 
@@ -19,6 +20,8 @@ const contentFolders = {
   contact: 'src/content/contact',
   'ubuntu-server': 'docs/source',
 };
+const generatedContentTypes = new Set(['evidence', 'repositories', 'ubuntu-guides', 'site-copy']);
+const supportedContentTypes = new Set([...Object.keys(contentFolders), ...generatedContentTypes]);
 const translatedFields = {
   profile: {
     role: 'roleEn', headline: 'headlineEn', supportingStatement: 'supportingStatementEn',
@@ -99,7 +102,9 @@ function mergeEnglish(type, base, english) {
 }
 
 function safeEntry(entry, expectedLocale) {
-  if (entry.locale !== expectedLocale || !contentFolders[entry.contentType] || typeof entry.slug !== 'string' ||
+  const sharedReference = expectedLocale === 'en' && entry.locale === 'vi' &&
+    ['evidence', 'repositories', 'ubuntu-guides'].includes(entry.contentType);
+  if ((entry.locale !== expectedLocale && !sharedReference) || !supportedContentTypes.has(entry.contentType) || typeof entry.slug !== 'string' ||
     !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.slug)) {
     throw new Error('CMS returned an unsupported ' + expectedLocale + ' entry.');
   }
@@ -159,11 +164,53 @@ async function existingPayload(type, slug) {
 const [viEntries, enEntries] = await Promise.all([fetchSnapshot('vi'), fetchSnapshot('en')]);
 for (const entry of viEntries) safeEntry(entry, 'vi');
 for (const entry of enEntries) safeEntry(entry, 'en');
+for (const type of ['evidence', 'repositories', 'ubuntu-guides']) {
+  const entries = viEntries.filter((entry) => entry.contentType === type);
+  for (const entry of entries) {
+    if (enEntries.some((translated) => translated.locale === 'en' && translated.contentType === type && translated.slug === entry.slug)) {
+      throw new Error(type + ' reference data must be stored once in Vietnamese locale records.');
+    }
+  }
+}
+const copyByLocale = Object.fromEntries(['vi', 'en'].map((locale) => {
+  const entry = [...viEntries, ...enEntries].find((candidate) => candidate.contentType === 'site-copy' && candidate.locale === locale && candidate.slug === 'public-copy');
+  const strings = entry?.payload?.strings;
+  if (!strings || typeof strings !== 'object' || Array.isArray(strings) || !Object.keys(strings).length) {
+    throw new Error('Published public site copy is missing for ' + locale + '.');
+  }
+  return [locale, strings];
+}));
+const expectedCopyKeys = Object.keys(checkedInSiteCopy.vi);
+for (const locale of ['vi', 'en']) {
+  const missingKeys = expectedCopyKeys.filter((key) => typeof copyByLocale[locale][key] !== 'string');
+  if (missingKeys.length) {
+    throw new Error('Published site copy for ' + locale + ' is missing ' + missingKeys.length + ' required labels.');
+  }
+}
+const evidenceEntries = viEntries.filter((entry) => entry.contentType === 'evidence').map((entry) => entry.payload);
+const repositoryEntries = viEntries.filter((entry) => entry.contentType === 'repositories').map((entry) => entry.payload);
+const guideEntries = viEntries.filter((entry) => entry.contentType === 'ubuntu-guides').map((entry) => entry.payload);
+function withoutKind(entry) {
+  const output = { ...entry };
+  delete output.kind;
+  return output;
+}
+const guideSections = guideEntries.filter((entry) => entry.kind === 'section').map(withoutKind);
+const guides = guideEntries.filter((entry) => entry.kind === 'guide').map(withoutKind);
+if (!evidenceEntries.length || !repositoryEntries.length || !guides.length || !guideSections.length) {
+  throw new Error('Published evidence, repository, and Ubuntu guide content is incomplete.');
+}
+await Promise.all([
+  writeFile(join(root, 'src/data/evidence.json'), JSON.stringify(evidenceEntries, null, 2) + '\n', 'utf8'),
+  writeFile(join(root, 'src/data/repositories.json'), JSON.stringify(repositoryEntries, null, 2) + '\n', 'utf8'),
+  writeFile(join(root, 'src/data/ubuntuServerGuides.json'), JSON.stringify({ sections: guideSections, guides }, null, 2) + '\n', 'utf8'),
+  writeFile(join(root, 'src/data/site-copy.json'), JSON.stringify(copyByLocale, null, 2) + '\n', 'utf8'),
+]);
 const routeAliases = createCmsRouteAliases([...viEntries, ...enEntries]);
 await addLegacyProjectRouteAliases(routeAliases, viEntries);
 
 const byKey = new Map();
-for (const entry of viEntries) {
+for (const entry of viEntries.filter((candidate) => contentFolders[candidate.contentType])) {
   const payload = { ...entry.payload, published: true, publishedEn: false };
   if (idCollections.has(entry.contentType)) {
     payload.id = entry.slug;
@@ -177,7 +224,7 @@ for (const entry of viEntries) {
   });
 }
 
-for (const entry of enEntries) {
+for (const entry of enEntries.filter((candidate) => contentFolders[candidate.contentType])) {
   const key = entry.contentType + '/' + entry.slug;
   let base = byKey.get(key);
   if (!base) {
@@ -220,7 +267,7 @@ for (const entry of byKey.values()) {
   const destination = join(root, folder, filename);
   const temporary = destination + '.cms-tmp';
   await mkdir(join(root, folder), { recursive: true });
-  await writeFile(temporary, matter.stringify(entry.bodyMarkdown, entry.payload), 'utf8');
+  await writeFile(temporary, matter.stringify(entry.bodyMarkdown.trim(), entry.payload).trimEnd() + '\n', 'utf8');
   await rename(temporary, destination);
   const keep = keepByType.get(folder) || new Set();
   keep.add(filename);

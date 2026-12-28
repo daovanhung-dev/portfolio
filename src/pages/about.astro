@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
 import { siteAsset, sitePath } from '../utils/paths';
+import { siteCopy } from '../utils/site-copy';
 
 const [profiles, educationRecords, projects] = await Promise.all([
   getCollection('profile', ({ data }) => data.published),
@@ -15,47 +16,47 @@ const aboutProjects = (profile?.aboutProjectSlugs ?? []).map((slug) => projectsB
 ---
 
 <SiteLayout
-  title="Giới thiệu — Đào Văn Hùng · Kỹ sư phần mềm"
-  description="Tìm hiểu kinh nghiệm, dự án và cách tiếp cận kỹ thuật của Đào Văn Hùng, kỹ sư phần mềm."
+  title={siteCopy('vi', 'about.title')}
+  description={siteCopy('vi', 'about.description')}
   hasEnglishAlternate
 >
   <div class="page-shell about-page">
     <header class="page-intro page-intro--profile about-hero">
       <div class="page-intro__content about-hero__content">
-        <span class="eyebrow">Kỹ sư phần mềm</span>
+        <span class="eyebrow">{siteCopy('vi', 'about.eyebrow')}</span>
         <h1 class="page-title">{profile?.name ?? 'Đào Văn Hùng'}</h1>
-        <p class="page-lede">{profile?.summary ?? 'Tôi làm việc trong lĩnh vực phát triển phần mềm, từ phân tích yêu cầu và thiết kế hệ thống đến xây dựng ứng dụng.'}</p>
+        <p class="page-lede">{profile?.summary ?? siteCopy('vi', 'about.description')}</p>
         <div class="about-hero__actions">
-          <a class="button button--primary" href={sitePath('/projects')}>Xem dự án <span aria-hidden="true">→</span></a>
-          <a class="button button--quiet" href={sitePath('/contact')}>Liên hệ <span aria-hidden="true">→</span></a>
+          <a class="button button--primary" href={sitePath('/projects')}>{siteCopy('vi', 'about.projectCta')} <span aria-hidden="true">→</span></a>
+          <a class="button button--quiet" href={sitePath('/contact')}>{siteCopy('vi', 'common.contact')} <span aria-hidden="true">→</span></a>
         </div>
       </div>
       <div class="profile-portrait-frame profile-portrait--about about-hero__portrait">
-        <img class="profile-portrait" src={siteAsset('AVT.jpg')} alt="Chân dung Đào Văn Hùng" width="960" height="958" loading="lazy" decoding="async" />
+        <img class="profile-portrait" src={siteAsset(profile?.portraitFile || 'AVT.jpg')} alt={siteCopy('vi', 'profile.portraitAlt')} width="960" height="958" loading="lazy" decoding="async" />
       </div>
     </header>
 
     <section class="section section--compact about-projects" aria-labelledby="about-projects-title">
       <div class="section-heading">
-        <div><span class="eyebrow">Dự án</span><h2 id="about-projects-title">Công việc tôi đã tham gia</h2></div>
-        <a class="text-link" href={sitePath('/projects')}>Tất cả dự án <span aria-hidden="true">→</span></a>
+        <div><span class="eyebrow">{siteCopy('vi', 'about.projectsEyebrow')}</span><h2 id="about-projects-title">{siteCopy('vi', 'about.projectsTitle')}</h2></div>
+        <a class="text-link" href={sitePath('/projects')}>{siteCopy('vi', 'common.allProjects')} <span aria-hidden="true">→</span></a>
       </div>
       <ul class="about-project-list">
         {aboutProjects.map((project) => <li>
           <h3><a href={sitePath('/projects/' + project.id)}>{project.data.title}</a></h3>
           <p>{project.data.role}</p>
-          <a href={sitePath('/projects/' + project.id)} aria-label={'Xem dự án ' + project.data.title}>Chi tiết <span aria-hidden="true">→</span></a>
+          <a href={sitePath('/projects/' + project.id)} aria-label={siteCopy('vi', 'about.viewProjectAria', 'Xem dự án') + ' ' + project.data.title}>{siteCopy('vi', 'home.experienceDetail')} <span aria-hidden="true">→</span></a>
         </li>)}
       </ul>
     </section>
 
     <section class="section section--compact about-responsibility" aria-labelledby="about-responsibility-title">
-      <div class="section-heading"><div><span class="eyebrow">Cách tôi làm việc</span><h2 id="about-responsibility-title">Từ yêu cầu đến bàn giao</h2></div></div>
-      <p class="about-responsibility__statement">{profile?.responsibilityStatement}</p>
+      <div class="section-heading"><div><span class="eyebrow">{siteCopy('vi', 'about.workEyebrow')}</span><h2 id="about-responsibility-title">{siteCopy('vi', 'about.workTitle')}</h2></div></div>
+      <p class="about-responsibility__statement">{profile?.responsibilityStatement ?? siteCopy('vi', 'about.responsibility')}</p>
     </section>
 
     {education && <section class="about-education" aria-labelledby="about-education-title">
-      <div><span class="eyebrow">Học vấn</span><h2 id="about-education-title">{education.institution}</h2></div>
+      <div><span class="eyebrow">{siteCopy('vi', 'about.education')}</span><h2 id="about-education-title">{education.institution}</h2></div>
       <p>{education.field} · {education.cohort} · {education.graduation}</p>
     </section>}
   </div>

@@ -4,6 +4,7 @@ import SiteLayout from '../../components/SiteLayout.astro';
 import { sitePath } from '../../utils/paths';
 import aliases from '../../data/ubuntuServerAliases.json';
 import '../../styles/ubuntu-server.css';
+import { siteCopy } from '../../utils/site-copy';
 
 const entries = await getCollection('ubuntuRunbooks', ({ data }) => data.published);
 if (entries.length !== 1) throw new Error('Expected exactly one Ubuntu Server runbook source.');
@@ -19,9 +20,13 @@ const legacyNotices = Object.fromEntries(
 const overview = runbook.data.description;
 ---
 <SiteLayout title={pageTitle + ' — Lab | Đào Văn Hùng'} description={overview} route="/ubuntu-server">
-  <div class="ubuntu-page ubuntu-page--runbook" data-legacy-notices={JSON.stringify(legacyNotices)}>
-    <nav class="ubuntu-breadcrumb" aria-label="Đường dẫn">
-      <a href={sitePath('/labs')}>Labs</a><span aria-hidden="true">/</span><span aria-current="page">Ubuntu Server</span>
+  <div class="ubuntu-page ubuntu-page--runbook" data-legacy-notices={JSON.stringify(legacyNotices)} data-ui-copy={JSON.stringify({
+    resultCount: siteCopy('vi', 'runbook.resultCount'), resultEmpty: siteCopy('vi', 'runbook.resultEmpty'),
+    searchTip: siteCopy('vi', 'runbook.searchTip'), copyAction: siteCopy('vi', 'runbook.copyAction'),
+    copied: siteCopy('vi', 'runbook.copied'), copyFailed: siteCopy('vi', 'runbook.copyFailed'),
+  })}>
+    <nav class="ubuntu-breadcrumb" aria-label={siteCopy('vi', 'runbook.breadcrumb')}>
+      <a href={sitePath('/labs')}>{siteCopy('vi', 'nav.labs')}</a><span aria-hidden="true">/</span><span aria-current="page">Ubuntu Server</span>
     </nav>
 
     <header class="ubuntu-runbook-hero">
@@ -29,25 +34,25 @@ const overview = runbook.data.description;
       <h1>{pageTitle}</h1>
       <p class="ubuntu-runbook-lede">{overview}</p>
       <div class="ubuntu-runbook-badges">
-        <span>{chapters.length} bước thao tác</span>
+        <span>{siteCopy('vi', 'runbook.stepsCount').replace('{count}', String(chapters.length))}</span>
         <span>{runbook.data.status}</span>
-        <span>v{runbook.data.version} · rà soát {runbook.data.verified_on}</span>
+        <span>v{runbook.data.version} · {siteCopy('vi', 'runbook.reviewed')} {runbook.data.verified_on}</span>
       </div>
       <a class="ubuntu-runbook-start" href={chapters[0] ? '#' + chapters[0].slug : '#ubuntu-runbook-content'}>
-        Bắt đầu từ bước 1 <span aria-hidden="true">↓</span>
+        {siteCopy('vi', 'runbook.start')} <span aria-hidden="true">↓</span>
       </a>
     </header>
 
     <div class="ubuntu-legacy-topic-note" id="ubuntu-legacy-topic-note" role="note" aria-live="polite" hidden>
-      <div><strong>URL hướng dẫn cũ</strong><p></p></div>
-      <a href="#ubuntu-runbook-content">Mở phần liên quan</a>
-      <button type="button" aria-label="Ẩn thông báo">Ẩn</button>
+      <div><strong>{siteCopy('vi', 'runbook.legacyTitle')}</strong><p></p></div>
+      <a href="#ubuntu-runbook-content">{siteCopy('vi', 'runbook.legacyOpen')}</a>
+      <button type="button" aria-label={siteCopy('vi', 'runbook.hideNotice')}>{siteCopy('vi', 'runbook.legacyHide')}</button>
     </div>
 
     <div class="ubuntu-runbook-workspace">
-      <aside class="ubuntu-runbook-sidebar" aria-label="Điều hướng runbook">
-        <nav class="ubuntu-runbook-toc" aria-label="Các bước trong runbook">
-          <p class="ubuntu-runbook-overline">MỤC LỤC</p>
+      <aside class="ubuntu-runbook-sidebar" aria-label={siteCopy('vi', 'runbook.sidebar')}>
+        <nav class="ubuntu-runbook-toc" aria-label={siteCopy('vi', 'runbook.toc')}>
+          <p class="ubuntu-runbook-overline">{siteCopy('vi', 'runbook.contents')}</p>
           <ol>
             {chapters.map((chapter) => {
               const number = chapter.text.match(/^(\d{2})\./)?.[1] ?? '';
@@ -61,7 +66,7 @@ const overview = runbook.data.description;
             })}
           </ol>
         </nav>
-        <p class="ubuntu-runbook-safety"><strong>Trước khi chạy lệnh:</strong> kiểm tra đúng máy, user, IP và giữ một đường truy cập dự phòng.</p>
+        <p class="ubuntu-runbook-safety"><strong>{siteCopy('vi', 'runbook.safetyTitle')}</strong> {siteCopy('vi', 'runbook.safety')}</p>
       </aside>
 
       <div class="ubuntu-runbook-main">
@@ -75,15 +80,15 @@ const overview = runbook.data.description;
               type="search"
               id="ubuntu-runbook-search"
               autocomplete="off"
-              placeholder="Tìm SSH, DNS, PostgreSQL, systemd…"
-              aria-label="Tìm trong runbook Ubuntu Server"
+              placeholder={siteCopy('vi', 'runbook.searchPlaceholder')}
+              aria-label={siteCopy('vi', 'runbook.searchLabel')}
               aria-controls="ubuntu-runbook-search-results"
             />
             <kbd>/</kbd>
           </label>
           <span class="ubuntu-runbook-search-status" id="ubuntu-runbook-search-status" aria-live="polite"></span>
           <div class="ubuntu-runbook-search-results" id="ubuntu-runbook-search-results" hidden>
-            <p class="ubuntu-runbook-overline">KẾT QUẢ</p>
+            <p class="ubuntu-runbook-overline">{siteCopy('vi', 'runbook.resultLabel')}</p>
             <ol></ol>
           </div>
         </div>
@@ -108,6 +113,7 @@ const overview = runbook.data.description;
     const resultList = resultBox?.querySelector<HTMLOListElement>('ol');
     const status = root.querySelector<HTMLElement>('#ubuntu-runbook-search-status');
     const legacyNote = root.querySelector<HTMLElement>('#ubuntu-legacy-topic-note');
+    const uiCopy = JSON.parse(root.dataset.uiCopy || '{}') as Record<string, string>;
     if (!article) return;
 
     const legacyKey = new URLSearchParams(window.location.search).get('legacy');
@@ -159,10 +165,12 @@ const overview = runbook.data.description;
         resultList.append(li);
       }
       resultBox.hidden = false;
-      status.textContent = matches.length ? matches.length + ' mục phù hợp' : 'Không tìm thấy nội dung phù hợp';
+      status.textContent = matches.length
+        ? (uiCopy.resultCount || '{count} mục phù hợp').replace('{count}', String(matches.length))
+        : uiCopy.resultEmpty || 'Không tìm thấy nội dung phù hợp';
       if (!matches.length) {
         const li = document.createElement('li');
-        li.textContent = 'Thử từ khóa như SSH, PostgreSQL, systemd hoặc Nginx.';
+        li.textContent = uiCopy.searchTip || 'Thử từ khóa như SSH, PostgreSQL, systemd hoặc Nginx.';
         resultList.append(li);
       }
     };
@@ -208,16 +216,16 @@ const overview = runbook.data.description;
       const copy = document.createElement('button');
       copy.type = 'button';
       copy.className = 'ubuntu-runbook-copy';
-      copy.textContent = 'Sao chép';
-      copy.setAttribute('aria-label', 'Sao chép khối mã ' + language);
+      copy.textContent = uiCopy.copyAction || 'Sao chép';
+      copy.setAttribute('aria-label', (uiCopy.copyAction || 'Sao chép') + ' khối mã ' + language);
       copy.addEventListener('click', async () => {
         const originalText = copy.textContent;
         try {
           if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
           await navigator.clipboard.writeText(code.innerText);
-          copy.textContent = 'Đã sao chép ✓';
+          copy.textContent = uiCopy.copied || 'Đã sao chép ✓';
         } catch {
-          copy.textContent = 'Không thể sao chép';
+          copy.textContent = uiCopy.copyFailed || 'Không thể sao chép';
         }
         window.setTimeout(() => { if (copy.isConnected) copy.textContent = originalText; }, 1600);
       });

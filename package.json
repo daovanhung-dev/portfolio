@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "validate:project-data": "node scripts/validate-project-data.mjs",
     "validate:links": "node scripts/validate-links.mjs",
+    "validate:site-copy": "node scripts/validate-site-copy.mjs",
     "validate:render": "node scripts/validate-render.mjs",
     "content:export:web": "npm run build && node scripts/export-portfolio-web-content.mjs",
     "db:portfolio:migrate": "node --env-file=.env.local scripts/migrate-portfolio-content.mjs",
@@ -21,7 +22,7 @@
     "cms:seed:preview": "node scripts/seed-portfolio-cms.mjs --dry-run",
     "cms:seed": "node --env-file=.env.local scripts/seed-portfolio-cms.mjs",
     "cms:export": "node scripts/export-portfolio-cms.mjs",
-    "validate": "npm run lint && npm run typecheck && npm run check:astro && npm test && npm run validate:project-data && npm run validate:links && npm run build && npm run validate:render && npm run test:e2e"
+    "validate": "npm run lint && npm run typecheck && npm run check:astro && npm test && npm run validate:project-data && npm run validate:site-copy && npm run validate:links && npm run build && npm run validate:render && npm run test:e2e"
   },
   "dependencies": {
     "@astrojs/mdx": "8.0.2",

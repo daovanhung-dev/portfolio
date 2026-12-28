@@ -2,11 +2,13 @@
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const localPath = Astro.url.pathname.replace(basePath, '') || '/';
 const isEnglish = localPath === '/en' || localPath.startsWith('/en/');
+const locale = isEnglish ? 'en' : 'vi';
+import { siteCopy } from '../utils/site-copy';
 ---
 
-<button class="theme-toggle" type="button" aria-label={isEnglish ? 'Toggle light and dark theme' : 'Chuyển giao diện sáng hoặc tối'} aria-pressed="false" data-theme-label-light={isEnglish ? 'Light mode' : 'Giao diện sáng'} data-theme-label-dark={isEnglish ? 'Dark mode' : 'Giao diện tối'}>
+<button class="theme-toggle" type="button" aria-label={siteCopy(locale, 'theme.toggle', isEnglish ? 'Toggle light and dark theme' : 'Chuyển giao diện sáng hoặc tối')} aria-pressed="false" data-theme-label-light={siteCopy(locale, 'common.themeLight')} data-theme-label-dark={siteCopy(locale, 'common.themeDark')}>
   <span class="theme-toggle__icon" aria-hidden="true">◐</span>
-  <span class="theme-toggle__label">Giao diện tối</span>
+  <span class="theme-toggle__label">{siteCopy(locale, 'common.themeDark')}</span>
 </button>
 
 <script>

@@ -285,7 +285,7 @@ test('technical notes link to the Ubuntu Server command runbook and respect lab 
 });
 
 test('content management page stays noindex and shows its admin login gate', async ({ page }) => {
-  await page.goto(APP + 'admin/content/');
+  await page.goto(APP + 'admin/');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Quản trị hồ sơ năng lực', level: 1 })).toBeVisible();
@@ -308,7 +308,7 @@ test('public content remains readable when the CMS API is unavailable', async ({
 
 test('admin can create, edit, preview, publish, hide, and restore portfolio content', async ({ page }) => {
   await installAdminTestDoubles(page);
-  await page.goto(APP + 'admin/content/');
+  await page.goto(APP + 'admin/');
 
   const unauthenticatedStatus = await page.evaluate(async (apiUrl) => {
     const response = await fetch(apiUrl + '/content', {
@@ -808,7 +808,7 @@ test('case navigation, reduced motion, and private project boundaries render cor
   await page.goto(APP + casePath('nano-local-cloud'));
   await expect(page.getByRole('navigation', { name: 'Trong case study' }).getByRole('link', { name: 'Quyết định' })).toBeVisible();
   await expect(page.getByText(/MISSING_SOURCE|tự xác nhận|tự thuật|unverified|chưa được cung cấp|mức attribution/i)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Phạm vi', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Giới hạn', level: 2 })).toBeVisible();
   const scrollBehavior = await page.locator('html').evaluate((element) => getComputedStyle(element).scrollBehavior);
   expect(scrollBehavior).toBe('auto');
 

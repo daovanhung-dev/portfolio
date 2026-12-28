@@ -1,0 +1,136 @@
+---
+import SiteLayout from './SiteLayout.astro';
+import { sitePath } from '../utils/paths';
+---
+
+<SiteLayout title="Quản trị hồ sơ — Đào Văn Hùng" description="Không gian quản lý nội dung portfolio." noindex>
+  <div class="page-shell admin-content-page">
+    <header class="page-intro admin-page-intro">
+      <span class="eyebrow">Portfolio workspace</span>
+      <h1 class="page-title">Quản trị hồ sơ năng lực</h1>
+      <p class="page-lede">Quản lý hồ sơ, dự án, kinh nghiệm, bài viết và bản dịch trong một không gian duy nhất.</p>
+      <nav class="admin-page-links" aria-label="Trang công khai">
+        <a class="text-link" href={sitePath('/')}>Trang chủ <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href={sitePath('/projects')}>Dự án <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+
+    <div class="admin-content-root" data-admin-root>
+      <section class="admin-login-panel" data-admin-login aria-labelledby="admin-login-title">
+        <span class="eyebrow">Private access</span>
+        <h2 id="admin-login-title">Đăng nhập quản trị</h2>
+        <p>Email quản trị được cấu hình riêng với email liên hệ công khai.</p>
+        <form data-admin-login-form>
+          <label for="admin-email">Email quản trị</label>
+          <input id="admin-email" name="email" type="email" autocomplete="username" required />
+          <label for="admin-password">Mật khẩu</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required />
+          <button class="button button--primary" type="submit">Đăng nhập</button>
+        </form>
+        <p class="admin-message" data-admin-login-message aria-live="polite"></p>
+      </section>
+
+      <section class="admin-workspace" data-admin-workspace hidden aria-label="Không gian quản trị nội dung">
+        <div class="admin-workspace__top">
+          <div><span class="eyebrow">Content studio</span><h2>Nội dung portfolio</h2></div>
+          <button class="button button--quiet" type="button" data-admin-signout>Đăng xuất</button>
+        </div>
+
+        <section class="admin-overview" data-admin-overview aria-label="Tổng quan nội dung"></section>
+
+        <div class="admin-toolbar">
+          <label class="admin-toolbar__field">Phân hệ
+            <select data-admin-type aria-label="Loại nội dung">
+              <option value="profile">Hồ sơ cá nhân</option>
+              <option value="projects">Dự án</option>
+              <option value="experiences">Kinh nghiệm</option>
+              <option value="cases">Case study</option>
+              <option value="capabilities">Năng lực</option>
+              <option value="labs">Labs và bài viết</option>
+              <option value="education">Học vấn</option>
+              <option value="contact">Liên hệ</option>
+              <option value="ubuntu-server">Ubuntu Server</option>
+              <option value="evidence">Bằng chứng công khai</option>
+              <option value="repositories">Kho mã nguồn</option>
+              <option value="ubuntu-guides">Chương runbook</option>
+              <option value="site-copy">Nội dung giao diện công khai</option>
+            </select>
+          </label>
+          <div class="admin-tabs" role="tablist" aria-label="Ngôn ngữ nội dung">
+            <button class="filter-button" type="button" role="tab" aria-selected="true" data-admin-locale="vi">Tiếng Việt</button>
+            <button class="filter-button" type="button" role="tab" aria-selected="false" data-admin-locale="en">English</button>
+          </div>
+          <label class="admin-toolbar__field">Trạng thái
+            <select data-admin-status aria-label="Lọc theo trạng thái">
+              <option value="">Tất cả</option><option value="draft">Bản nháp</option>
+              <option value="published">Đã xuất bản</option><option value="archived">Đã lưu trữ</option>
+            </select>
+          </label>
+          <label class="admin-show-deleted"><input type="checkbox" data-admin-show-deleted /> Hiện mục đã ẩn</label>
+          <button class="button button--primary" type="button" data-admin-create>Thêm nội dung</button>
+        </div>
+
+        <p class="admin-message" data-admin-workspace-message role="status" aria-live="polite"></p>
+        <div class="admin-record-layout">
+          <section class="admin-record-list" data-admin-record-list aria-label="Danh sách nội dung" aria-live="polite">
+            <p role="status">Đang tải nội dung…</p>
+          </section>
+          <form class="admin-record-form" data-admin-record-form hidden aria-label="Biên tập nội dung">
+            <div data-admin-editor-fields></div>
+            <section class="admin-rich-editor" aria-labelledby="admin-rich-editor-label">
+              <div class="admin-rich-editor__top"><div><span class="eyebrow">Rich text</span><h3 id="admin-rich-editor-label">Nội dung bài viết</h3></div><button class="button button--quiet" type="button" data-admin-preview-toggle>Xem trước</button></div>
+              <div class="admin-editor-toolbar" role="toolbar" aria-label="Định dạng nội dung">
+                <button type="button" data-editor-action="bold" aria-label="In đậm"><strong>B</strong></button>
+                <button type="button" data-editor-action="italic" aria-label="In nghiêng"><em>I</em></button>
+                <button type="button" data-editor-action="heading" aria-label="Tiêu đề">H2</button>
+                <button type="button" data-editor-action="bulletList" aria-label="Danh sách">• List</button>
+                <button type="button" data-editor-action="orderedList" aria-label="Danh sách đánh số">1. List</button>
+                <button type="button" data-editor-action="blockquote" aria-label="Trích dẫn">“ ”</button>
+                <button type="button" data-editor-action="codeBlock" aria-label="Khối mã">&lt;/&gt;</button>
+                <button type="button" data-editor-action="table" aria-label="Chèn bảng">Bảng</button>
+                <button type="button" data-editor-action="link" aria-label="Thêm liên kết">Liên kết</button>
+              </div>
+              <div class="admin-editor-canvas" data-admin-editor-content></div>
+              <article class="admin-preview prose" data-admin-preview hidden aria-label="Xem trước nội dung"></article>
+            </section>
+            <details class="admin-advanced-fields">
+              <summary>Trường dữ liệu có cấu trúc</summary>
+              <p>Mỗi loại nội dung có các trường riêng. Giữ nguyên tên trường và kiểu dữ liệu để kiểm tra Astro xác nhận trước khi xuất bản.</p>
+              <label class="admin-field">Dữ liệu JSON
+                <textarea name="payload" rows="16" spellcheck="false" autocapitalize="off"></textarea>
+                <small>Không nhập mật khẩu, token, thông tin cá nhân riêng tư hoặc nội dung khách hàng.</small>
+              </label>
+            </details>
+            <section class="admin-revisions" data-admin-revisions aria-label="Lịch sử phiên bản"></section>
+            <div class="admin-form-actions">
+              <button class="button button--primary" type="submit" data-admin-save>Lưu bản nháp</button>
+              <button class="button button--primary" type="button" data-admin-publish>Xuất bản và dựng site</button>
+              <button class="button button--quiet" type="button" data-admin-copy-preview hidden>Mở trang công khai</button>
+              <button class="button button--quiet" type="button" data-admin-close>Đóng</button>
+            </div>
+          </form>
+        </div>
+
+        <section class="admin-media" aria-labelledby="admin-media-title">
+          <div class="admin-section-heading"><div><span class="eyebrow">Media library</span><h3 id="admin-media-title">Thư viện ảnh</h3></div><span>AVIF · JPEG · PNG · WebP · tối đa 10 MB</span></div>
+          <form class="admin-media-upload" data-admin-media-form>
+            <label class="admin-field">Chọn ảnh<input type="file" name="file" accept="image/avif,image/jpeg,image/png,image/webp" required /></label>
+            <label class="admin-field">Văn bản thay thế<input name="altText" maxlength="240" required /></label>
+            <label class="admin-field">Nguồn hoặc ghi công<input name="credit" maxlength="500" /></label>
+            <button class="button button--quiet" type="submit">Tải ảnh lên</button>
+          </form>
+          <p class="admin-message" data-admin-media-message role="status" aria-live="polite"></p>
+          <div class="admin-media-grid" data-admin-media-list></div>
+        </section>
+
+        <section class="admin-publish-history" aria-labelledby="admin-publish-title">
+          <div class="admin-section-heading"><div><span class="eyebrow">Release history</span><h3 id="admin-publish-title">Lịch sử xuất bản</h3></div><button class="button button--quiet" type="button" data-admin-refresh-publications>Tải lại</button></div>
+          <div data-admin-publications aria-live="polite"><p>Đang tải trạng thái xuất bản…</p></div>
+        </section>
+      </section>
+    </div>
+  </div>
+  <script>
+    import '../scripts/admin-content';
+  </script>
+</SiteLayout>

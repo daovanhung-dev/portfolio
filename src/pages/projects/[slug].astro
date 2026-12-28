@@ -5,6 +5,7 @@ import StatusBadge from '../../components/StatusBadge.astro';
 import CaseCard from '../../components/CaseCard.astro';
 import EvidenceList from '../../components/EvidenceList.astro';
 import { siteAsset, sitePath } from '../../utils/paths';
+import { siteCopy } from '../../utils/site-copy';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).filter((project) => project.data.published);
@@ -20,7 +21,7 @@ const pageDescription = project.data.summary.slice(0, 155);
 <SiteLayout title={project.data.title + ' — Đào Văn Hùng'} description={pageDescription} route={'/projects/' + project.id}>
   <div class="page-shell">
     <header class:list={['detail-header', { 'detail-header--study2work': project.data.id === 'study2work' }]}>
-      <a class="eyebrow-link" href={sitePath('/projects')}>← Dự án tiêu biểu</a>
+      <a class="eyebrow-link" href={sitePath('/projects')}>{siteCopy('vi', 'project.back')}</a>
       <h1>{project.data.title}</h1>
       <p class="page-lede">{project.data.summary}</p>
       <div class="detail-header__meta">
@@ -35,7 +36,7 @@ const pageDescription = project.data.summary.slice(0, 155);
       {project.data.storeUrl && (
         <div class="detail-header__actions">
           <a class="button button--primary" href={project.data.storeUrl} target="_blank" rel="noreferrer">
-            Tải ứng dụng trên Google Play <span aria-hidden="true">↗</span>
+            {siteCopy('vi', 'project.storeCta')} <span aria-hidden="true">↗</span>
           </a>
         </div>
       )}
@@ -47,10 +48,10 @@ const pageDescription = project.data.summary.slice(0, 155);
           <section class="project-gallery" aria-labelledby="project-gallery-title">
             <div class="section-heading">
               <div>
-                <span class="eyebrow">Ứng dụng Android</span>
-                <h2 id="project-gallery-title">Màn hình NanoBio</h2>
+                <span class="eyebrow">{siteCopy('vi', 'project.galleryEyebrow')}</span>
+                <h2 id="project-gallery-title">{project.data.title}</h2>
               </div>
-              <p>Ảnh sản phẩm từ listing Google Play.</p>
+              <p>{siteCopy('vi', 'project.galleryDescription')}</p>
             </div>
             <div class="project-gallery__grid">
               {project.data.gallery.map((image) => (
@@ -64,40 +65,40 @@ const pageDescription = project.data.summary.slice(0, 155);
         )}
         {relatedCases.length > 0 && (
           <section class="detail-section">
-            <h2>Case study liên quan</h2>
+            <h2>{siteCopy('vi', 'project.relatedCases')}</h2>
             <div class="grid case-grid">{relatedCases.map((item) => <CaseCard item={item} />)}</div>
           </section>
         )}
       </article>
-      <aside class="detail-sidebar" aria-label="Thông tin dự án">
+      <aside class="detail-sidebar" aria-label={siteCopy('vi', 'project.detailsAria')}>
         {project.data.id === 'study2work' && (
           <section class="content-panel study2work-status-panel" aria-labelledby="study2work-status-title">
-            <p class="s2w-kicker">Kiểm tra live · 21/12/2026</p>
-            <h2 id="study2work-status-title">Đã thử luồng học viên</h2>
-            <p>Đăng nhập, mở hồ sơ Học viên và đăng xuất đã hoạt động. Trang khóa học công khai hiện chưa có khóa học được xuất bản.</p>
-            <p>Đây là kiểm tra một luồng trên Study Web; không xác nhận toàn bộ monorepo, Work, AI hoặc tích hợp Study–Work.</p>
+            <p class="s2w-kicker">{siteCopy('vi', 'project.liveCheck').replace('{date}', siteCopy('vi', 'project.liveCheckDate'))}</p>
+            <h2 id="study2work-status-title">{siteCopy('vi', 'project.liveCheckTitle')}</h2>
+            <p>{siteCopy('vi', 'project.liveCheckSummary')}</p>
+            <p>{siteCopy('vi', 'project.liveCheckLimit')}</p>
             <a class="s2w-repo-link" href="https://github.com/daovanhung-dev/Study2Work" target="_blank" rel="noreferrer">
-              Mở mã nguồn Study2Work <span aria-hidden="true">↗</span>
+              {siteCopy('vi', 'project.openRepository')} <span aria-hidden="true">↗</span>
             </a>
           </section>
         )}
         <section class="content-panel">
-          <h2>Công nghệ chính</h2>
+          <h2>{siteCopy('vi', 'project.mainTechnology')}</h2>
           <div class="tag-list">{project.data.stack.map((tag) => <span class="tag">{tag}</span>)}</div>
         </section>
         <section class="content-panel" aria-labelledby="project-limitations-title">
-          <h2 id="project-limitations-title">Phạm vi kiểm chứng</h2>
+          <h2 id="project-limitations-title">{siteCopy('vi', 'project.verificationScope')}</h2>
           <StatusBadge status={project.data.status} />
           <ul class="project-limitations">{project.data.limitations.map((limitation) => <li>{limitation}</li>)}</ul>
         </section>
         <section class="content-panel" aria-labelledby="project-evidence-title">
-          <h2 id="project-evidence-title">Nguồn tham chiếu</h2>
-          <EvidenceList ids={project.data.evidenceIds} compact />
+          <h2 id="project-evidence-title">{siteCopy('vi', 'project.referenceSources')}</h2>
+          <EvidenceList ids={project.data.evidenceIds} compact locale="vi" />
         </section>
         {project.data.repositoryIds.some((id) => id === 'restricted-project') && (
           <section class="content-panel">
-            <h2>Phạm vi công khai</h2>
-            <p>Trang này tập trung vào cách tiếp cận giao diện và delivery, đồng thời bảo vệ nội dung cá nhân.</p>
+            <h2>{siteCopy('vi', 'project.publicScope')}</h2>
+            <p>{siteCopy('vi', 'project.publicScopeNote')}</p>
           </section>
         )}
       </aside>

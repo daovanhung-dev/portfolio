@@ -1,29 +1,34 @@
 ---
 import { getCollection } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
+import { siteCopy } from '../utils/site-copy';
 
-const contacts = await getCollection('contact', ({ data }) => data.published);
+const [contacts, profiles] = await Promise.all([
+  getCollection('contact', ({ data }) => data.published),
+  getCollection('profile', ({ data }) => data.published),
+]);
 const contact = contacts[0]?.data;
+const profile = profiles[0]?.data;
 ---
 
-<SiteLayout title="Liên hệ — Đào Văn Hùng" description="Các kênh liên hệ công khai của Đào Văn Hùng.">
+<SiteLayout title={siteCopy('vi', 'contact.title')} description={siteCopy('vi', 'contact.description')}>
   <div class="page-shell">
     <header class="page-intro">
-      <span class="eyebrow">Liên hệ</span>
-      <h1 class="page-title">Trao đổi về kỹ thuật và công việc</h1>
-      <p class="page-lede">Tôi sẵn sàng trao đổi về cơ hội phát triển phần mềm, hợp tác kỹ thuật và các dự án phù hợp.</p>
+      <span class="eyebrow">{siteCopy('vi', 'contact.eyebrow')}</span>
+      <h1 class="page-title">{siteCopy('vi', 'contact.heading')}</h1>
+      <p class="page-lede">{siteCopy('vi', 'contact.lede')}</p>
     </header>
     <section class="contact-card" aria-labelledby="contact-title">
       <div>
-        <span class="eyebrow">Kênh liên hệ</span>
-        <h2 id="contact-title">Đào Văn Hùng</h2>
-        <p>Kết nối với tôi qua email, GitHub hoặc LinkedIn.</p>
+        <span class="eyebrow">{siteCopy('vi', 'contact.channels')}</span>
+        <h2 id="contact-title">{profile?.name ?? siteCopy('vi', 'common.brand')}</h2>
+        <p>{siteCopy('vi', 'contact.summary', 'Kết nối với tôi qua email, GitHub hoặc LinkedIn.')}</p>
       </div>
       <div class="contact-links">
         {contact ? <>
-          <a href={'mailto:' + contact.email}>Gửi email <span aria-hidden="true">↗</span></a>
+          <a href={'mailto:' + contact.email}>{siteCopy('vi', 'contact.email', 'Gửi email')} <span aria-hidden="true">↗</span></a>
           {contact.links.map((link) => <a href={link.url} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
-        </> : <p>Các kênh liên hệ chưa được xuất bản bằng tiếng Việt.</p>}
+        </> : <p>{siteCopy('vi', 'contact.unpublished', 'Các kênh liên hệ chưa được xuất bản bằng tiếng Việt.')}</p>}
       </div>
     </section>
   </div>

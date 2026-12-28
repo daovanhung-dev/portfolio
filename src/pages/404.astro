@@ -1,16 +1,17 @@
 ---
 import SiteLayout from '../components/SiteLayout.astro';
 import { sitePath } from '../utils/paths';
+import { siteCopy } from '../utils/site-copy';
 ---
 
-<SiteLayout title="Không tìm thấy trang — Đào Văn Hùng" description="Khám phá các dự án và kinh nghiệm của Đào Văn Hùng." noindex>
+<SiteLayout title={siteCopy('vi', '404.title')} description={siteCopy('vi', '404.description', 'Khám phá các dự án và kinh nghiệm của Đào Văn Hùng.')} noindex>
   <div class="not-found">
     <span class="not-found__code">404 / NOT FOUND</span>
-    <h1>Không tìm thấy trang này.</h1>
-    <p>Quay lại trang chủ hoặc khám phá các dự án nổi bật.</p>
+    <h1>{siteCopy('vi', '404.heading', 'Không tìm thấy trang này.')}</h1>
+    <p>{siteCopy('vi', '404.lede', 'Quay lại trang chủ hoặc khám phá các dự án nổi bật.')}</p>
     <div class="hero__actions">
-      <a class="button button--primary" href={sitePath('/')}>Về trang chủ <span aria-hidden="true">→</span></a>
-      <a class="button" href={sitePath('/projects')}>Xem dự án</a>
+      <a class="button button--primary" href={sitePath('/')}>{siteCopy('vi', '404.home')} <span aria-hidden="true">→</span></a>
+      <a class="button" href={sitePath('/projects')}>{siteCopy('vi', 'project.view', 'Xem dự án')}</a>
     </div>
   </div>
 </SiteLayout>

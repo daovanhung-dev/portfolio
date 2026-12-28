@@ -64,6 +64,7 @@ const expectedRoutes = [
   'skills/index.html',
   'labs/index.html',
   'admin/content/index.html',
+  'admin/index.html',
   'about/index.html',
   'contact/index.html',
   'case-studies/index.html',
@@ -119,7 +120,7 @@ for (const file of htmlFiles) {
   const is404 = relativePage === '404.html';
   const isUbuntuAlias = ubuntuAliasPages.has(relativePage);
   const isFptLegacy = fptLegacyPages.has(relativePage);
-  const isAdminPage = relativePage === 'admin/content/index.html';
+  const isAdminPage = relativePage.startsWith('admin/');
   const isAttestedLab = relativePage === 'labs/server-connectivity-diagnostics/index.html';
   if (is404 || isUbuntuAlias || isFptLegacy || isAdminPage) {
     if (!/name="robots" content="noindex, nofollow"/.test(html)) errors.push(relativePage + ' must be noindex');
