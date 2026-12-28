@@ -6,8 +6,10 @@ import { readPortfolioData } from '../scripts/content-data.mjs';
 const ubuntuAliases = JSON.parse(readFileSync(new URL('../src/data/ubuntuServerAliases.json', import.meta.url), 'utf8')) as Array<{ slug: string; notice?: string }>;
 
 const APP = '/portfolio/';
-const PORTFOLIO_API = 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
-const NEON_AUTH = 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
+const PORTFOLIO_API = process.env.PUBLIC_PORTFOLIO_CONTENT_API_URL
+  || 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
+const NEON_AUTH = process.env.PUBLIC_NEON_AUTH_URL
+  || 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
 type PortfolioEntry = {
   slug: string;
   data: {
@@ -200,6 +202,7 @@ const ROUTES = [
   { path: 'skills/', heading: 'Năng lực chuyên môn' },
   { path: 'labs/', heading: 'Hướng dẫn triển khai và vận hành ứng dụng' },
   { path: 'ubuntu-server/', heading: 'Ubuntu Server — Cài đặt và triển khai backend' },
+  { path: 'en/ubuntu-server/', heading: 'Ubuntu Server — Cài đặt và triển khai backend' },
   { path: 'about/', heading: 'Đào Văn Hùng' },
   { path: 'contact/', heading: 'Trao đổi về kỹ thuật và công việc' },
   { path: 'case-studies/', heading: 'Case study' },
@@ -212,6 +215,7 @@ const ROUTES = [
 ];
 
 test('static pages and deep routes open directly and survive refresh under the Pages base', async ({ page }) => {
+  test.setTimeout(120_000);
   for (const route of ROUTES) {
     const response = await page.goto(APP + route.path);
     expect(response?.status(), route.path).toBe(200);
@@ -242,6 +246,11 @@ test('English routes preserve locale, translated content, and language switching
   await page.goto(APP + 'en/experience/fpt/');
   await expect(page.locator('main h1')).toHaveText('Fullstack Developer');
   await expect(page.locator('main')).toContainText('dozens of APIs');
+
+  await page.goto(APP + 'en/ubuntu-server/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.translation-fallback')).toBeVisible();
+  await expect(page.locator('#ubuntu-runbook-content')).toBeVisible();
 });
 
 test('capability pages do not link to projects in either language', async ({ page }) => {
@@ -295,15 +304,16 @@ test('content management page stays noindex and shows its admin login gate', asy
   await expect(page.locator('[data-admin-workspace]')).toBeHidden();
 });
 
-test('public content remains readable when the CMS API is unavailable', async ({ page }) => {
-  await page.route(PORTFOLIO_API + '/**', (route) => route.abort());
+test('public content shows a retryable error when the CMS API is unavailable', async ({ page }) => {
+  let requests = 0;
+  await page.route(PORTFOLIO_API + '/**', (route) => { requests += 1; return route.abort(); });
   await page.goto(APP + 'labs/');
-  await expect(page.getByRole('heading', { name: 'Hướng dẫn triển khai và vận hành ứng dụng' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Ubuntu Server: cài đặt và triển khai ứng dụng/i })).toBeVisible();
-
-  await page.goto(APP + 'skills/');
-  await expect(page.locator('main h1')).toHaveText('Năng lực chuyên môn');
-  await expect(page.locator('main')).toContainText('Phân tích và thiết kế hệ thống');
+  await expect(page.locator('main')).toHaveAttribute('data-live-state', 'error');
+  await expect(page.getByRole('alert')).toContainText('Portfolio chưa kết nối được với kho nội dung');
+  const firstAttempt = requests;
+  await page.getByRole('button', { name: 'Thử tải lại' }).click();
+  await expect.poll(() => requests).toBeGreaterThan(firstAttempt);
+  await expect(page.locator('main')).toHaveAttribute('data-live-state', 'error');
 });
 
 test('admin can create, edit, preview, publish, hide, and restore portfolio content', async ({ page }) => {
@@ -324,7 +334,7 @@ test('admin can create, edit, preview, publish, hide, and restore portfolio cont
   await page.getByLabel('Mật khẩu', { exact: true }).fill('test-only-password');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('[data-admin-workspace]')).toBeVisible();
-  await expect(page.locator('.admin-record')).toHaveCount(0);
+  await expect(page.locator('.admin-data-table tbody tr')).toHaveCount(0);
 
   await page.getByLabel('Loại nội dung').selectOption('projects');
   await page.getByRole('button', { name: 'Thêm nội dung' }).click();
@@ -340,7 +350,7 @@ test('admin can create, edit, preview, publish, hide, and restore portfolio cont
   await page.getByRole('button', { name: 'Tiếp tục biên tập' }).click();
   await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu bản nháp v1.');
-  const createdRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
+  const createdRow = page.locator('.admin-data-table tbody tr').filter({ hasText: 'Định tuyến mạng' });
   await expect(createdRow).toContainText('Bản nháp');
 
   await createdRow.getByRole('button', { name: 'Biên tập' }).click();
@@ -348,27 +358,28 @@ test('admin can create, edit, preview, publish, hide, and restore portfolio cont
   await page.getByLabel('Nội dung rich text').fill('Nội dung sau khi sửa.');
   await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu bản nháp v2.');
-  const updatedRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
+  const updatedRow = page.locator('.admin-data-table tbody tr').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
 
   await updatedRow.getByRole('button', { name: 'Biên tập' }).click();
-  await page.getByRole('button', { name: 'Xuất bản và dựng site' }).click();
-  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã đưa phiên bản vào hàng đợi triển khai.');
+  await page.getByRole('button', { name: 'Xuất bản ngay' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Nội dung đã được xuất bản.');
 
   page.once('dialog', (dialog) => dialog.accept());
   await updatedRow.getByRole('button', { name: 'Ẩn' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã ẩn nội dung khỏi bản công khai.');
-  await expect(page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' })).toHaveCount(0);
+  await expect(page.locator('.admin-data-table tbody tr').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' })).toHaveCount(0);
 
   await page.locator('[data-admin-show-deleted]').check();
-  const hiddenRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
+  const hiddenRow = page.locator('.admin-data-table tbody tr').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
   await expect(hiddenRow).toContainText('Đã ẩn');
   await hiddenRow.getByRole('button', { name: 'Khôi phục' }).click();
   await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã khôi phục nội dung.');
-  await expect(page.locator('.admin-record').filter({ hasText: 'Đã ẩn' })).toHaveCount(0);
+  await expect(page.locator('.admin-data-table tbody tr').filter({ hasText: 'Đã ẩn' })).toHaveCount(0);
 });
 
 test('all previous Ubuntu Server URLs land on a current runbook section', async ({ page }) => {
   await page.goto(APP + 'ubuntu-server/');
+  await expect(page.locator('main')).toHaveAttribute('data-live-state', 'ready');
   const rootIds = new Set(await page.locator('[id]').evaluateAll((elements) => elements.map((element) => element.id)));
   for (const alias of ubuntuAliases) {
     const response = await page.request.get(APP + 'ubuntu-server/' + alias.slug + '/');
@@ -448,7 +459,7 @@ test('EduAI project uses its current brand and has a direct catalog route', asyn
   const card = page.locator('[data-project-card]').filter({ hasText: 'EduAI' });
   await expect(card).toHaveCount(1);
   await expect(card).not.toContainText('LabVnua');
-  await expect(card.locator('h2 a')).toHaveAttribute('href', APP + projectPath('labvnua'));
+  await expect(card.locator('h2 a')).toHaveAttribute('href', APP + 'projects/?slug=labvnua');
 
   await page.goto(APP + projectPath('labvnua'));
   await expect(page.locator('main h1')).toHaveText('EduAI · Ứng dụng thông tin học tập');
@@ -613,7 +624,7 @@ test('About gives recruiters a concise, cross-project profile', async ({ page })
   const projectRows = page.locator('.about-project-list > li');
   await expect(projectRows).toHaveCount(6);
   for (const slug of expectedSlugs) {
-    await expect(page.locator('.about-project-list a[href="' + APP + 'projects/' + slug + '/"]')).toHaveCount(2);
+    await expect(page.locator('.about-project-list a[href="' + APP + 'projects/?slug=' + slug + '"]')).toHaveCount(2);
   }
   await page.reload();
   await expect(page.locator('.about-project-list > li')).toHaveCount(6);
@@ -655,7 +666,7 @@ test('experience page presents a concise timeline with one FPT role', async ({ p
   await expect(fpt.locator('time')).toHaveText('03/2026–10/2026');
   await expect(fpt).toContainText('phân tích yêu cầu');
   await expect(fpt).not.toContainText(/intern|fresher|50 API|30 API/i);
-  await expect(fpt.locator('[data-experience-detail-link]')).toHaveAttribute('href', APP + 'experience/fpt/');
+  await expect(fpt.locator('[data-experience-detail-link]')).toHaveAttribute('href', APP + 'experience/?slug=fpt');
   await expect(page.locator('[data-experience-id="vnua-study"] h3')).toHaveText('Flutter Team Lead');
   await expect(page.locator('[data-experience-id="maiatech"] h3')).toHaveText('Backend Developer Intern');
   await expect(page.locator('[data-experience-id="fpt-fresher"]')).toHaveCount(0);
@@ -700,7 +711,7 @@ test('experience details connect source-backed work to the relevant projects', a
   await expect(page.locator('main')).toContainText('EduAI');
   await expect(page.locator('main')).toContainText('nhóm năm thành viên');
   await expect(page.getByRole('link', { name: 'Trang giới thiệu CREI' })).toHaveAttribute('href', 'https://crei.vnua.edu.vn/?page_id=29');
-  await expect(page.locator('main a[href="' + APP + projectPath('labvnua') + '"]')).toBeVisible();
+  await expect(page.locator('main a[href="' + APP + 'projects/?slug=labvnua"]')).toBeVisible();
 
   await page.goto(APP + 'experience/maiatech/');
   await expect(page.locator('main h1')).toHaveText('Backend Developer Intern');
@@ -758,7 +769,7 @@ test('project catalog keeps six projects balanced in a responsive two-column gri
   expect(await catalog.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
 });
 
-test('project filters enhance the static list and retain an all-items state', async ({ page, browser }) => {
+test('project filters retain the selected group in the URL and an all-items state', async ({ page, browser }) => {
   await page.goto(APP + 'projects/');
   const cards = page.locator('[data-project-card]');
   await expect(cards).toHaveCount(6);
@@ -775,10 +786,10 @@ test('project filters enhance the static list and retain an all-items state', as
 
   const noScript = await browser.newPage({ javaScriptEnabled: false });
   await noScript.goto(APP + 'projects/');
-  await expect(noScript.locator('[data-filter-bar]')).toBeHidden();
+  await expect(noScript.locator('[data-filter-bar]')).toHaveCount(0);
   await expect(noScript.locator('[data-ambient-player]')).toHaveCount(0);
-  await expect(noScript.locator('[data-project-card]')).toHaveCount(6);
-  await expect(noScript.locator('[data-project-card] [data-status]')).toHaveCount(0);
+  await expect(noScript.getByRole('heading', { name: 'Nội dung portfolio cần JavaScript' })).toBeVisible();
+  await expect(noScript.locator('[data-project-card]')).toHaveCount(0);
   await noScript.close();
 });
 
@@ -882,7 +893,7 @@ test('representative routes pass automated accessibility checks', async ({ page 
   const accessibilityPaths = [
     '', 'projects/', projectPath('study2work'), 'experience/', 'experience/maiatech/', 'about/', 'labs/',
     ...collections.labs.filter(isPublishedVi).map((entry) => 'labs/' + entry.slug + '/'),
-    'ubuntu-server/', casePath('nano-local-cloud'), casePath('study-contracts'), 'contact/',
+    'ubuntu-server/', 'en/ubuntu-server/', casePath('nano-local-cloud'), casePath('study-contracts'), 'contact/',
     'en/', 'en/about/', 'en/projects/', englishNanoPath, 'en/experience/', 'en/experience/maiatech/', 'en/labs/',
     ...collections.labs.filter((entry) => entry.data.publishedEn !== false).map((entry) => 'en/labs/' + entry.slug + '/'),
     'en/case-studies/', englishStudyCasePath, 'en/contact/',

@@ -35,9 +35,9 @@ const navItems = [
 <a class="skip-link" href="#main-content">{siteCopy(locale, 'common.skip')}</a>
 <header class="site-header">
   <div class="site-header__inner">
-    <a class="brand" href={sitePath(isEnglish ? '/en' : '/')} aria-label={siteCopy(locale, 'common.home')}>
-      <img class="brand__mark" src={siteAsset(profile?.brandImageFile || 'AVT2.jpg')} alt="" aria-hidden="true" width="38" height="38" decoding="async" />
-      <span class="brand__name">{siteCopy(locale, 'common.brand')}</span>
+    <a class="brand" href={sitePath(isEnglish ? '/en' : '/')} aria-label={siteCopy(locale, 'common.home')} data-site-brand>
+      <img class="brand__mark" src={siteAsset(profile?.brandImageFile || 'AVT2.jpg')} alt="" aria-hidden="true" width="38" height="38" decoding="async" data-site-brand-image />
+      <span class="brand__name" data-site-brand-name>{siteCopy(locale, 'common.brand')}</span>
     </a>
     <button class="mobile-nav-toggle" type="button" aria-controls="primary-nav" aria-expanded="false" data-menu-toggle>
       <span class="mobile-nav-toggle__icon" aria-hidden="true">☰</span>

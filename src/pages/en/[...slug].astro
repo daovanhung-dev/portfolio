@@ -15,7 +15,7 @@ export async function getStaticPaths() {
   ]);
   return [
     { params: { slug: undefined } },
-    ...['about', 'skills', 'projects', 'experience', 'case-studies', 'labs', 'contact'].map((slug) => ({ params: { slug } })),
+    ...['about', 'skills', 'projects', 'experience', 'case-studies', 'articles', 'labs', 'ubuntu-server', 'contact'].map((slug) => ({ params: { slug } })),
     ...projects.map((entry) => ({ params: { slug: 'projects/' + entry.id } })),
     ...experiences.filter((entry) => entry.data.detailPage).map((entry) => ({ params: { slug: 'experience/' + entry.id } })),
     ...cases.map((entry) => ({ params: { slug: 'case-studies/' + entry.id } })),
@@ -79,6 +79,7 @@ const pageTitle = page === 'home' ? siteCopy('en', 'home.title')
   : page === 'experience' ? siteCopy('en', 'experience.title')
   : page === 'projects' ? siteCopy('en', 'projects.title')
   : page === 'case-studies' ? siteCopy('en', 'cases.title')
+  : page === 'articles' ? siteCopy('en', 'cases.title')
   : page === 'labs' ? siteCopy('en', 'labs.title')
   : page === 'contact' ? siteCopy('en', 'contact.title')
   : project ? `${projectTitle(project)} — ${siteCopy('en', 'meta.projectSuffix')}`
@@ -92,6 +93,7 @@ const pageDescription = page === 'home'
     ? project ? projectSummary(project) : siteCopy('en', 'projects.description')
     : page === 'case-studies' || page === 'case-studies-detail'
       ? caseStudy?.data.contextEn || siteCopy('en', 'cases.description')
+      : page === 'articles' ? siteCopy('en', 'cases.description')
       : page === 'about' ? profile?.summaryEn || siteCopy('en', 'about.description')
       : page === 'experience' || page === 'experience-detail' ? siteCopy('en', 'experience.description')
       : page === 'skills' ? siteCopy('en', 'skills.description')

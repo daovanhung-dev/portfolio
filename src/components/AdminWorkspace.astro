@@ -32,10 +32,35 @@ import { sitePath } from '../utils/paths';
 
       <section class="admin-workspace" data-admin-workspace hidden aria-label="Không gian quản trị nội dung">
         <div class="admin-workspace__top">
-          <div><span class="eyebrow">Content studio</span><h2>Nội dung portfolio</h2></div>
+          <div><span class="eyebrow">Content studio</span><ol class="admin-breadcrumb" aria-label="Vị trí quản trị"><li>Quản trị</li><li data-admin-breadcrumb-current>Nội dung</li></ol><h2 data-admin-module-title>Nội dung portfolio</h2><p class="admin-account" data-admin-account></p></div>
           <button class="button button--quiet" type="button" data-admin-signout>Đăng xuất</button>
         </div>
 
+        <div class="admin-cms-layout">
+          <nav class="admin-sidebar" aria-label="Phân hệ quản trị">
+            <span class="admin-sidebar__label">Nội dung chính</span>
+            <button type="button" data-admin-nav-dashboard aria-current="page">Tổng quan</button>
+            <button type="button" data-admin-nav-type="site-settings">Trang chủ và cấu hình</button>
+            <button type="button" data-admin-nav-type="profile">Giới thiệu</button>
+            <button type="button" data-admin-nav-type="experiences">Kinh nghiệm</button>
+            <button type="button" data-admin-nav-type="projects">Dự án</button>
+            <button type="button" data-admin-nav-type="capabilities">Năng lực</button>
+            <button type="button" data-admin-nav-type="articles">Bài viết</button>
+            <button type="button" data-admin-nav-type="labs">Ghi chú kỹ thuật</button>
+            <button type="button" data-admin-nav-type="education">Học vấn</button>
+            <button type="button" data-admin-nav-type="contact">Liên hệ</button>
+            <details>
+              <summary>Dữ liệu hỗ trợ</summary>
+              <button type="button" data-admin-nav-type="cases">Case study</button>
+              <button type="button" data-admin-nav-type="ubuntu-server">Ubuntu Server</button>
+              <button type="button" data-admin-nav-type="ubuntu-guides">Chương runbook</button>
+              <button type="button" data-admin-nav-type="evidence">Bằng chứng</button>
+              <button type="button" data-admin-nav-type="repositories">Kho mã nguồn</button>
+              <button type="button" data-admin-nav-type="site-copy">Nhãn giao diện</button>
+            </details>
+            <button type="button" data-admin-sidebar-signout>Đăng xuất</button>
+          </nav>
+          <div class="admin-cms-main">
         <section class="admin-overview" data-admin-overview aria-label="Tổng quan nội dung"></section>
 
         <div class="admin-toolbar">
@@ -45,6 +70,7 @@ import { sitePath } from '../utils/paths';
               <option value="projects">Dự án</option>
               <option value="experiences">Kinh nghiệm</option>
               <option value="cases">Case study</option>
+              <option value="articles">Bài viết</option>
               <option value="capabilities">Năng lực</option>
               <option value="labs">Labs và bài viết</option>
               <option value="education">Học vấn</option>
@@ -54,6 +80,7 @@ import { sitePath } from '../utils/paths';
               <option value="repositories">Kho mã nguồn</option>
               <option value="ubuntu-guides">Chương runbook</option>
               <option value="site-copy">Nội dung giao diện công khai</option>
+              <option value="site-settings">Cấu hình chung</option>
             </select>
           </label>
           <div class="admin-tabs" role="tablist" aria-label="Ngôn ngữ nội dung">
@@ -70,6 +97,37 @@ import { sitePath } from '../utils/paths';
           <button class="button button--primary" type="button" data-admin-create>Thêm nội dung</button>
         </div>
 
+        <div class="admin-data-tools" aria-label="Tìm kiếm và nhập xuất dữ liệu">
+          <label class="admin-toolbar__field">Tìm kiếm
+            <input type="search" data-admin-search placeholder="Tên, slug hoặc nội dung…" autocomplete="off" />
+          </label>
+          <label class="admin-toolbar__field">Sắp xếp
+            <select data-admin-sort><option value="updated">Cập nhật gần đây</option><option value="title">Tên A–Z</option><option value="slug">Slug A–Z</option></select>
+          </label>
+          <button class="button button--quiet" type="button" data-admin-xlsx-export>Xuất Excel</button>
+          <button class="button button--quiet" type="button" data-admin-xlsx-template>Tải mẫu Excel</button>
+          <label class="button button--quiet admin-file-button">Nhập Excel
+            <input type="file" data-admin-xlsx-import accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+          </label>
+          <label class="button button--quiet admin-file-button">Tệp Markdown đi kèm
+            <input type="file" data-admin-xlsx-sidecar accept=".zip,application/zip" />
+          </label>
+          <button class="button button--primary" type="button" data-admin-xlsx-confirm hidden>Xác nhận nhập</button>
+          <button class="button button--quiet" type="button" data-admin-xlsx-cancel hidden>Hủy nhập</button>
+        </div>
+        <section class="admin-import-preview" data-admin-import-preview hidden aria-live="polite">
+          <h3>Kiểm tra thay đổi trước khi nhập</h3>
+          <p data-admin-import-summary></p>
+          <ol data-admin-import-rows></ol>
+        </section>
+
+        <div class="admin-bulk-tools">
+          <span data-admin-selection-count>0 mục đã chọn</span>
+          <button class="button button--quiet" type="button" data-admin-select-page>Chọn trang này</button>
+          <button class="button button--quiet" type="button" data-admin-bulk-publish disabled>Xuất bản mục đã chọn</button>
+          <button class="button button--quiet" type="button" data-admin-bulk-hide disabled>Ẩn mục đã chọn</button>
+        </div>
+
         <p class="admin-message" data-admin-workspace-message role="status" aria-live="polite"></p>
         <div class="admin-record-layout">
           <section class="admin-record-list" data-admin-record-list aria-label="Danh sách nội dung" aria-live="polite">
@@ -79,6 +137,10 @@ import { sitePath } from '../utils/paths';
             <div data-admin-editor-fields></div>
             <section class="admin-rich-editor" aria-labelledby="admin-rich-editor-label">
               <div class="admin-rich-editor__top"><div><span class="eyebrow">Rich text</span><h3 id="admin-rich-editor-label">Nội dung bài viết</h3></div><button class="button button--quiet" type="button" data-admin-preview-toggle>Xem trước</button></div>
+              <div class="admin-markdown-tools">
+                <label class="button button--quiet admin-file-button">Nhập Markdown<input type="file" data-admin-markdown-import accept=".md,.markdown,text/markdown,text/plain" /></label>
+                <button class="button button--quiet" type="button" data-admin-markdown-export disabled>Xuất Markdown</button>
+              </div>
               <div class="admin-editor-toolbar" role="toolbar" aria-label="Định dạng nội dung">
                 <button type="button" data-editor-action="bold" aria-label="In đậm"><strong>B</strong></button>
                 <button type="button" data-editor-action="italic" aria-label="In nghiêng"><em>I</em></button>
@@ -104,7 +166,7 @@ import { sitePath } from '../utils/paths';
             <section class="admin-revisions" data-admin-revisions aria-label="Lịch sử phiên bản"></section>
             <div class="admin-form-actions">
               <button class="button button--primary" type="submit" data-admin-save>Lưu bản nháp</button>
-              <button class="button button--primary" type="button" data-admin-publish>Xuất bản và dựng site</button>
+              <button class="button button--primary" type="button" data-admin-publish>Xuất bản ngay</button>
               <button class="button button--quiet" type="button" data-admin-copy-preview hidden>Mở trang công khai</button>
               <button class="button button--quiet" type="button" data-admin-close>Đóng</button>
             </div>
@@ -127,6 +189,8 @@ import { sitePath } from '../utils/paths';
           <div class="admin-section-heading"><div><span class="eyebrow">Release history</span><h3 id="admin-publish-title">Lịch sử xuất bản</h3></div><button class="button button--quiet" type="button" data-admin-refresh-publications>Tải lại</button></div>
           <div data-admin-publications aria-live="polite"><p>Đang tải trạng thái xuất bản…</p></div>
         </section>
+          </div>
+        </div>
       </section>
     </div>
   </div>

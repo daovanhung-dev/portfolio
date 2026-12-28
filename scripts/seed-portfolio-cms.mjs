@@ -8,6 +8,19 @@ import ubuntuSource from '../src/data/ubuntuServerGuides.json' with { type: 'jso
 import siteCopySource from '../src/data/site-copy.json' with { type: 'json' };
 
 const { Pool } = pg;
+const syncSourceRelationships = process.argv.includes('--sync-source-relationships');
+const sourceRelationshipFields = {
+  projects: [['caseSlugs', 'cases'], ['evidenceIds', 'evidence'], ['repositoryIds', 'repositories']],
+  experiences: [['projectSlugs', 'projects'], ['evidenceIds', 'evidence']],
+  cases: [['projectSlugs', 'projects'], ['relatedCaseSlugs', 'cases'], ['evidenceIds', 'evidence']],
+  capabilities: [['projectSlugs', 'projects'], ['evidenceIds', 'evidence']],
+  labs: [['evidenceIds', 'evidence']],
+  'ubuntu-guides': [['evidenceIds', 'evidence']],
+  profile: [['aboutProjectSlugs', 'projects'], ['evidenceIds', 'evidence']],
+  education: [['evidenceIds', 'evidence']],
+  contact: [['evidenceIds', 'evidence']],
+};
+const migrationActor = 'portfolio-static-migration';
 const root = new URL('../', import.meta.url);
 const collectionFolders = {
   profile: 'src/content/profile',
@@ -100,6 +113,7 @@ function translationPayload(type, data) {
     payload.featureProofs = data.featureProofs.map((proof) => ({
       id: proof.id,
       label: proof.labelEn || proof.label,
+      state: proof.state,
       limitation: proof.limitationEn || proof.limitation,
     }));
   }
@@ -191,6 +205,36 @@ for (const locale of ['vi', 'en']) {
   entries.push({ contentType: 'site-copy', slug: 'public-copy', locale,
     payload: { strings: siteCopySource[locale] }, bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: 0 });
 }
+const sourceProfile = entries.find((entry) => entry.contentType === 'profile' && entry.locale === 'vi');
+const navigationItems = [
+  ['nav.about', '/about'], ['nav.experience', '/experience'], ['nav.projects', '/projects'],
+  ['nav.skills', '/skills'], ['nav.cases', '/articles'], ['nav.labs', '/labs'], ['common.contact', '/contact'],
+];
+const homeSections = ['hero', 'projects', 'experience', 'expertise', 'articles']
+  .map((id, order) => ({ id, order, visible: true }));
+for (const locale of ['vi', 'en']) {
+  const copy = siteCopySource[locale];
+  entries.push({
+    contentType: 'site-settings', slug: 'public-site', locale,
+    payload: {
+      name: copy['common.brand'],
+      navigation: navigationItems.map(([key, href]) => ({ label: copy[key], href })),
+      footer: { note: copy['footer.note'], contactText: copy['common.contact'], contactHref: 'contact' },
+      branding: {
+        name: copy['common.brand'],
+        markFile: sourceProfile?.payload.brandImageFile || 'AVT2.jpg',
+        faviconFile: 'favicon.svg',
+      },
+      seo: {
+        siteName: copy['meta.siteName'],
+        defaultDescription: copy['home.description'],
+        socialImageFile: 'og-portfolio.png',
+      },
+      homeSections,
+    },
+    bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: 0,
+  });
+}
 
 for (const entry of entries) checkPublicPayload(entry.payload, entry.contentType + '/' + entry.slug + '/' + entry.locale);
 if (process.argv.includes('--dry-run')) {
@@ -216,25 +260,38 @@ if (JSON.stringify(viCopyKeys) !== JSON.stringify(enCopyKeys)) {
 let inserted = 0;
 let preserved = 0;
 let profileMediaDefaultsUpdated = 0;
+let sourceRelationshipEntriesUpdated = 0;
+let sourceRelationshipLinksReconciled = 0;
 try {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     for (const entry of entries) {
       const id = entry.contentType + '/' + entry.slug + '/' + entry.locale;
+      const existing = await client.query(
+        'SELECT entry_id FROM public.portfolio_content_entries WHERE entry_id=$1', [id],
+      );
+      if (existing.rowCount) { preserved += 1; continue; }
+      const item = await client.query(
+        `INSERT INTO public.portfolio_content_items (content_type,original_slug)
+         VALUES ($1,$2) ON CONFLICT (content_type,original_slug) DO UPDATE SET updated_at=now()
+         RETURNING content_id`,
+        [entry.contentType, entry.slug],
+      );
+      const contentId = item.rows[0].content_id;
       const result = await client.query(
         `INSERT INTO public.portfolio_content_entries (
-          entry_id,content_type,slug,locale,payload,body_markdown,body_format,status,sort_order,
+          entry_id,content_id,content_type,slug,published_slug,locale,payload,body_markdown,body_format,status,sort_order,
           published_payload,published_body_markdown,published_body_format,published_version,published_sort_order
         ) VALUES (
-          $1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::integer,
-          CASE WHEN $8='published' THEN $5::jsonb ELSE NULL END,
-          CASE WHEN $8='published' THEN $6 ELSE NULL END,
-          CASE WHEN $8='published' THEN $7 ELSE NULL END,
-          CASE WHEN $8='published' THEN 1 ELSE NULL END,
-          CASE WHEN $8='published' THEN $9::integer ELSE NULL END
+          $1,$2,$3,$4,CASE WHEN $9='published' THEN $4 ELSE NULL END,$5,$6::jsonb,$7,$8,$9,$10::integer,
+          CASE WHEN $9='published' THEN $6::jsonb ELSE NULL END,
+          CASE WHEN $9='published' THEN $7 ELSE NULL END,
+          CASE WHEN $9='published' THEN $8 ELSE NULL END,
+          CASE WHEN $9='published' THEN 1 ELSE NULL END,
+          CASE WHEN $9='published' THEN $10::integer ELSE NULL END
         ) ON CONFLICT DO NOTHING RETURNING version`,
-        [id, entry.contentType, entry.slug, entry.locale, JSON.stringify(entry.payload),
+        [id, contentId, entry.contentType, entry.slug, entry.locale, JSON.stringify(entry.payload),
           entry.bodyMarkdown, entry.bodyFormat, entry.status, entry.sortOrder],
       );
       if (!result.rowCount) { preserved += 1; continue; }
@@ -275,6 +332,82 @@ try {
           profile.body_format, profile.status],
       );
     }
+    if (syncSourceRelationships) {
+      for (const entry of entries) {
+        if (entry.locale !== 'vi' || !sourceRelationshipFields[entry.contentType]) continue;
+        const currentResult = await client.query(
+          `SELECT entry_id,content_id,payload,published_payload,body_markdown,body_document,
+            body_format,status,version,deleted_at
+           FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE`,
+          [entry.contentType + '/' + entry.slug + '/' + entry.locale],
+        );
+        if (!currentResult.rowCount) {
+          throw new Error('Cannot reconcile source relationships for missing entry ' + entry.contentType + '/' + entry.slug + '/' + entry.locale + '.');
+        }
+        const current = currentResult.rows[0];
+        if (current.status !== 'published' || current.deleted_at) continue;
+        const payload = { ...current.payload };
+        const publishedPayload = current.published_payload ? { ...current.published_payload } : null;
+        for (const [field] of sourceRelationshipFields[entry.contentType]) {
+          const values = Array.isArray(entry.payload[field]) ? entry.payload[field].filter((value) => typeof value === 'string') : [];
+          payload[field] = values;
+          if (publishedPayload) publishedPayload[field] = values;
+        }
+        const changed = JSON.stringify(payload) !== JSON.stringify(current.payload)
+          || (publishedPayload && JSON.stringify(publishedPayload) !== JSON.stringify(current.published_payload));
+        if (changed) {
+          const updated = await client.query(
+            `UPDATE public.portfolio_content_entries SET
+              payload=$2::jsonb,
+              published_payload=CASE WHEN published_payload IS NULL THEN NULL ELSE $3::jsonb END,
+              version=version+1,
+              published_version=CASE WHEN published_payload IS NULL THEN published_version ELSE version+1 END,
+              published_at=CASE WHEN published_payload IS NULL THEN published_at ELSE now() END,
+              updated_by=$4,updated_at=now()
+             WHERE entry_id=$1 AND status='published' AND deleted_at IS NULL
+             RETURNING version`,
+            [current.entry_id, JSON.stringify(payload), JSON.stringify(publishedPayload), migrationActor],
+          );
+          if (updated.rowCount !== 1) throw new Error('Entry changed during relationship reconciliation: ' + current.entry_id + '.');
+          const nextVersion = updated.rows[0].version;
+          await client.query(
+            `INSERT INTO public.portfolio_content_revisions
+              (entry_id,version,payload,body_markdown,body_document,body_format,status,created_by)
+             VALUES ($1,$2,$3::jsonb,$4,$5::jsonb,$6,$7,$8)`,
+            [current.entry_id, nextVersion, JSON.stringify(payload), current.body_markdown,
+              current.body_document ? JSON.stringify(current.body_document) : null,
+              current.body_format, current.status, migrationActor],
+          );
+          await client.query(
+            `INSERT INTO public.portfolio_admin_audit_log
+              (actor_user_id,action,content_id,content_type,locale,summary)
+             VALUES ($1,'source-relationships-synced',$2,$3,$4,$5)`,
+            [migrationActor, current.content_id, entry.contentType, entry.locale,
+              'Reconciled relationship fields from the public portfolio source during CMS migration.'],
+          );
+          sourceRelationshipEntriesUpdated += 1;
+        }
+        await client.query('DELETE FROM public.portfolio_content_relations WHERE source_content_id=$1', [current.content_id]);
+        for (const [field, targetType] of sourceRelationshipFields[entry.contentType]) {
+          const slugs = Array.isArray(payload[field]) ? payload[field].filter((value) => typeof value === 'string') : [];
+          if (!slugs.length) continue;
+          const result = await client.query(
+            `INSERT INTO public.portfolio_content_relations (source_content_id,target_content_id,relation_type)
+             SELECT $1,target.content_id,$2
+             FROM public.portfolio_content_items AS target
+             JOIN public.portfolio_content_entries AS target_entry
+               ON target_entry.content_id=target.content_id AND target_entry.content_type=target.content_type
+             WHERE target.content_type=$3 AND target_entry.locale='vi' AND target_entry.slug=ANY($4::text[])
+             ON CONFLICT DO NOTHING`,
+            [current.content_id, field.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()), targetType, [...new Set(slugs)]],
+          );
+          if (result.rowCount !== new Set(slugs).size) {
+            throw new Error('A source relationship target is missing for ' + current.entry_id + '.' + field + '.');
+          }
+          sourceRelationshipLinksReconciled += result.rowCount;
+        }
+      }
+    }
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
@@ -284,6 +417,10 @@ try {
   }
   console.log('Portfolio CMS seed complete. New records: ' + inserted + '; existing records preserved: ' + preserved +
     '; profile media defaults added: ' + profileMediaDefaultsUpdated + '.');
+  if (syncSourceRelationships) {
+    console.log('Source relationship entries updated: ' + sourceRelationshipEntriesUpdated +
+      '; relationship links reconciled: ' + sourceRelationshipLinksReconciled + '.');
+  }
 } finally {
   await pool.end();
 }

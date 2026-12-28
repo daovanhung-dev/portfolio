@@ -1,18 +1,20 @@
 # Đào Văn Hùng — Engineering Portfolio
 
-Portfolio kỹ thuật tĩnh dành cho recruiter và engineering reviewers. Trang chủ dẫn tới dự án, case study, kinh nghiệm, năng lực và evidence; mỗi nội dung phân biệt source, trạng thái triển khai, attribution và giới hạn.
+Portfolio kỹ thuật phục vụ recruiter và engineering reviewers. GitHub Pages phân phối shell Astro tại `/portfolio/`; nội dung xuất bản được tải trực tiếp từ Neon CMS để cập nhật mà không cần build hoặc deploy lại Pages. Mỗi nội dung phân biệt source, trạng thái triển khai, attribution và giới hạn.
 
 ## Architecture
 
-- Astro 7 builds static pages from TypeScript layouts, components and MDX Content Collections.
+- Astro 7 builds the static shell and route fallbacks from TypeScript layouts, components and MDX Content Collections.
 - Zod schemas in src/content.config.ts validate project, case, experience, lab, capability, profile, education and contact records.
-- Shared evidence and repository inventories live in src/data/evidence.json and src/data/repositories.json.
-- Client JavaScript is limited to theme preference and progressive project filtering. Without JavaScript, every project remains readable.
-- Astro generates sitemap.xml. Local URLs use the configured /portfolio base.
+- Published content is fetched from the Neon Function by `src/scripts/public-portfolio.ts`; edits in the admin CMS do not trigger a GitHub Pages build.
+- MDX and JSON records remain the reviewed, public-safe source used to bootstrap or reconcile CMS content. Shared evidence and repository inventories live in src/data/evidence.json and src/data/repositories.json.
+- The CMS is available at `/portfolio/admin/`. Email/password sign-in is restricted to provisioned admins; public signup is disabled. Database authorization is enforced by server-side role checks, Postgres grants and RLS.
+- Astro generates the static route shell and sitemap at build time. New CMS detail pages use query routes such as `/portfolio/articles/?slug=...`; their body and metadata update in the browser after the CMS request. Search and social crawlers that do not run JavaScript will not receive per-entry server-rendered HTML or fresh per-entry metadata.
+- The public deployment base is `/portfolio/`; use the configured path and asset helpers for links and media.
 
 Directory map:
 
-- src/content/ — MDX records split by collection
+- src/content/ — reviewed MDX records used for content validation and CMS bootstrap
 - src/components/ — layouts, navigation, cards, evidence and status
 - src/data/ — shared public-safe evidence and repository JSON
 - src/pages/ — static routes, dynamic project/case pages, 404
@@ -47,6 +49,14 @@ Open http://localhost:4321/portfolio/. Build and preview:
 - Historical implementations remain separate. The NanoBio pre-window history gap, missing master-profile PDF and unavailable original chat history are documented.
 - Undated GPA/credits and self-assessed IELTS are omitted. No made-up performance, user, outcome, testimonial, or skill percentage appears.
 
+## Neon CMS operations
+
+- `db/migrations/` contains the ordered database migrations. `npm run db:portfolio:migrate` applies pending migrations using local `.env.local` credentials.
+- `npm run cms:seed:preview` previews source bootstrap changes. `npm run cms:seed` creates missing CMS records while preserving existing editor content. `npm run db:portfolio:bootstrap-admin` provisions the configured admin role for an existing Auth user.
+- Keep `.env.local`, `.neon`, database URLs, scoped storage credentials and Auth secrets local. Never put them in Git or client-side bundles.
+- The admin workspace supports localized content, relationships, revisions, Markdown and spreadsheet import/export, and media-library operations. Hiding a media item removes it from the library while preserving its stored object and any published URL that still references it.
+- The public site only returns published, non-deleted content. Do not use CMS publication as evidence that a feature is runtime-tested or production-operated.
+
 ## Quality gates
 
     npm run lint
@@ -54,6 +64,7 @@ Open http://localhost:4321/portfolio/. Build and preview:
     npm run check:astro
     npm test
     npm run validate:project-data
+    npm run validate:site-copy
     npm run validate:links
     npm run build
     npm run test:e2e
@@ -63,9 +74,9 @@ The full validation runs lint, TypeScript, Astro/Zod checks, unit tests, relatio
 
 ## GitHub Pages and rollback
 
-Production origin is https://daovanhung-dev.github.io with Astro base /portfolio/ and trailing slashes. Canonical/Open Graph URLs, assets, navigation, sitemap and 404 recovery paths include the base. Pull requests and feature-branch pushes run quality checks; only a push to main can upload and deploy the Pages artifact.
+Production origin is https://daovanhung-dev.github.io with Astro base `/portfolio/` and trailing slashes. Canonical/Open Graph URLs, assets, navigation, sitemap and 404 recovery paths include the base. GitHub Actions validates pushes and pull requests; a push to `main` uploads and deploys the Pages artifact. CMS content changes are served by Neon and do not trigger Pages deployment.
 
-The feature branch is review evidence, not a deployment. Roll back by reverting the redesign commits or closing the PR; do not rewrite history or modify main directly. Do not merge or manually deploy without explicit authorization.
+To roll back a code change, revert its commit on `main` and let GitHub Actions deploy the resulting artifact. Database migrations and CMS content edits have separate rollback needs; preserve a Neon snapshot before schema changes and use CMS revisions for content recovery.
 
 ## Design provenance
 

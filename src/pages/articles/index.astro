@@ -1,0 +1,14 @@
+---
+import SiteLayout from '../../components/SiteLayout.astro';
+import { siteCopy } from '../../utils/site-copy';
+---
+
+<SiteLayout title={siteCopy('vi', 'cases.title')} description={siteCopy('vi', 'cases.description')} route="/articles">
+  <div class="page-shell">
+    <header class="page-intro">
+      <span class="eyebrow">{siteCopy('vi', 'cases.eyebrow')}</span>
+      <h1 class="page-title">{siteCopy('vi', 'cases.heading')}</h1>
+      <p class="page-lede">{siteCopy('vi', 'cases.lede')}</p>
+    </header>
+  </div>
+</SiteLayout>

@@ -9,6 +9,8 @@ const migrations = [
   ['0003_portfolio_cms', new URL('../db/migrations/0003_portfolio_cms.sql', import.meta.url)],
   ['0004_portfolio_initial_revisions', new URL('../db/migrations/0004_portfolio_initial_revisions.sql', import.meta.url)],
   ['0005_portfolio_full_content_cms', new URL('../db/migrations/0005_portfolio_full_content_cms.sql', import.meta.url)],
+  ['0006_dynamic_content_security', new URL('../db/migrations/0006_dynamic_content_security.sql', import.meta.url)],
+  ['0007_published_content_slug', new URL('../db/migrations/0007_published_content_slug.sql', import.meta.url)],
 ];
 const labsDirectory = new URL('../src/content/labs/', import.meta.url);
 const capabilitiesDirectory = new URL('../src/content/capabilities/', import.meta.url);
@@ -45,7 +47,7 @@ try {
       );
       if (applied.rowCount === 0) {
         await client.query(await readFile(migrationPath, 'utf8'));
-        await client.query('INSERT INTO public.portfolio_schema_migrations (id) VALUES ($1)', [migrationId]);
+        await client.query('INSERT INTO public.portfolio_schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING', [migrationId]);
       }
     }
     await client.query('COMMIT');

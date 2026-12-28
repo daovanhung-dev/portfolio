@@ -12,7 +12,37 @@ import { z } from 'zod';
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL was not injected for this Neon Function.');
 const pool = new Pool({ connectionString: databaseUrl, max: 5 });
+const publicPool = new Pool({ connectionString: databaseUrl, max: 5 });
+function useDatabaseRole(target: Pool, role: 'portfolio_api_admin' | 'portfolio_api_public'): void {
+  const rawConnect = target.connect.bind(target);
+  const connectWithRole = async () => {
+    const client = await rawConnect();
+    try {
+      await client.query('SET ROLE ' + role);
+      return client;
+    } catch (error) {
+      client.release();
+      throw error;
+    }
+  };
+  Object.defineProperty(target, 'connect', { value: connectWithRole });
+  Object.defineProperty(target, 'query', {
+    value: async (text: string, values?: unknown[]) => {
+      const client = await connectWithRole();
+      try {
+        return values === undefined
+          ? await client.query(text)
+          : await client.query(text, values as never);
+      } finally {
+        client.release();
+      }
+    },
+  });
+}
+useDatabaseRole(pool, 'portfolio_api_admin');
+useDatabaseRole(publicPool, 'portfolio_api_public');
 attachDatabasePool(pool);
+attachDatabasePool(publicPool);
 
 const authJwksUrl = process.env.NEON_AUTH_JWKS_URL;
 const authBaseUrl = process.env.NEON_AUTH_BASE_URL;
@@ -56,8 +86,8 @@ const capabilitySchema = z.object({
   content: z.string().trim().min(1).max(150_000),
 });
 const contentTypeSchema = z.enum([
-  'profile', 'projects', 'experiences', 'cases', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
-  'evidence', 'repositories', 'ubuntu-guides', 'site-copy',
+  'profile', 'projects', 'experiences', 'cases', 'articles', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
+  'evidence', 'repositories', 'ubuntu-guides', 'site-copy', 'site-settings',
 ]);
 const localeSchema = z.enum(['vi', 'en']);
 const contentStatusSchema = z.enum(['draft', 'published', 'archived']);
@@ -72,17 +102,95 @@ const contentEntrySchema = z.object({
   status: contentStatusSchema.default('draft'),
   sortOrder: z.number().int().min(-100_000).max(100_000).default(0),
 });
+const contentImportSchema = z.object({
+  sourceFormat: z.enum(['markdown', 'xlsx']),
+  contentType: contentTypeSchema,
+  locale: localeSchema,
+  rows: z.array(z.object({
+    id: z.string().regex(/^[a-z][a-z0-9_-]{1,31}\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:vi|en)$/).max(180).optional(),
+    expectedVersion: z.number().int().positive().optional(),
+    entry: contentEntrySchema,
+  })).min(1).max(30),
+});
 const revisionRestoreSchema = z.object({ version: z.number().int().positive() });
 const mediaMetadataSchema = z.object({
   altText: z.string().trim().min(1).max(240),
   credit: z.string().trim().max(500).optional().default(''),
 });
 const contentTypes = new Set([
-  'profile', 'projects', 'experiences', 'cases', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
-  'evidence', 'repositories', 'ubuntu-guides', 'site-copy',
+  'profile', 'projects', 'experiences', 'cases', 'articles', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
+  'evidence', 'repositories', 'ubuntu-guides', 'site-copy', 'site-settings',
 ]);
 
 type Resource = 'labs' | 'capabilities';
+
+const relationshipFields: Record<string, Array<[string, string]>> = {
+  projects: [['caseSlugs', 'cases'], ['evidenceIds', 'evidence'], ['repositoryIds', 'repositories']],
+  experiences: [['projectSlugs', 'projects'], ['evidenceIds', 'evidence']],
+  cases: [['projectSlugs', 'projects'], ['relatedCaseSlugs', 'cases'], ['evidenceIds', 'evidence']],
+  capabilities: [['projectSlugs', 'projects'], ['evidenceIds', 'evidence']],
+  labs: [['evidenceIds', 'evidence']],
+  'ubuntu-guides': [['evidenceIds', 'evidence']],
+  profile: [['aboutProjectSlugs', 'projects'], ['evidenceIds', 'evidence']],
+  education: [['evidenceIds', 'evidence']],
+  contact: [['evidenceIds', 'evidence']],
+};
+
+async function syncRelationships(
+  client: import('pg').PoolClient,
+  contentId: string,
+  contentType: string,
+  locale: string,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  if (locale !== 'vi') return;
+  await client.query('DELETE FROM public.portfolio_content_relations WHERE source_content_id=$1', [contentId]);
+  for (const [field, targetType] of relationshipFields[contentType] || []) {
+    const slugs = Array.isArray(payload[field])
+      ? (payload[field] as unknown[]).filter((value): value is string => typeof value === 'string')
+      : [];
+    if (!slugs.length) continue;
+    await client.query(
+      `INSERT INTO public.portfolio_content_relations (source_content_id,target_content_id,relation_type)
+       SELECT $1,target.content_id,$2
+       FROM public.portfolio_content_entries AS target_entry
+       JOIN public.portfolio_content_items AS target
+         ON target.content_id=target_entry.content_id AND target.content_type=target_entry.content_type
+       WHERE target_entry.content_type=$3 AND target_entry.locale='vi' AND target_entry.slug=ANY($4::text[])
+       ON CONFLICT DO NOTHING`,
+      [contentId, field.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase()), targetType, slugs],
+    );
+  }
+}
+
+async function recordAdminAction(
+  client: import('pg').PoolClient,
+  actor: string,
+  action: string,
+  entry: { contentId?: string; contentType?: string; locale?: string },
+  summary = '',
+): Promise<void> {
+  if (!entry.contentId) return;
+  await client.query(
+    `INSERT INTO public.portfolio_admin_audit_log
+      (actor_user_id,action,content_id,content_type,locale,summary)
+     VALUES ($1,$2,$3,$4,$5,$6)`,
+    [actor, action, entry.contentId, entry.contentType || null,
+      entry.locale || null, summary.slice(0, 500)],
+  );
+}
+
+function publicRoute(contentType: string, slug: string, locale: string): string {
+  const prefix = locale === 'en' ? '/en' : '';
+  const segment = contentType === 'projects' ? 'projects'
+    : contentType === 'experiences' ? 'experience'
+      : contentType === 'cases' ? 'case-studies'
+        : contentType === 'articles' ? 'articles'
+          : contentType === 'labs' ? 'labs'
+          : contentType === 'ubuntu-server' || contentType === 'ubuntu-guides' ? 'ubuntu-server' : '';
+  if (!segment) return prefix + '/';
+  return prefix + '/' + segment + '/?slug=' + encodeURIComponent(slug);
+}
 
 const columns: Record<Resource, string> = {
   labs: 'id, title, body_markdown AS content, written_on AS "writtenOn", description, topics, evidence_ids AS "evidenceIds", state, limitations, body_markdown AS "bodyMarkdown", sort_order AS "sortOrder", deleted_at AS "deletedAt", created_at AS "createdAt", updated_at AS "updatedAt"',
@@ -323,7 +431,8 @@ function encodedEntryId(part: string): string | null {
   }
 }
 
-const entryColumns = `entry_id AS id, content_type AS "contentType", slug, locale, payload,
+const entryColumns = `entry_id AS id, content_id AS "contentId", content_type AS "contentType", slug,
+  published_slug AS "publishedSlug", locale, payload,
   body_markdown AS "bodyMarkdown", body_document AS "bodyDocument", body_format AS "bodyFormat",
   status, version, sort_order AS "sortOrder", deleted_at AS "deletedAt",
   published_version AS "publishedVersion",
@@ -469,23 +578,28 @@ async function createCmsEntry(request: Request): Promise<Response> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const itemResult = await client.query(
+      'INSERT INTO public.portfolio_content_items (content_type,original_slug) VALUES ($1,$2) ON CONFLICT (content_type,original_slug) DO UPDATE SET updated_at=now() RETURNING content_id',
+      [parsed.data.contentType, parsed.data.slug],
+    );
+    const contentId = itemResult.rows[0].content_id as string;
     const result = await client.query(
       `INSERT INTO public.portfolio_content_entries (
-        entry_id, content_type, slug, locale, payload, body_markdown, body_document,
+        entry_id, content_id, content_type, slug, published_slug, locale, payload, body_markdown, body_document,
         body_format, status, sort_order, created_by, updated_by,
         published_payload,published_body_markdown,published_body_document,published_body_format,
         published_version,published_sort_order
       ) VALUES (
-        $1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$11,
-        CASE WHEN $9='published' THEN $5::jsonb ELSE NULL END,
-        CASE WHEN $9='published' THEN $6 ELSE NULL END,
-        CASE WHEN $9='published' THEN $7::jsonb ELSE NULL END,
-        CASE WHEN $9='published' THEN $8 ELSE NULL END,
-        CASE WHEN $9='published' THEN 1 ELSE NULL END,
-        CASE WHEN $9='published' THEN $10 ELSE NULL END
+        $1,$2,$3,$4,CASE WHEN $10::text='published' THEN $4 ELSE NULL END,$5,$6::jsonb,$7,$8::jsonb,$9,$10::text,$11::integer,$12,$12,
+        CASE WHEN $10::text='published' THEN $6::jsonb ELSE NULL END,
+        CASE WHEN $10::text='published' THEN $7::text ELSE NULL END,
+        CASE WHEN $10::text='published' THEN $8::jsonb ELSE NULL END,
+        CASE WHEN $10::text='published' THEN $9::text ELSE NULL END,
+        CASE WHEN $10::text='published' THEN 1::integer ELSE NULL::integer END,
+        CASE WHEN $10::text='published' THEN $11::integer ELSE NULL::integer END
       )
       RETURNING ${entryColumns}`,
-      [id, parsed.data.contentType, parsed.data.slug, parsed.data.locale,
+      [id, contentId, parsed.data.contentType, parsed.data.slug, parsed.data.locale,
         JSON.stringify(parsed.data.payload), bodyMarkdown,
         parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
         parsed.data.bodyFormat, parsed.data.status, parsed.data.sortOrder, userId],
@@ -499,6 +613,8 @@ async function createCmsEntry(request: Request): Promise<Response> {
         parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
         parsed.data.bodyFormat, parsed.data.status, userId],
     );
+    await syncRelationships(client, contentId, parsed.data.contentType, parsed.data.locale, parsed.data.payload);
+    await recordAdminAction(client, userId, 'content-created', entry, 'Created a content locale entry');
     await client.query('COMMIT');
     return json(request, entry, 201);
   } catch (error) {
@@ -524,9 +640,6 @@ async function updateCmsEntry(request: Request, id: string): Promise<Response> {
   }
   const unsafePayload = rejectPrivatePayload(parsed.data.payload);
   if (unsafePayload) return json(request, { error: unsafePayload }, 400);
-  if (parsed.data.contentType + '/' + parsed.data.slug + '/' + parsed.data.locale !== id) {
-    return json(request, { error: 'Loại nội dung và đường dẫn không thể đổi khi sửa mục.' }, 400);
-  }
   if (parsed.data.bodyFormat === 'tiptap' && !parsed.data.bodyDocument) {
     return json(request, { error: 'Nội dung Tiptap không hợp lệ.' }, 400);
   }
@@ -537,12 +650,16 @@ async function updateCmsEntry(request: Request, id: string): Promise<Response> {
   try {
     await client.query('BEGIN');
     const current = await client.query(
-      'SELECT version FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE',
+      'SELECT version, content_type AS "contentType", locale FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE',
       [id],
     );
     if (!current.rowCount) {
       await client.query('ROLLBACK');
       return json(request, { error: 'Không tìm thấy nội dung.' }, 404);
+    }
+    if (current.rows[0].contentType !== parsed.data.contentType || current.rows[0].locale !== parsed.data.locale) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Loại nội dung và ngôn ngữ không thể đổi khi sửa mục.' }, 400);
     }
     const version = Number(current.rows[0].version);
     if (version !== expectedVersion.data) {
@@ -551,6 +668,7 @@ async function updateCmsEntry(request: Request, id: string): Promise<Response> {
     }
     const result = await client.query(
       `UPDATE public.portfolio_content_entries SET
+        slug=$9,
         payload=$2::jsonb, body_markdown=$3, body_document=$4::jsonb, body_format=$5,
         status=$6, sort_order=$7, version=version+1, updated_by=$8,
         updated_at=now(), deleted_at=NULL, deleted_by=NULL,
@@ -558,9 +676,10 @@ async function updateCmsEntry(request: Request, id: string): Promise<Response> {
        WHERE entry_id=$1 RETURNING ${entryColumns}`,
       [id, JSON.stringify(parsed.data.payload), bodyMarkdown,
         parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
-        parsed.data.bodyFormat, parsed.data.status, parsed.data.sortOrder, userId],
+        parsed.data.bodyFormat, parsed.data.status, parsed.data.sortOrder, userId, parsed.data.slug],
     );
     const entry = result.rows[0];
+    const contentId = entry.contentId as string;
     await client.query(
       `INSERT INTO public.portfolio_content_revisions (
         entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
@@ -569,10 +688,190 @@ async function updateCmsEntry(request: Request, id: string): Promise<Response> {
         parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
         parsed.data.bodyFormat, parsed.data.status, userId],
     );
+    await syncRelationships(client, contentId, parsed.data.contentType, parsed.data.locale, parsed.data.payload);
+    await recordAdminAction(client, userId, 'content-updated', entry, 'Updated a content locale entry');
     await client.query('COMMIT');
     return json(request, entry);
   } catch (error) {
     await client.query('ROLLBACK');
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+      return json(request, { error: 'Đường dẫn này đã được dùng cho nội dung khác.' }, 409);
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function importCmsEntries(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const input = await readJson(request);
+  const parsed = contentImportSchema.safeParse(input);
+  if (!parsed.success) return json(request, { error: 'Tệp nhập chưa hợp lệ.', issues: parsed.error.issues }, 400);
+  const { sourceFormat, contentType, locale, rows } = parsed.data;
+  const identities = new Set<string>();
+  for (const [index, row] of rows.entries()) {
+    if (row.entry.contentType !== contentType || row.entry.locale !== locale) {
+      return json(request, { error: `Dòng ${index + 1} không cùng phân hệ hoặc ngôn ngữ đã chọn.` }, 400);
+    }
+    if (row.id && !row.expectedVersion) {
+      return json(request, { error: `Dòng ${index + 1} thiếu phiên bản để kiểm tra xung đột.` }, 400);
+    }
+    const unsafePayload = rejectPrivatePayload(row.entry.payload);
+    if (unsafePayload) return json(request, { error: `Dòng ${index + 1}: ${unsafePayload}` }, 400);
+    if (row.entry.bodyFormat === 'tiptap' && !row.entry.bodyDocument) {
+      return json(request, { error: `Dòng ${index + 1} thiếu tài liệu Tiptap.` }, 400);
+    }
+    const identity = row.id || `${contentType}/${row.entry.slug}/${locale}`;
+    if (identities.has(identity)) return json(request, { error: `Dòng ${index + 1} bị trùng định danh trong tệp.` }, 400);
+    identities.add(identity);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const job = await client.query(
+      `INSERT INTO public.portfolio_import_jobs (actor_user_id,source_format,content_type,status,row_count)
+       VALUES ($1,$2,$3,'confirmed',$4) RETURNING import_id`,
+      [userId, sourceFormat, contentType, rows.length],
+    );
+    const jobId = String(job.rows[0].import_id);
+    const saved: Record<string, unknown>[] = [];
+    for (const [index, row] of rows.entries()) {
+      const bodyMarkdown = row.entry.bodyDocument
+        ? documentMarkdown(row.entry.bodyDocument)
+        : row.entry.bodyMarkdown || '';
+      let contentId: string;
+      let entryId: string;
+      let version = 1;
+      let oldPublishedSlug: string | null = null;
+      if (row.id) {
+        const current = await client.query(
+          `SELECT version, content_id AS "contentId", content_type AS "contentType", locale,
+                  published_slug AS "publishedSlug"
+             FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE`,
+          [row.id],
+        );
+        if (!current.rowCount || current.rows[0].contentType !== contentType || current.rows[0].locale !== locale) {
+          const error = Object.assign(new Error(`Dòng ${index + 1}: bản ghi không tồn tại hoặc không thuộc phân hệ/ngôn ngữ đã chọn.`), { code: 'PORTFOLIO_IMPORT_INVALID' });
+          throw error;
+        }
+        if (Number(current.rows[0].version) !== row.expectedVersion) {
+          const error = Object.assign(new Error(`Dòng ${index + 1}: dữ liệu đã thay đổi sau khi xuất. Tải bảng mới rồi nhập lại.`), { code: 'PORTFOLIO_VERSION_CONFLICT' });
+          throw error;
+        }
+        entryId = row.id;
+        contentId = current.rows[0].contentId as string;
+        oldPublishedSlug = current.rows[0].publishedSlug as string | null;
+        version = Number(current.rows[0].version) + 1;
+        const result = await client.query(
+          `UPDATE public.portfolio_content_entries SET
+             slug=$2,payload=$3::jsonb,body_markdown=$4,body_document=$5::jsonb,body_format=$6,
+             published_slug=CASE WHEN $7='published' THEN $2 ELSE published_slug END,
+             status=$7,sort_order=$8,version=version+1,updated_by=$9,updated_at=now(),
+             deleted_at=CASE WHEN $7='archived' THEN COALESCE(deleted_at,now()) ELSE NULL END,
+             deleted_by=CASE WHEN $7='archived' THEN $9 ELSE NULL END,
+             published_at=CASE WHEN $7='published' THEN COALESCE(published_at,now()) ELSE published_at END,
+             published_payload=CASE WHEN $7='published' THEN $3::jsonb ELSE published_payload END,
+             published_body_markdown=CASE WHEN $7='published' THEN $4 ELSE published_body_markdown END,
+             published_body_document=CASE WHEN $7='published' THEN $5::jsonb ELSE published_body_document END,
+             published_body_format=CASE WHEN $7='published' THEN $6 ELSE published_body_format END,
+             published_version=CASE WHEN $7='published' THEN version+1 ELSE published_version END,
+             published_sort_order=CASE WHEN $7='published' THEN $8 ELSE published_sort_order END
+           WHERE entry_id=$1 RETURNING ${entryColumns}`,
+          [entryId, row.entry.slug, JSON.stringify(row.entry.payload), bodyMarkdown,
+            row.entry.bodyDocument ? JSON.stringify(row.entry.bodyDocument) : null,
+            row.entry.bodyFormat, row.entry.status, row.entry.sortOrder, userId],
+        );
+        const entry = result.rows[0];
+        if (row.entry.status === 'published' && oldPublishedSlug !== row.entry.slug) {
+          if (locale === 'vi') {
+            await client.query(
+              'UPDATE public.portfolio_content_items SET original_slug=$2,updated_at=now() WHERE content_id=$1',
+              [contentId, row.entry.slug],
+            );
+          }
+          if (oldPublishedSlug) {
+            await client.query(
+              `INSERT INTO public.portfolio_route_redirects (source_path,locale,destination_path,content_id)
+               VALUES ($1,$2,$3,$4) ON CONFLICT (source_path) DO UPDATE SET
+               locale=EXCLUDED.locale,destination_path=EXCLUDED.destination_path,content_id=EXCLUDED.content_id`,
+              [publicRoute(contentType, oldPublishedSlug, locale), locale,
+                publicRoute(contentType, row.entry.slug, locale), contentId],
+            );
+          }
+        }
+        await client.query(
+          `INSERT INTO public.portfolio_content_revisions
+            (entry_id,version,payload,body_markdown,body_document,body_format,status,created_by)
+           VALUES ($1,$2,$3::jsonb,$4,$5::jsonb,$6,$7,$8)`,
+          [entryId, version, JSON.stringify(row.entry.payload), bodyMarkdown,
+            row.entry.bodyDocument ? JSON.stringify(row.entry.bodyDocument) : null,
+            row.entry.bodyFormat, row.entry.status, userId],
+        );
+        await syncRelationships(client, contentId, contentType, locale, row.entry.payload);
+        await recordAdminAction(client, userId, 'content-bulk-import', entry, `Imported ${sourceFormat} row ${index + 1}`);
+        saved.push(entry);
+      } else {
+        const item = await client.query(
+          `INSERT INTO public.portfolio_content_items (content_type,original_slug)
+           VALUES ($1,$2) ON CONFLICT (content_type,original_slug) DO UPDATE SET updated_at=now()
+           RETURNING content_id`,
+          [contentType, row.entry.slug],
+        );
+        contentId = item.rows[0].content_id as string;
+        entryId = `${contentType}/${row.entry.slug}/${locale}`;
+        const result = await client.query(
+          `INSERT INTO public.portfolio_content_entries (
+             entry_id,content_id,content_type,slug,locale,payload,body_markdown,body_document,body_format,
+             status,version,sort_order,deleted_at,deleted_by,published_at,created_by,updated_by,published_slug,
+             published_payload,published_body_markdown,published_body_document,published_body_format,
+             published_version,published_sort_order
+           ) VALUES (
+             $1,$2,$3,$4,$5,$6::jsonb,$7,$8::jsonb,$9,$10,1,$11,
+             CASE WHEN $10='archived' THEN now() ELSE NULL END,
+             CASE WHEN $10='archived' THEN $12 ELSE NULL END,
+             CASE WHEN $10='published' THEN now() ELSE NULL END,$12,$12,
+             CASE WHEN $10='published' THEN $4 ELSE NULL END,
+             CASE WHEN $10='published' THEN $6::jsonb ELSE NULL END,
+             CASE WHEN $10='published' THEN $7 ELSE NULL END,
+             CASE WHEN $10='published' THEN $8::jsonb ELSE NULL END,
+             CASE WHEN $10='published' THEN $9 ELSE NULL END,
+             CASE WHEN $10='published' THEN 1 ELSE NULL END,
+             CASE WHEN $10='published' THEN $11 ELSE NULL END
+           ) RETURNING ${entryColumns}`,
+          [entryId, contentId, contentType, row.entry.slug, locale, JSON.stringify(row.entry.payload), bodyMarkdown,
+            row.entry.bodyDocument ? JSON.stringify(row.entry.bodyDocument) : null, row.entry.bodyFormat,
+            row.entry.status, row.entry.sortOrder, userId],
+        );
+        const entry = result.rows[0];
+        await client.query(
+          `INSERT INTO public.portfolio_content_revisions
+            (entry_id,version,payload,body_markdown,body_document,body_format,status,created_by)
+           VALUES ($1,1,$2::jsonb,$3,$4::jsonb,$5,$6,$7)`,
+          [entryId, JSON.stringify(row.entry.payload), bodyMarkdown,
+            row.entry.bodyDocument ? JSON.stringify(row.entry.bodyDocument) : null,
+            row.entry.bodyFormat, row.entry.status, userId],
+        );
+        await syncRelationships(client, contentId, contentType, locale, row.entry.payload);
+        await recordAdminAction(client, userId, 'content-bulk-import', entry, `Imported ${sourceFormat} row ${index + 1}`);
+        saved.push(entry);
+      }
+    }
+    await client.query(
+      `UPDATE public.portfolio_import_jobs SET status='completed',result=$2::jsonb,completed_at=now()
+       WHERE import_id=$1`,
+      [jobId, JSON.stringify({ imported: saved.length })],
+    );
+    await client.query('COMMIT');
+    return json(request, { imported: saved.length, entries: saved });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
+    if (code === 'PORTFOLIO_VERSION_CONFLICT') return json(request, { error: error instanceof Error ? error.message : 'Dữ liệu đã thay đổi.' }, 409);
+    if (code === 'PORTFOLIO_IMPORT_INVALID') return json(request, { error: error instanceof Error ? error.message : 'Dòng nhập không hợp lệ.' }, 400);
+    if (code === '23505') return json(request, { error: 'Tệp nhập có slug đã tồn tại hoặc bị trùng. Chưa có dòng nào được ghi.' }, 409);
     throw error;
   } finally {
     client.release();
@@ -606,6 +905,8 @@ async function archiveCmsEntry(request: Request, id: string, restore: boolean): 
         FROM public.portfolio_content_entries WHERE entry_id=$1`,
       [id, userId],
     );
+    await recordAdminAction(client, userId, restore ? 'content-restored' : 'content-archived', entry,
+      restore ? 'Restored a content locale entry' : 'Archived a content locale entry');
     await client.query('COMMIT');
     return json(request, entry);
   } catch (error) {
@@ -638,7 +939,7 @@ async function restoreRevision(request: Request, id: string, revisionVersion: nu
   try {
     await client.query('BEGIN');
     const current = await client.query(
-      'SELECT version FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE',
+      'SELECT version, content_id AS "contentId", content_type AS "contentType", locale FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE',
       [id],
     );
     if (!current.rowCount) {
@@ -672,6 +973,9 @@ async function restoreRevision(request: Request, id: string, revisionVersion: nu
         entry.bodyDocument ? JSON.stringify(entry.bodyDocument) : null,
         entry.bodyFormat, entry.status, userId],
     );
+    await syncRelationships(client, current.rows[0].contentId as string, current.rows[0].contentType as string,
+      current.rows[0].locale as string, entry.payload as Record<string, unknown>);
+    await recordAdminAction(client, userId, 'content-revision-restored', entry, 'Restored a content revision');
     await client.query('COMMIT');
     return json(request, entry);
   } catch (error) {
@@ -690,8 +994,9 @@ async function publicSnapshot(request: Request): Promise<Response> {
   if (type && !safeContentType(type)) return json(request, { error: 'Loại nội dung không hợp lệ.' }, 400);
   const values: unknown[] = [localeParsed.data];
   const typeFilter = type ? (values.push(type), ' AND content_type=$2') : '';
-  const result = await pool.query(
-    `SELECT entry_id AS id, content_type AS "contentType", slug, locale,
+  const result = await publicPool.query(
+    `SELECT entry_id AS id, content_id AS "contentId", content_type AS "contentType",
+        COALESCE(published_slug, slug) AS slug, locale,
         published_payload AS payload,
         COALESCE(published_body_markdown, '') AS "bodyMarkdown",
         published_body_document AS "bodyDocument",
@@ -703,123 +1008,33 @@ async function publicSnapshot(request: Request): Promise<Response> {
       FROM public.portfolio_content_entries
       WHERE (locale=$1 OR (content_type IN ('evidence','repositories','ubuntu-guides') AND locale='vi'))
         AND published_payload IS NOT NULL AND deleted_at IS NULL${typeFilter}
-      ORDER BY content_type, COALESCE(published_sort_order, sort_order), slug`,
+      ORDER BY content_type, COALESCE(published_sort_order, sort_order), COALESCE(published_slug, slug)`,
     values,
   );
-  return json(request, { locale: localeParsed.data, entries: result.rows });
+  const redirectResult = await publicPool.query(
+    `SELECT source_path AS "sourcePath", destination_path AS "destinationPath"
+      FROM public.portfolio_route_redirects WHERE locale=$1 ORDER BY created_at DESC`,
+    [localeParsed.data],
+  );
+  return json(request, { locale: localeParsed.data, entries: result.rows, redirects: redirectResult.rows });
 }
 
 async function requestPublication(request: Request): Promise<Response> {
   const userId = await requireAdmin(request);
   if (isResponse(userId)) return userId;
-  const token = process.env.PORTFOLIO_GITHUB_TOKEN;
-  const repository = process.env.PORTFOLIO_GITHUB_REPOSITORY || 'daovanhung-dev/portfolio';
   const publicationId = randomUUID();
-  await pool.query(
+  const result = await pool.query(
     `INSERT INTO public.portfolio_publications (publication_id, status, message, requested_by)
-      VALUES ($1,'queued','Đang chờ GitHub Actions.',$2)`,
+      VALUES ($1,'succeeded','Nội dung đã được xuất bản trực tiếp từ Neon.',$2)
+      RETURNING ${publicationColumns()}`,
     [publicationId, userId],
   );
-  const [owner, repo] = repository.split('/');
-  if (!owner || !repo || repository.split('/').length !== 2) {
-    await pool.query(
-      `UPDATE public.portfolio_publications SET status='failed',message='PORTFOLIO_GITHUB_REPOSITORY không hợp lệ.',updated_at=now() WHERE publication_id=$1`,
-      [publicationId],
-    );
-    return json(request, { error: 'Cấu hình repository xuất bản không hợp lệ.' }, 500);
-  }
-  const workflowUrl = 'https://github.com/' + owner + '/' + repo + '/actions/workflows/publish-from-cms.yml';
-  if (!token) {
-    const message = 'Đã xếp hàng. GitHub Actions sẽ dựng và triển khai ở lượt đồng bộ gần nhất (tối đa 10 phút).';
-    await pool.query(
-      `UPDATE public.portfolio_publications SET message=$2,workflow_url=$3,updated_at=now() WHERE publication_id=$1`,
-      [publicationId, message, workflowUrl],
-    );
-    return json(request, { publicationId, status: 'queued', workflowUrl, message });
-  }
-  try {
-    const response = await fetch('https://api.github.com/repos/' + owner + '/' + repo + '/actions/workflows/publish-from-cms.yml/dispatches', {
-      method: 'POST',
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: 'Bearer ' + token,
-        'content-type': 'application/json',
-        'x-github-api-version': '2022-11-28',
-        'user-agent': 'portfolio-cms',
-      },
-      body: JSON.stringify({ ref: 'main', inputs: { publication_id: publicationId } }),
-    });
-    if (response.status !== 204) {
-      const message = response.status === 401 || response.status === 403
-        ? 'GitHub token cần quyền Actions: write trên kho portfolio.'
-        : 'GitHub Actions trả về HTTP ' + response.status + '.';
-      await pool.query(
-        `UPDATE public.portfolio_publications SET status='failed',message=$2,workflow_url=$3,updated_at=now() WHERE publication_id=$1`,
-        [publicationId, message, workflowUrl],
-      );
-      return json(request, { error: message, publicationId }, 502);
-    }
-    await pool.query(
-      `UPDATE public.portfolio_publications SET message='GitHub Actions đã nhận yêu cầu.',workflow_url=$2,updated_at=now() WHERE publication_id=$1`,
-      [publicationId, workflowUrl],
-    );
-    return json(request, { publicationId, status: 'queued', workflowUrl });
-  } catch {
-    await pool.query(
-      `UPDATE public.portfolio_publications SET status='failed',message='Không kết nối được GitHub Actions.',workflow_url=$2,updated_at=now() WHERE publication_id=$1`,
-      [publicationId, workflowUrl],
-    );
-    return json(request, { error: 'Không kết nối được GitHub Actions.', publicationId }, 502);
-  }
+  return json(request, { ...result.rows[0], publicationId, status: 'succeeded', message: 'Nội dung đã được xuất bản trực tiếp từ Neon.' });
 }
 
 async function listPublications(request: Request): Promise<Response> {
   const userId = await requireAdmin(request);
   if (isResponse(userId)) return userId;
-  const token = process.env.PORTFOLIO_GITHUB_TOKEN;
-  const repository = process.env.PORTFOLIO_GITHUB_REPOSITORY || 'daovanhung-dev/portfolio';
-  {
-    try {
-      const headers: Record<string, string> = {
-        accept: 'application/vnd.github+json',
-        'x-github-api-version': '2022-11-28',
-        'user-agent': 'portfolio-cms',
-      };
-      if (token) headers.authorization = 'Bearer ' + token;
-      const response = await fetch('https://api.github.com/repos/' + repository + '/actions/workflows/publish-from-cms.yml/runs?per_page=50', {
-        headers,
-      });
-      if (response.ok) {
-        const payload = await response.json() as { workflow_runs?: Array<Record<string, unknown>> };
-        const runs = Array.isArray(payload.workflow_runs) ? payload.workflow_runs : [];
-        const queued = await pool.query(
-          `SELECT publication_id, created_at FROM public.portfolio_publications
-            WHERE status IN ('queued','running') ORDER BY created_at DESC LIMIT 30`,
-        );
-        for (const item of queued.rows) {
-          const publicationId = String(item.publication_id);
-          const run = runs.find((candidate) => candidate.event === 'workflow_dispatch' && String(candidate.name || '').includes(publicationId))
-            || runs.find((candidate) => candidate.event === 'schedule'
-              && typeof candidate.created_at === 'string'
-              && Date.parse(candidate.created_at) >= new Date(item.created_at).getTime());
-          if (!run) continue;
-          const state = run.status === 'completed'
-            ? (run.conclusion === 'success' ? 'succeeded' : 'failed')
-            : run.status === 'in_progress' ? 'running' : 'queued';
-          await pool.query(
-            `UPDATE public.portfolio_publications SET status=$2,workflow_run_id=$3,
-              workflow_url=$4,message=$5,updated_at=now() WHERE publication_id=$1`,
-            [publicationId, state, typeof run.id === 'number' ? run.id : null,
-              typeof run.html_url === 'string' ? run.html_url : null,
-              state === 'succeeded' ? 'GitHub Pages triển khai thành công.' : state === 'failed'
-                ? 'Build hoặc triển khai GitHub Pages thất bại.' : 'Workflow đang chạy.'],
-          );
-        }
-      }
-    } catch {
-      // Admin still receives the last stored status if GitHub is temporarily unavailable.
-    }
-  }
   const result = await pool.query(
     'SELECT ' + publicationColumns() + ' FROM public.portfolio_publications ORDER BY created_at DESC LIMIT 30',
   );
@@ -916,8 +1131,20 @@ async function publishEntry(request: Request, id: string): Promise<Response> {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const current = await client.query(
+      `SELECT content_id AS "contentId", content_type AS "contentType", locale,
+              published_slug AS "publishedSlug"
+         FROM public.portfolio_content_entries
+        WHERE entry_id=$1 AND deleted_at IS NULL FOR UPDATE`,
+      [id],
+    );
+    if (!current.rowCount) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Không tìm thấy nội dung đang hoạt động.' }, 404);
+    }
     const result = await client.query(
       `UPDATE public.portfolio_content_entries SET status='published', published_at=now(),
+        published_slug=slug,
         published_payload=payload, published_body_markdown=body_markdown,
         published_body_document=body_document, published_body_format=body_format,
         published_version=version+1, published_sort_order=sort_order,
@@ -930,6 +1157,27 @@ async function publishEntry(request: Request, id: string): Promise<Response> {
       return json(request, { error: 'Không tìm thấy nội dung đang hoạt động.' }, 404);
     }
     const entry = result.rows[0];
+    const oldPublishedSlug = current.rows[0].publishedSlug as string | null;
+    const contentId = current.rows[0].contentId as string;
+    const contentType = current.rows[0].contentType as string;
+    const locale = current.rows[0].locale as string;
+    if (oldPublishedSlug !== entry.slug) {
+      if (locale === 'vi') {
+        await client.query(
+          'UPDATE public.portfolio_content_items SET original_slug=$2,updated_at=now() WHERE content_id=$1',
+          [contentId, entry.slug],
+        );
+      }
+      if (oldPublishedSlug) {
+        await client.query(
+          `INSERT INTO public.portfolio_route_redirects (source_path,locale,destination_path,content_id)
+           VALUES ($1,$2,$3,$4) ON CONFLICT (source_path) DO UPDATE SET
+           locale=EXCLUDED.locale,destination_path=EXCLUDED.destination_path,content_id=EXCLUDED.content_id`,
+          [publicRoute(contentType, oldPublishedSlug, locale), locale,
+            publicRoute(contentType, entry.slug as string, locale), contentId],
+        );
+      }
+    }
     await client.query(
       `INSERT INTO public.portfolio_content_revisions (
         entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
@@ -938,9 +1186,13 @@ async function publishEntry(request: Request, id: string): Promise<Response> {
         entry.bodyDocument ? JSON.stringify(entry.bodyDocument) : null,
         entry.bodyFormat, entry.status, userId],
     );
+    await recordAdminAction(client, userId, 'content-published', entry, 'Published a content locale entry');
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+      return json(request, { error: 'Đường dẫn đã xuất bản đang được nội dung khác sử dụng.' }, 409);
+    }
     throw error;
   } finally {
     client.release();
@@ -963,6 +1215,7 @@ export default {
       if (parts[0] === 'content') {
         if (parts.length === 1 && request.method === 'GET') return listCmsEntries(request);
         if (parts.length === 1 && request.method === 'POST') return createCmsEntry(request);
+        if (parts.length === 2 && parts[1] === 'import' && request.method === 'POST') return importCmsEntries(request);
         const id = parts.length >= 2 ? encodedEntryId(parts[1]) : null;
         if (!id) return json(request, { error: 'Đường dẫn nội dung không hợp lệ.' }, 400);
         if (parts.length === 2 && request.method === 'GET') return getCmsEntry(request, id);

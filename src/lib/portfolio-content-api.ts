@@ -1,9 +1,12 @@
-import { createAuthClient } from '@neon/auth';
+import { createInternalNeonAuth } from '@neon/auth';
 
-export const NEON_AUTH_URL = 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
-export const PORTFOLIO_CONTENT_API_URL = 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
+export const NEON_AUTH_URL = import.meta.env.PUBLIC_NEON_AUTH_URL
+  || 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
+export const PORTFOLIO_CONTENT_API_URL = import.meta.env.PUBLIC_PORTFOLIO_CONTENT_API_URL
+  || 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 
-export const authClient = createAuthClient(NEON_AUTH_URL);
+const neonAuth = createInternalNeonAuth(NEON_AUTH_URL);
+export const authClient = neonAuth.adapter;
 
 export interface LabRecord {
   id: string;
@@ -44,6 +47,7 @@ export type PortfolioContentType =
   | 'projects'
   | 'experiences'
   | 'cases'
+  | 'articles'
   | 'capabilities'
   | 'labs'
   | 'education'
@@ -52,15 +56,19 @@ export type PortfolioContentType =
   | 'evidence'
   | 'repositories'
   | 'ubuntu-guides'
-  | 'site-copy';
+  | 'site-copy'
+  | 'site-settings';
+
 export type ContentLocale = 'vi' | 'en';
 export type ContentStatus = 'draft' | 'published' | 'archived';
 export type ContentRecord = LabRecord | CapabilityRecord;
 
 export interface PortfolioContentEntry {
   id: string;
+  contentId: string;
   contentType: PortfolioContentType;
   slug: string;
+  publishedSlug?: string | null;
   locale: ContentLocale;
   payload: Record<string, unknown>;
   bodyMarkdown: string;
@@ -189,8 +197,7 @@ export async function portfolioApi<T>(
 }
 
 export async function getAuthToken(): Promise<string> {
-  const { data, error } = await authClient.getSession();
-  const token = data?.session?.token;
-  if (error || !token) throw new Error('Không lấy được phiên đăng nhập. Vui lòng đăng nhập lại.');
+  const token = await neonAuth.getJWTToken();
+  if (!token) throw new Error('Không lấy được phiên đăng nhập. Vui lòng đăng nhập lại.');
   return token;
 }

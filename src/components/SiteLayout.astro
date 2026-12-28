@@ -29,7 +29,7 @@ const alternateRoute = isEnglish
   ? routeWithoutBase.replace(/^\/en(?=\/|$)/, '') || '/'
   : '/en' + (routeWithoutBase === '/' ? '/' : routeWithoutBase);
 const hasTranslatedRoute = routeWithoutBase === '/'
-  || ['/about', '/skills', '/experience', '/projects', '/case-studies', '/contact', '/labs'].some((prefix) =>
+  || ['/about', '/skills', '/experience', '/projects', '/case-studies', '/articles', '/contact', '/labs', '/ubuntu-server'].some((prefix) =>
     routeWithoutBase === prefix || routeWithoutBase.startsWith(prefix + '/'));
 const routeParts = routeWithoutBase.split('/').filter(Boolean);
 const detailParts = isEnglish ? routeParts.slice(1) : routeParts;
@@ -94,9 +94,19 @@ const showLanguageAlternates = !noindex && hasLocaleCounterpart && (isEnglish ||
   </head>
   <body>
     <SiteHeader hideLocale={noindex} languageHref={sitePath(languageRoute)} />
-    <main id="main-content" tabindex="-1">
-      <slot />
+    <main id="main-content" tabindex="-1" data-dynamic-public={!noindex} data-live-state={noindex ? undefined : 'loading'}>
+      {noindex ? <slot /> : <section class="live-site-state live-site-state--loading" role="status" aria-live="polite">
+        <span class="eyebrow">Portfolio</span>
+        <p>Đang tải nội dung mới nhất…</p>
+      </section>}
+      {!noindex && <noscript><section class="live-site-state live-site-state--noscript">
+        <h1>Nội dung portfolio cần JavaScript</h1>
+        <p>Bật JavaScript để tải các trang portfolio từ CMS.</p>
+      </section><style>.live-site-state--loading { display: none; }</style></noscript>}
     </main>
     <SiteFooter />
+    {!noindex && <script>
+      import '../scripts/public-portfolio.ts';
+    </script>}
   </body>
 </html>
