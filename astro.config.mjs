@@ -13,7 +13,7 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const pathname = new URL(page).pathname;
-        return !/\/ubuntu-server\/[^/]+\/$/.test(pathname) && !/\/admin\//.test(pathname);
+        return !/\/ubuntu-server\/[^/]+\/$/.test(pathname) && !/\/admin\//.test(pathname) && !/\/experience\/fpt-fresher\/$/.test(pathname);
       },
     }),
   ],

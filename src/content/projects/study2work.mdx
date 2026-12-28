@@ -1,0 +1,203 @@
+---
+id: study2work
+role: Tech Lead / Full-stack Developer
+slug: study2work
+order: 2
+stack:
+  - Python
+  - FastAPI
+  - Pydantic
+  - SQLAlchemy
+  - PostgreSQL / Neon
+  - Vue 3
+  - React 19
+  - TypeScript
+  - Express 4
+  - Prisma
+  - Flutter / Dart
+  - Riverpod
+  - Angular / Material
+  - Ollama
+  - OpenAPI & event contracts
+title: Study2Work · Nền tảng học tập và nghề nghiệp
+period: '2026'
+roleEn: Tech Lead / Full-stack Developer
+status: partial
+stackEn:
+  - Python
+  - FastAPI
+  - Pydantic
+  - SQLAlchemy
+  - PostgreSQL / Neon
+  - Vue 3
+  - React 19
+  - TypeScript
+  - Express 4
+  - Prisma
+  - Flutter / Dart
+  - Riverpod
+  - Angular / Material
+  - Ollama
+  - OpenAPI and event contracts
+summary: >-
+  Nền tảng kết nối hoạt động học tập với quá trình chuẩn bị nghề nghiệp. Tôi phụ
+  trách thiết kế hệ thống, điều phối kỹ thuật và trực tiếp phát triển ứng dụng
+  Study Web.
+titleEn: Study2Work · Learning and career platform
+category: Thiết kế hệ thống · Sản phẩm số
+featured: true
+brandLogo:
+  alt: Biểu trưng S2W của Study2Work
+  file: projects/study2work/study2work-mark.svg
+  altEn: Study2Work S2W mark
+  width: 256
+  height: 256
+caseSlugs:
+  - study-contracts
+summaryEn: >-
+  A platform connecting learning with career preparation. I led system design,
+  coordinated engineering work, and contributed directly to Study Web.
+categoryEn: System design · Digital product
+evidenceIds:
+  - ev-study-role
+  - ev-study-brand-source
+  - ev-study-demo-runtime
+  - ev-study-api-source
+  - ev-study-contracts
+  - ev-work-api-source
+  - ev-work-web-source
+  - ev-study-web-source
+  - ev-study-screen-design
+  - ev-work-mobile-source
+  - ev-work-mobile-design
+  - ev-ai-api-source
+  - ev-db-admin-source
+filterGroup: system-design
+limitations:
+  - >-
+    Audit source 30/10/2026: develop @ 376054183df9b611c65b14c4e650037b051fb49f
+    và main @ bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3. Tám package được tổng
+    hợp qua hai nhánh.
+  - >-
+    Demo Study Web kiểm tra ngày 21/12/2026 giới hạn ở đăng nhập, hồ sơ Học viên
+    và đăng xuất; chưa nghiệm thu toàn bộ hệ thống.
+  - >-
+    Study–Work chưa tích hợp hoàn chỉnh; Work Mobile là prototype, AI API thử
+    nghiệm, DB Admin local-only.
+  - >-
+    66 Study API IDs và 21 Work API operations là số liệu source; API #99–103
+    mới có DD trong snapshot. 2.000–3.000 người dùng là mục tiêu, không phải số
+    người dùng thực tế.
+availability: unknown
+featureProofs:
+  - id: s2w-study-api-source
+    label: Study API · 66 API ID có route
+    state: partial
+    labelEn: Study API · 66 routed API IDs
+    limitation: >-
+      Snapshot develop ngày 30/10/2026; API #99–103 mới có DD. Chưa xác minh
+      runtime toàn bộ API.
+    evidenceIds:
+      - ev-study-api-source
+    limitationEn: >-
+      develop snapshot from 30 October 2026; API #99–103 had design documents
+      only. Full runtime was not verified.
+  - id: s2w-work-api-source
+    label: Work API · 21 HTTP operations
+    state: partial
+    labelEn: Work API · 21 HTTP operations
+    limitation: Đã đối chiếu source Express/Prisma; chưa nghiệm thu end-to-end.
+    evidenceIds:
+      - ev-work-api-source
+    limitationEn: >-
+      Express/Prisma source was reviewed; end-to-end acceptance was not
+      performed.
+  - id: s2w-design-inventory
+    label: Thiết kế UI · 83 Study surfaces và 45 Work Mobile views
+    state: design
+    labelEn: UI design · 83 Study surfaces and 45 Work Mobile views
+    limitation: 'Số lượng thiết kế, không phải màn hình đã vận hành.'
+    evidenceIds:
+      - ev-study-screen-design
+      - ev-work-mobile-design
+    limitationEn: 'These are design inventories, not screens verified in operation.'
+  - id: s2w-client-source
+    label: 'Study Web, Work Web & Mobile'
+    state: partial
+    labelEn: 'Study Web, Work Web, and Mobile'
+    limitation: Study Web trên main; Work Web/Mobile trên develop. Mobile là prototype.
+    evidenceIds:
+      - ev-study-web-source
+      - ev-work-web-source
+      - ev-work-mobile-source
+    limitationEn: >-
+      Study Web is on main; Work Web and Mobile are on develop. Mobile is a
+      prototype.
+  - id: s2w-db-admin-source
+    label: DB Admin · Web & API
+    state: source-only
+    labelEn: DB Admin · Web and API
+    limitation: 'Source trên main, công cụ local-only; không phải dịch vụ hosted.'
+    evidenceIds:
+      - ev-db-admin-source
+    limitationEn: 'The source is a local-only tool, not a hosted service.'
+  - id: s2w-learning-career-vision
+    label: Learning-to-Career · Study–Work & AI
+    state: design
+    labelEn: Learning-to-Career vision
+    limitation: 'Tích hợp Study–Work, AI tutor và CV/JD matching là định hướng.'
+    evidenceIds:
+      - ev-study-contracts
+      - ev-ai-api-source
+    limitationEn: >-
+      Study–Work, AI tutoring, and CV/JD matching are product direction, not
+      completed integration.
+  - id: s2w-student-demo-runtime
+    label: Live demo · Study Web
+    state: deployed-verified
+    labelEn: Live Study Web check
+    limitation: >-
+      Ngày 21/12/2026: đăng nhập, hồ sơ và đăng xuất hoạt động; chưa có khóa học
+      công khai.
+    evidenceIds:
+      - ev-study-demo-runtime
+    limitationEn: >-
+      On 21 December 2026, sign-in, student profile, and sign-out were checked;
+      no public course was available.
+limitationsEn:
+  - >-
+    Source audit dated 30 October 2026: develop at
+    376054183df9b611c65b14c4e650037b051fb49f and main at
+    bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3. The eight packages span two branch
+    snapshots.
+  - >-
+    A live Study Web check covered sign-in, the student profile, and sign-out
+    only; it did not verify the complete system.
+  - >-
+    Study–Work integration is incomplete. Work Mobile is a prototype, the AI API
+    is experimental, and DB Admin is local-only.
+  - >-
+    Counts of 66 Study API IDs and 21 Work API operations describe source
+    snapshots. API #99–103 had design documents but no routes in the reviewed
+    snapshot; the 2,000–3,000 user figure is a target.
+repositoryIds:
+  - study2work
+featuredOnHome: true
+published: true
+publishedEn: true
+---
+## Bài toán
+
+Study2Work được xây dựng với mục tiêu kết nối hoạt động học tập và chuẩn bị nghề nghiệp. Nền tảng gồm nhiều ứng dụng và dịch vụ, với các package ở những mức độ hoàn thiện khác nhau.
+
+## Vai trò và đóng góp
+
+Trong vai trò Tech Lead / Full-stack Developer, tôi tham gia phân tích yêu cầu, thiết kế hệ thống, phân chia công việc và phát triển Study Web. Tôi cũng làm việc với các hợp đồng API, dữ liệu và cấu hình môi trường triển khai của phần Study.
+
+## Quyết định thiết kế
+
+Tôi phân chia Study và Work theo trách nhiệm nghiệp vụ. Study tập trung vào hồ sơ và hoạt động học tập. Work hướng đến hồ sơ nghề nghiệp và tuyển dụng. Tài liệu thiết kế, mã nguồn và chức năng đã kiểm tra được theo dõi riêng.
+
+## Phạm vi kiểm chứng
+
+Mã nguồn được rà soát theo branch và commit được liệt kê trong phần nguồn tham khảo. Ngày 21/12/2026, thao tác đăng nhập, mở hồ sơ học viên và đăng xuất được kiểm tra trên Study Web. Một số API mới có tài liệu thiết kế, chưa có route trong snapshot đã đối chiếu. Tích hợp toàn bộ Study–Work và hoạt động end-to-end chưa được xác nhận.

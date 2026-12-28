@@ -1,0 +1,62 @@
+---
+id: ai-local
+role: Flutter Developer
+slug: ai-local
+title: ai_local · Quản lý mô hình trên thiết bị
+result: >-
+  Mã nguồn có các thành phần riêng cho quản lý mô hình, inference theo luồng và
+  lưu lịch sử cục bộ.
+roleEn: Flutter developer
+status: partial
+context: >-
+  Ứng dụng chạy mô hình ngôn ngữ trên thiết bị cần quản lý tệp tải về, quá trình
+  suy luận và lịch sử hội thoại.
+titleEn: ai_local · Managing models on-device
+approach:
+  - Hỗ trợ tiếp tục tải mô hình sau gián đoạn.
+  - Kiểm tra tính toàn vẹn của tệp sau khi tải.
+  - Tổ chức inference theo luồng và lưu lịch sử bằng Drift/SQLite.
+featured: false
+resultEn: >-
+  The source contains separate components for model management, streamed
+  inference, and local history.
+contextEn: >-
+  An on-device language model application needs to manage downloaded files,
+  inference, and conversation history.
+decisions: []
+approachEn:
+  - Resume model downloads after interruption.
+  - Check file integrity after download.
+  - Stream inference output and store history with Drift/SQLite.
+constraints:
+  - >-
+    Đánh giá tập trung vào vòng đời model trong source; khả năng và hiệu năng
+    thực tế phụ thuộc model cùng thiết bị.
+evidenceIds:
+  - ev-ai-local-source
+limitations:
+  - >-
+    Portfolio audit chỉ đối chiếu source; chưa xác nhận runtime, hiệu năng,
+    nhiệt độ, hoạt động offline hoặc tương thích trên thiết bị mục tiêu.
+projectSlugs:
+  - ai-local
+verification: >-
+  Đã rà soát service tải model, inference và lưu trữ. Chưa đo latency, bộ nhớ,
+  nhiệt độ hoặc khả năng tương thích trên thiết bị mục tiêu.
+constraintsEn:
+  - >-
+    The case focuses on model lifecycle in source; actual capability and
+    performance depend on the selected model and device.
+limitationsEn:
+  - >-
+    The portfolio audit reviewed source only; runtime, performance, temperature,
+    offline behavior, and target-device compatibility were not verified.
+verificationEn: >-
+  The model download, inference, and storage services have been reviewed.
+  Latency, memory use, thermal behavior, and target-device compatibility have
+  not been measured.
+roleAttribution: source-backed
+relatedCaseSlugs: []
+published: true
+publishedEn: true
+---

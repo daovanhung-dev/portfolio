@@ -47,6 +47,10 @@ const ubuntuAliases = JSON.parse(await readFile(join(root, 'src/data/ubuntuServe
 const ubuntuGuideSlugs = ubuntuServer.guides.map((guide) => guide.slug);
 const safeUbuntuGuideSlugs = ubuntuGuideSlugs.filter((slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug));
 const ubuntuAliasPages = new Set(ubuntuAliases.map((alias) => 'ubuntu-server/' + alias.slug + '/index.html'));
+const fptLegacyPages = new Set([
+  'experience/fpt-fresher/index.html',
+  'en/experience/fpt-fresher/index.html',
+]);
 if (safeUbuntuGuideSlugs.length !== ubuntuGuideSlugs.length) {
   errors.push('Ubuntu Server guide slugs must be lowercase URL-safe identifiers');
 }
@@ -73,6 +77,7 @@ const expectedRoutes = [
   'en/contact/index.html',
   'ubuntu-server/index.html',
   '404.html',
+  ...fptLegacyPages,
   ...portfolio.collections.experiences
     .filter((entry) => entry.data.detailPage && entry.data.published !== false)
     .map((entry) => 'experience/' + entry.slug + '/index.html'),
@@ -113,9 +118,10 @@ for (const file of htmlFiles) {
   const relativePage = relative(dist, file).split(sep).join('/');
   const is404 = relativePage === '404.html';
   const isUbuntuAlias = ubuntuAliasPages.has(relativePage);
+  const isFptLegacy = fptLegacyPages.has(relativePage);
   const isAdminPage = relativePage === 'admin/content/index.html';
   const isAttestedLab = relativePage === 'labs/server-connectivity-diagnostics/index.html';
-  if (is404 || isUbuntuAlias || isAdminPage) {
+  if (is404 || isUbuntuAlias || isFptLegacy || isAdminPage) {
     if (!/name="robots" content="noindex, nofollow"/.test(html)) errors.push(relativePage + ' must be noindex');
     if (/rel="canonical"/.test(html)) errors.push(relativePage + ' must not advertise itself as a canonical page');
     if (isUbuntuAlias) {
@@ -123,6 +129,13 @@ for (const file of htmlFiles) {
       if (!refresh?.startsWith('/portfolio/ubuntu-server/?legacy=')) {
         errors.push(relativePage + ' must redirect to the base-aware Ubuntu Server runbook');
       }
+    }
+    if (isFptLegacy) {
+      const refresh = html.match(/http-equiv="refresh" content="0; url=([^"]+)"/i)?.[1];
+      const expectedTarget = relativePage.startsWith('en/')
+        ? '/portfolio/en/experience/fpt/'
+        : '/portfolio/experience/fpt/';
+      if (refresh !== expectedTarget) errors.push(relativePage + ' must redirect to the unified FPT experience page');
     }
   } else {
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];

@@ -39,7 +39,7 @@ const translatedFields = {
   },
   capabilities: { label: 'labelEn', summary: 'summaryEn' },
   labs: { title: 'titleEn', description: 'descriptionEn', limitations: 'limitationsEn' },
-  education: { field: 'fieldEn', cohort: 'cohortEn', graduation: 'graduationEn' },
+  education: { institution: 'institutionEn', field: 'fieldEn', cohort: 'cohortEn', graduation: 'graduationEn' },
 };
 const idCollections = new Set(['projects', 'experiences', 'cases', 'capabilities', 'labs']);
 const legacyLabFile = 'LAB_01_BAO_CAO_CHAN_DOAN_SERVER_MAT_KET_NOI.md';

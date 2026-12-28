@@ -1,49 +1,64 @@
 ---
-{
-  "id": "fpt-debugging",
-  "slug": "fpt-debugging",
-  "title": "Truy vết lỗi từ giao diện đến dữ liệu",
-  "context": "Khi yêu cầu nghiệp vụ, phản hồi API và trạng thái giao diện không khớp, cần tái hiện lỗi rồi lần theo luồng xử lý.",
-  "approach": [
-    "Đối chiếu yêu cầu, thiết kế chi tiết và test case.",
-    "Tái hiện vấn đề bằng input và dữ liệu đã kiểm soát.",
-    "Lần theo luồng UI → API → service → SQL để khoanh vùng nguyên nhân.",
-    "Sửa trong phạm vi được giao và kiểm tra hồi quy."
-  ],
-  "result": "Quy trình tạo một đường truy vết từ yêu cầu đến dữ liệu, giúp khoanh vùng lớp phát sinh sai lệch trước khi kiểm tra hồi quy.",
-  "limitations": [
-    "Đây là mô tả phương pháp do người thực hiện tự khai báo; không công bố hệ thống, mã nguồn, dữ liệu khách hàng, số lượng lỗi hoặc mức cải thiện."
-  ],
-  "projectSlugs": [],
-  "role": "Full-stack Developer",
-  "roleAttribution": "user-attested",
-  "constraints": [
-    "Chỉ trình bày phương pháp kỹ thuật tổng quát; không đưa tên hệ thống, mã nguồn hoặc dữ liệu khách hàng lên portfolio."
-  ],
-  "verification": "Case mô tả một phương pháp xử lý lỗi tổng quát và đã được rà soát để loại bỏ thông tin riêng tư. Không có nguồn công khai để đối chiếu ví dụ cụ thể hoặc kết quả định lượng.",
-  "status": "partial",
-  "evidenceIds": [
-    "ev-fpt-role"
-  ],
-  "decisions": [],
-  "relatedCaseSlugs": [],
-  "featured": false,
-  "titleEn": "Tracing defects from interface to data",
-  "contextEn": "When business requirements, API responses, and interface state diverge, the issue needs to be reproduced and traced through its processing path.",
-  "roleEn": "Full-stack developer",
-  "resultEn": "This method creates a trace from requirements to data so the team can identify where a mismatch begins before checking regression behavior.",
-  "constraintsEn": [
-    "This case describes a general method. No system name, source code, customer data, defect count, or improvement metric is published."
-  ],
-  "approachEn": [
-    "Compare the requirement, detailed design, and test case.",
-    "Reproduce the issue with controlled input and data.",
-    "Trace UI → API → service → SQL to narrow down the failing layer.",
-    "Fix the assigned scope and check regression paths."
-  ],
-  "verificationEn": "This case describes a general debugging approach and was reviewed for private information. No public source is available to verify a specific example or quantitative outcome.",
-  "limitationsEn": [
-    "This is a description of a general method. System names, source code, customer data, defect counts, and quantified impact are not public."
-  ]
-}
+id: fpt-debugging
+role: Fullstack Developer
+slug: fpt-debugging
+title: Truy vết lỗi từ giao diện đến dữ liệu
+result: >-
+  Quy trình tạo đường truy vết từ yêu cầu đến dữ liệu, giúp xác định lớp phát
+  sinh sai lệch trước khi kiểm thử hồi quy.
+roleEn: Fullstack Developer
+status: partial
+context: >-
+  Khi giao diện hiển thị kết quả khác với yêu cầu, nguyên nhân có thể nằm ở dữ
+  liệu đầu vào, xử lý API hoặc truy vấn cơ sở dữ liệu.
+titleEn: Tracing defects from interface to data
+approach:
+  - Xác định kết quả mong đợi theo yêu cầu nghiệp vụ.
+  - Tái hiện vấn đề bằng dữ liệu có kiểm soát.
+  - 'Lần theo request, phản hồi API, logic nghiệp vụ và kết quả truy vấn.'
+  - Chạy lại trường hợp gốc và kiểm tra hồi quy sau khi sửa.
+featured: false
+resultEn: >-
+  The process traces behavior from requirements to data and helps identify where
+  a discrepancy appears before regression checks.
+contextEn: >-
+  When an interface differs from the expected result, the cause may involve
+  input data, API processing, or a database query.
+decisions: []
+approachEn:
+  - Establish the expected result from business requirements.
+  - Reproduce the issue with controlled data.
+  - 'Trace the request, API response, business logic, and query result.'
+  - Repeat the original test and check related workflows after a fix.
+constraints:
+  - >-
+    Chỉ trình bày phương pháp kỹ thuật tổng quát; không đưa tên hệ thống, mã
+    nguồn hoặc dữ liệu khách hàng lên portfolio.
+evidenceIds:
+  - ev-fpt-role
+limitations:
+  - >-
+    Đây là mô tả phương pháp do người thực hiện tự khai báo; không công bố hệ
+    thống, mã nguồn, dữ liệu khách hàng, số lượng lỗi hoặc mức cải thiện.
+projectSlugs: []
+verification: >-
+  Case mô tả một phương pháp xử lý lỗi tổng quát và đã được rà soát để loại bỏ
+  thông tin riêng tư. Không có nguồn công khai để đối chiếu ví dụ cụ thể hoặc
+  kết quả định lượng.
+constraintsEn:
+  - >-
+    This case describes a general method. No system name, source code, customer
+    data, defect count, or improvement metric is published.
+limitationsEn:
+  - >-
+    This is a description of a general method. System names, source code,
+    customer data, defect counts, and quantified impact are not public.
+verificationEn: >-
+  This case describes a general debugging approach and was reviewed for private
+  information. No public source is available to verify a specific example or
+  quantitative outcome.
+roleAttribution: user-attested
+relatedCaseSlugs: []
+published: true
+publishedEn: true
 ---

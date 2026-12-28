@@ -35,8 +35,21 @@ function safeTag(name, attributes, closing) {
 }
 
 export function safeCmsMarkdown(value) {
+  const preservedCode = [];
+  const preserve = (code) => {
+    const marker = '\uE000CMS_SAFE_CODE_' + preservedCode.length + '\uE001';
+    preservedCode.push([marker, code]);
+    return marker;
+  };
+
+  // Keep literal code intact. CMS Markdown is rendered through an HTML-capable
+  // renderer, so prose still needs sanitizing, but shell/Python/config examples
+  // must retain characters such as <, { and } to remain runnable.
+  const protectedCode = String(value || '')
+    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, preserve)
+    .replace(/(`+)[^\n]*?\1/g, preserve);
   const preservedMarkup = [];
-  const source = String(value || '').replace(markupPattern, (...args) => {
+  const source = protectedCode.replace(markupPattern, (...args) => {
     const encodedSlash = args[1];
     const encodedName = args[2];
     const encodedAttributes = args[3];
@@ -58,5 +71,6 @@ export function safeCmsMarkdown(value) {
     .replace(/\\?\}/g, '&#125;');
 
   for (const [marker, safeMarkup] of preservedMarkup) markdown = markdown.replace(marker, safeMarkup);
+  for (const [marker, code] of preservedCode) markdown = markdown.replace(marker, code);
   return markdown;
 }

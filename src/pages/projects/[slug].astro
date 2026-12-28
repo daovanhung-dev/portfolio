@@ -21,14 +21,6 @@ const pageDescription = project.data.summary.slice(0, 155);
   <div class="page-shell">
     <header class:list={['detail-header', { 'detail-header--study2work': project.data.id === 'study2work' }]}>
       <a class="eyebrow-link" href={sitePath('/projects')}>← Dự án tiêu biểu</a>
-      {project.data.brandLogo && (
-        <div class="detail-header__brand">
-          <span class="detail-header__brand-mark">
-            <img src={siteAsset(project.data.brandLogo.file)} alt={project.data.brandLogo.alt} width={project.data.brandLogo.width} height={project.data.brandLogo.height} />
-          </span>
-          <span>{project.data.title}</span>
-        </div>
-      )}
       <h1>{project.data.title}</h1>
       <p class="page-lede">{project.data.summary}</p>
       <div class="detail-header__meta">

@@ -1,17 +1,26 @@
 ---
-{
-  "id": "privacy-boundaries",
-  "label": "Ranh giới dữ liệu local và dịch vụ AI",
-  "state": "partial",
-  "projectSlugs": [
-    "nanobio-local-cloud"
-  ],
-  "evidenceIds": [
-    "ev-nano-mobile"
-  ],
-  "labelEn": "Local data and AI service boundaries",
-  "summaryEn": "Distinguish local SQLite data flows from authenticated AI requests to a self-hosted FastAPI backend in NanoBioAI. This describes source architecture, not a production security assessment."
-}
+id: privacy-boundaries
+label: Kiểm thử và triển khai
+state: partial
+labelEn: Testing and deployment
+summary: >-
+  Tôi xây dựng trường hợp kiểm thử, phân tích lỗi và thiết lập môi trường triển
+  khai ứng dụng.
+summaryEn: >-
+  I design test cases, investigate defects, and configure application deployment
+  environments.
+description: >-
+  Trong NanoBioAI, các luồng dữ liệu local bằng SQLite được phân biệt với
+  request AI đã xác thực tới backend FastAPI tự host. Đây là mô tả ranh giới
+  kiến trúc trong source; chưa phải xác nhận chính sách bảo mật, cấu hình
+  production hoặc đánh giá quyền riêng tư.
+evidenceIds:
+  - ev-nano-mobile
+projectSlugs:
+  - nanobio-mobile
+descriptionEn: null
+published: true
+publishedEn: true
+slug: privacy-boundaries
 ---
-
 Trong NanoBioAI, SQLite lưu dữ liệu cục bộ, còn các yêu cầu AI đã xác thực được gửi tới backend FastAPI tự host. Mô tả này phản ánh ranh giới thể hiện trong mã nguồn, không xác nhận cấu hình production hay mức độ tuân thủ quyền riêng tư.

@@ -1,0 +1,142 @@
+---
+id: nano-local-cloud
+role: Technical Owner / Full-stack Developer
+slug: nano-local-cloud
+order: 1
+title: NanoBioAI · Dữ liệu trên thiết bị và dịch vụ AI
+result: >-
+  Mã nguồn thể hiện sự phân tách giữa dữ liệu lưu trên thiết bị và các yêu cầu
+  xử lý AI trên máy chủ.
+roleEn: Technical owner / Full-stack developer
+status: partial
+context: >-
+  Nabi kết hợp việc theo dõi bữa ăn và lịch sinh hoạt với các chức năng AI. Hai
+  nhóm này có yêu cầu khác nhau về nơi lưu trữ và xử lý dữ liệu.
+titleEn: NanoBioAI · On-device records and AI services
+approach:
+  - Dùng SQLite để lưu các bản ghi sinh hoạt trên thiết bị.
+  - Gửi yêu cầu AI qua FastAPI khi người dùng sử dụng chức năng tương ứng.
+  - 'Kiểm tra định dạng, kích thước ảnh và quyền tài khoản trước khi xử lý.'
+featured: true
+resultEn: >-
+  The source code separates records stored on the device from AI requests
+  processed by the backend.
+contextEn: >-
+  Nabi combines meal and routine tracking with AI features. These workflows have
+  different storage and processing requirements.
+decisions:
+  - decision: >-
+      Giữ dữ liệu nghiệp vụ cốt lõi ở SQLite và tách request AI sang API
+      backend.
+    rationale: >-
+      Cách tổ chức này tách persistence trên mobile khỏi provider inference,
+      đồng thời cho phép kiểm soát auth và cấu hình model ở backend.
+    attribution: source-backed
+    evidenceIds:
+      - ev-nano-local-data
+      - ev-nano-ai-client
+  - decision: >-
+      Dùng OllamaClient phía FastAPI để giới hạn inference và không trả nội dung
+      bị cắt như câu trả lời hoàn chỉnh.
+    rationale: >-
+      Source đặt giới hạn context/output/thời gian và phân loại truncation thành
+      lỗi riêng; test source bao phủ các phản hồi dừng do giới hạn.
+    attribution: source-backed
+    evidenceIds:
+      - ev-nano-ollama-source
+      - ev-nano-test-contract
+  - decision: >-
+      Đặt phân tích ảnh thực phẩm trên endpoint vision có kiểm soát entitlement
+      và cấu hình.
+    rationale: >-
+      Ảnh được kiểm tra định dạng/kích thước; endpoint chỉ xử lý khi vision được
+      bật và tài khoản có gói phù hợp.
+    attribution: source-backed
+    evidenceIds:
+      - ev-nano-ai-client
+      - ev-nano-api-routes
+approachEn:
+  - Store activity records on the device with SQLite.
+  - Send AI requests through FastAPI when a user opens a related feature.
+  - 'Check image format, size, and account permissions before processing.'
+constraints:
+  - >-
+    Giữ các luồng dữ liệu cốt lõi gắn với SQLite trên thiết bị, nhưng không mô
+    tả model AI là inference on-device.
+  - >-
+    Đưa tác vụ AI cá nhân hóa qua API có xác thực; cấu hình model, entitlement
+    và trạng thái backend ảnh hưởng đến khả năng dùng tính năng.
+  - >-
+    Giữ ranh giới wellness rõ ràng và không đưa ra tuyên bố hiệu quả sức khỏe
+    hoặc clinical outcome.
+decisionsEn:
+  - decision: >-
+      Keep core product data in SQLite and route AI requests through a backend
+      API.
+    rationale: >-
+      This separates mobile persistence from inference providers and lets the
+      backend manage authentication and model configuration.
+  - decision: Use an Ollama client in FastAPI with explicit inference limits.
+    rationale: >-
+      Source applies context, output, and time limits and treats truncated
+      output as a distinct response; source tests cover limit-related stops.
+  - decision: >-
+      Keep food image analysis behind a vision endpoint with configuration and
+      entitlement checks.
+    rationale: >-
+      The endpoint checks image format and size and requires vision
+      configuration and an eligible account before calling the model.
+evidenceIds:
+  - ev-nanobio-role
+  - ev-nano-mobile
+  - ev-nano-local-data
+  - ev-nano-ai-client
+  - ev-nano-backend
+  - ev-nano-api-routes
+  - ev-nano-ollama-source
+  - ev-nano-test-contract
+  - ev-nanobio-play-store
+limitations:
+  - >-
+    Portfolio audit đối chiếu source tại
+    d867cd134fd03635022af306229d8a0c3ef64c8e và listing Google Play; chưa chạy
+    app, backend tests, thiết bị hoặc API production.
+  - >-
+    AI text yêu cầu đăng nhập; quét ảnh yêu cầu cấu hình vision và gói phù hợp.
+    Khả năng phục vụ thực tế phụ thuộc môi trường backend.
+  - 'NanoBioAI hỗ trợ wellness, không đưa ra chẩn đoán hoặc điều trị y tế.'
+projectSlugs:
+  - nanobio-mobile
+verification: >-
+  Đã rà soát mã nguồn ứng dụng và backend. Hiệu năng và chất lượng dịch vụ
+  production chưa được đánh giá độc lập.
+constraintsEn:
+  - >-
+    Keep core application data in SQLite on the device without describing AI
+    models as on-device inference.
+  - >-
+    Route personalized AI tasks through authenticated APIs; model configuration,
+    entitlements, and backend status affect availability.
+  - >-
+    Keep the product within wellness and avoid health outcome or clinical
+    claims.
+limitationsEn:
+  - >-
+    Source and the Google Play listing were reviewed; the application, backend
+    tests, devices, and production API were not run or checked in this portfolio
+    audit.
+  - >-
+    AI text requires sign-in; image analysis depends on vision configuration and
+    account entitlements. Service availability depends on the backend
+    environment.
+  - >-
+    NanoBioAI supports wellness and does not provide medical diagnosis or
+    treatment.
+verificationEn: >-
+  The application and backend source have been reviewed. Production performance
+  and service quality have not been independently evaluated.
+roleAttribution: mixed
+relatedCaseSlugs: []
+published: true
+publishedEn: true
+---

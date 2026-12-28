@@ -1,0 +1,12 @@
+---
+import SiteLayout from '../../../components/SiteLayout.astro';
+import { sitePath } from '../../../utils/paths';
+const target = sitePath('/en/experience/fpt/');
+---
+<SiteLayout title="FPT experience — Đào Văn Hùng" description="Professional experience at FPT Software." route="/en/experience/fpt/" noindex redirectTo={target}>
+  <div class="page-shell page-intro">
+    <h1 class="page-title">The FPT experience page has been updated</h1>
+    <p class="page-lede">The roles at FPT Software are now presented together in one experience profile.</p>
+    <a class="button button--primary" href={target}>View the FPT Software experience <span aria-hidden="true">→</span></a>
+  </div>
+</SiteLayout>

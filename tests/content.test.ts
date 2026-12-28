@@ -98,6 +98,22 @@ describe('portfolio content model', () => {
     expect(markdown).not.toContain('javascript:');
     expect(markdown).toContain('&#123;expression&#125;');
   });
+
+  it('keeps fenced and inline technical examples executable', () => {
+    const markdown = safeCmsMarkdown(
+      'Keep prose safe: <script>alert(1)</script>.\n\n' +
+      '~~~bash\nsudo tee file.conf <<\'CFG\'\nserver {\n  return {"ok": true};\n}\nCFG\n~~~\n\n' +
+      'Inline examples: `x < 3` and ``return {"ok": true}``. [unsafe](javascript:alert(1))',
+    );
+
+    expect(markdown).toContain('sudo tee file.conf <<\'CFG\'');
+    expect(markdown).toContain('server {');
+    expect(markdown).toContain('return {"ok": true};');
+    expect(markdown).toContain('`x < 3`');
+    expect(markdown).toContain('``return {"ok": true}``');
+    expect(markdown).toContain('&lt;script>alert(1)&lt;/script>');
+    expect(markdown).not.toContain('javascript:');
+  });
 });
 
 describe('GitHub Pages paths', () => {

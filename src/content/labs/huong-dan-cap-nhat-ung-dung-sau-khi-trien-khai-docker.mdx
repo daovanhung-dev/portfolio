@@ -1,0 +1,270 @@
+---
+id: huong-dan-cap-nhat-ung-dung-sau-khi-trien-khai-docker
+state: planned
+title: Hướng dẫn cập nhật ứng dụng sau khi triển khai Docker
+topics:
+  - Docker
+  - Docker Image
+  - Docker Container
+  - Docker Compose
+  - SSH
+  - SCP
+  - Deployment
+  - Version Control
+  - Rollback
+  - Database Migration
+  - DevOps
+titleEn: Update an application after Docker deployment
+writtenOn: '2026-12-12'
+description: >-
+  Hướng dẫn cập nhật source code, build Docker Image phiên bản mới, chuyển Image
+  lên Server thông qua SSH, thay thế Container và rollback khi xảy ra lỗi mà vẫn
+  bảo toàn dữ liệu hiện có.
+evidenceIds:
+  - ev-portfolio-source
+limitations:
+  - Chỉ áp dụng cho môi trường Linux.
+  - Yêu cầu Docker được cài đặt trên máy Development và Server.
+  - Yêu cầu kết nối SSH giữa hai máy.
+  - Docker Image phải tương thích với kiến trúc CPU của Server.
+  - Không sử dụng Docker Registry để phân phối Image.
+  - Không bao gồm quy trình CI/CD tự động.
+  - Không bao gồm hướng dẫn thực hiện Database Migration.
+  - Không bao gồm quy trình sao lưu và khôi phục Database.
+  - Không đảm bảo Zero-Downtime Deployment.
+descriptionEn: >-
+  Build and transfer a new image, replace the running container, and outline a
+  rollback path that preserves existing data.
+published: true
+publishedEn: true
+slug: huong-dan-cap-nhat-ung-dung-sau-khi-trien-khai-docker
+limitationsEn:
+  - >-
+    This is a procedural learning guide. The listed steps are not evidence of a
+    production deployment.
+---
+# HƯỚNG DẪN CẬP NHẬT ỨNG DỤNG SAU KHI TRIỂN KHAI DOCKER
+
+## 1. Tổng quan
+
+Sau khi ứng dụng được triển khai bằng Docker, mỗi khi source code thay đổi, chúng ta có thể build Docker Image phiên bản mới, chuyển Image lên Server và thay thế Container đang hoạt động.
+
+Quá trình này không yêu cầu cài đặt lại môi trường hoặc build source code trực tiếp trên Server.
+
+Quy trình cập nhật:
+
+```text
+Update Source Code
+    → Build New Image
+    → Docker Save
+    → SCP (SSH)
+    → Docker Load
+    → Replace Container
+    → Verify
+```
+
+## 2. Build Docker Image phiên bản mới
+
+Thực hiện tại máy Development sau khi hoàn thành việc cập nhật source code:
+
+```bash
+docker build -t my-app:2.0 .
+```
+
+Kiểm tra Image:
+
+```bash
+docker images
+```
+
+Sử dụng tag theo phiên bản giúp quản lý lịch sử cập nhật và hỗ trợ rollback khi xảy ra lỗi.
+
+## 3. Đóng gói Docker Image
+
+Đóng gói Image thành file `.tar`:
+
+```bash
+docker save -o my-app-v2.tar my-app:2.0
+```
+
+Nén Image để giảm dung lượng truyền tải:
+
+```bash
+gzip -k my-app-v2.tar
+```
+
+Tạo checksum để kiểm tra tính toàn vẹn:
+
+```bash
+sha256sum my-app-v2.tar.gz > my-app-v2.tar.gz.sha256
+```
+
+## 4. Chuyển Image lên Server qua SSH
+
+Tạo thư mục triển khai trên Server:
+
+```bash
+ssh username@server-ip "mkdir -p ~/deploy"
+```
+
+Thực hiện tại máy Development:
+
+```bash
+scp my-app-v2.tar.gz my-app-v2.tar.gz.sha256 \
+    username@server-ip:~/deploy/
+```
+
+Kết nối Server:
+
+```bash
+ssh username@server-ip
+cd ~/deploy
+```
+
+## 5. Nạp Docker Image mới
+
+Kiểm tra tính toàn vẹn của file:
+
+```bash
+sha256sum -c my-app-v2.tar.gz.sha256
+```
+
+Nếu checksum hợp lệ, tiến hành nạp Image:
+
+```bash
+docker load -i my-app-v2.tar.gz
+```
+
+Kiểm tra danh sách Image:
+
+```bash
+docker images
+```
+
+## 6. Cập nhật Container
+
+### 6.1. Sử dụng Docker Run
+
+Dừng và xóa Container cũ:
+
+```bash
+docker stop my-app
+docker rm my-app
+```
+
+Khởi chạy Container bằng Image mới:
+
+```bash
+docker run -d \
+    --name my-app \
+    --restart unless-stopped \
+    -p 127.0.0.1:8000:8000 \
+    my-app:2.0
+```
+
+Cần giữ nguyên các cấu hình Environment, Volume, Network và Port Mapping của Container trước đó nếu có.
+
+### 6.2. Sử dụng Docker Compose
+
+Cập nhật phiên bản Image trong file `compose.yaml`:
+
+```yaml
+services:
+  app:
+    image: my-app:2.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+```
+
+Đối với hệ thống đang hoạt động, chỉ thay đổi trường `image` và giữ nguyên các cấu hình còn lại.
+
+Khởi chạy lại Container ứng dụng:
+
+```bash
+docker compose up -d --no-deps --pull never app
+```
+
+Docker Compose sẽ thay thế Container cũ bằng Container sử dụng Image mới mà không cần khởi động lại các dịch vụ phụ thuộc.
+
+## 7. Kiểm tra sau khi cập nhật
+
+Kiểm tra trạng thái Container:
+
+```bash
+docker compose ps
+```
+
+Kiểm tra log ứng dụng:
+
+```bash
+docker compose logs --tail=100 app
+```
+
+Kiểm tra khả năng phản hồi của ứng dụng:
+
+```bash
+curl -fsS http://127.0.0.1:8000
+```
+
+Giám sát tài nguyên:
+
+```bash
+docker stats
+```
+
+Đối với Docker Run, sử dụng `docker ps` và `docker logs my-app` để kiểm tra Container.
+
+## 8. Rollback khi xảy ra lỗi
+
+Rollback là quá trình khôi phục ứng dụng về phiên bản ổn định trước đó.
+
+Cập nhật lại Image trong `compose.yaml`:
+
+```yaml
+image: my-app:1.0
+```
+
+Khởi chạy lại Container:
+
+```bash
+docker compose up -d --no-deps --pull never app
+```
+
+Cần giữ lại Image phiên bản trước để có thể rollback. Nếu phiên bản mới đã thay đổi schema Database, cần kiểm tra khả năng tương thích trước khi rollback.
+
+## 9. Cập nhật hệ thống có nhiều Container
+
+Đối với hệ thống sử dụng Backend, PostgreSQL, Redis hoặc các dịch vụ độc lập, chỉ cần cập nhật Image của thành phần có thay đổi.
+
+| Nội dung thay đổi | Build Backend | Build Database |
+|---|---|---|
+| Cập nhật source code | Có | Không |
+| Thêm API | Có | Không |
+| Sửa lỗi nghiệp vụ | Có | Không |
+| Thêm thư viện | Có | Không |
+| Thay đổi schema Database | Tùy trường hợp | Không, sử dụng Migration |
+| Nâng cấp Database | Tùy trường hợp | Sử dụng Image mới |
+
+Việc tách Backend và Database thành các Container độc lập giúp giảm thời gian triển khai và hạn chế ảnh hưởng đến các dịch vụ không thay đổi.
+
+## 10. Lưu ý khi triển khai thực tế
+
+- Không lưu dữ liệu quan trọng trong writable layer của Container.
+- Sử dụng Docker Volume để duy trì dữ liệu.
+- Không xóa Database Volume khi cập nhật ứng dụng.
+- Không đóng gói mật khẩu, API Key hoặc JWT Secret vào Image.
+- Giữ nguyên các thông tin xác thực cần thiết giữa các phiên bản.
+- Sử dụng Database Migration để quản lý thay đổi schema.
+- Sao lưu Database trước khi thực hiện Migration.
+- Đánh phiên bản Image để hỗ trợ quản lý và rollback.
+- Kiểm tra ứng dụng sau mỗi lần cập nhật.
+- Không sử dụng `docker compose down -v` khi cần giữ dữ liệu.
+- Việc thay thế Container đơn lẻ có thể gây gián đoạn dịch vụ.
+- Sử dụng `sudo` nếu tài khoản hiện tại chưa có quyền thực thi Docker.
+
+## 11. Kết luận
+
+Docker cho phép cập nhật ứng dụng bằng cách thay thế Container thông qua Image phiên bản mới mà không cần cấu hình lại toàn bộ môi trường thực thi.
+
+Khi kết hợp Docker Compose, Docker Volume, Database Migration và quản lý phiên bản Image, quá trình cập nhật trở nên đơn giản, có khả năng kiểm soát và hạn chế ảnh hưởng đến dữ liệu hiện có.

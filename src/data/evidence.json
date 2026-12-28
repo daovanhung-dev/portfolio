@@ -384,7 +384,7 @@
     "id": "ev-fpt-role",
     "kind": "user-attested",
     "observedAt": "2026-11-01",
-    "note": "FPT role, dates, phase-specific stacks, and contributions are user-attested. Intern: Flask, Python, PostgreSQL, Vue.js; 50 DD API/17 screens, 50 UTC API/17 screens, 24 UTR API/8 screens, and design/implementation of 20 APIs/5 screens. Fresher: FastAPI, Python, Angular, PostgreSQL; 10 DD API/3 screens and design/implementation of 30 APIs/15 screens. Study2Work is an architecture reference only, not source evidence for FPT.",
+    "note": "FPT role, employment dates, phase-specific technology stacks, and assigned contributions are user-attested. Supplied records contain inconsistent counts across design, implementation, and testing. The public portfolio therefore uses qualitative wording and does not add the counts together. Study2Work is an architecture reference only, not source evidence for FPT.",
     "publicSafe": true
   },
   {

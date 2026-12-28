@@ -9,6 +9,11 @@ interface Props {
       category: string;
       filterGroup: string;
       summary: string;
+      summaryEn?: string;
+      titleEn?: string;
+      categoryEn?: string;
+      role: string;
+      roleEn?: string;
       status: string;
       period?: string;
       stack: string[];
@@ -18,10 +23,15 @@ interface Props {
       gallery?: { file: string; alt: string; caption: string }[];
     };
   };
+  isEnglish?: boolean;
 }
 
-const { project } = Astro.props;
+const { project, isEnglish = false } = Astro.props;
 const cover = project.data.coverImage ?? project.data.gallery?.[0];
+const title = isEnglish ? project.data.titleEn ?? project.data.title : project.data.title;
+const category = isEnglish ? project.data.categoryEn ?? 'Selected work' : project.data.category;
+const role = isEnglish ? project.data.roleEn ?? project.data.role : project.data.role;
+const summary = isEnglish ? project.data.summaryEn ?? project.data.summary : project.data.summary;
 ---
 
 <article class="project-card" data-project-card data-category={project.data.filterGroup}>
@@ -30,24 +40,20 @@ const cover = project.data.coverImage ?? project.data.gallery?.[0];
       <img src={siteAsset(cover.file)} alt={cover.alt} width={project.data.coverImage?.width ?? 698} height={project.data.coverImage?.height ?? 1600} loading="lazy" decoding="async" />
     </a>
   )}
-  {project.data.brandLogo && (
-    <a class="project-card__brand" href={sitePath('/projects/' + project.id)} aria-label={'Xem dự án ' + project.data.title}>
-      <img src={siteAsset(project.data.brandLogo.file)} alt={project.data.brandLogo.alt} width={project.data.brandLogo.width} height={project.data.brandLogo.height} loading="lazy" decoding="async" />
-      <span>{project.data.title}</span>
-    </a>
-  )}
   <div class="project-card__top">
-    <span class="eyebrow">{project.data.category}</span>
+    {project.data.brandLogo && <img class="project-card__logo" src={siteAsset(project.data.brandLogo.file)} alt="" width={project.data.brandLogo.width} height={project.data.brandLogo.height} loading="lazy" decoding="async" />}
+    <span class="eyebrow">{category}</span>
     {project.data.period && <span class="project-card__period">{project.data.period}</span>}
   </div>
-  <h2><a href={sitePath('/projects/' + project.id)}>{project.data.title}<span aria-hidden="true"> ↗</span></a></h2>
-  <p>{project.data.summary}</p>
-  <div class="tag-list" aria-label="Công nghệ chính">
+  <h2><a href={sitePath((isEnglish ? '/en/projects/' : '/projects/') + project.id)}>{title}</a></h2>
+  <p class="project-card__role">{role}</p>
+  <p>{summary}</p>
+  <div class="tag-list" aria-label={isEnglish ? 'Key technologies' : 'Công nghệ chính'}>
     {project.data.stack.slice(0, 4).map((tag) => <span class="tag">{tag}</span>)}
   </div>
   <div class="project-card__bottom">
     <div class="project-card__actions">
-      <a class="text-link" href={sitePath('/projects/' + project.id)}>Xem chi tiết <span aria-hidden="true">→</span></a>
+      <a class="text-link" href={sitePath((isEnglish ? '/en/projects/' : '/projects/') + project.id)}>{isEnglish ? 'View project' : 'Xem dự án'} <span aria-hidden="true">→</span></a>
       {project.data.storeUrl && (
         <a class="text-link" href={project.data.storeUrl} target="_blank" rel="noreferrer">Google Play <span aria-hidden="true">↗</span></a>
       )}

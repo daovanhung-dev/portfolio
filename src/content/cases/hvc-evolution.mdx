@@ -1,0 +1,95 @@
+---
+id: hvc-evolution
+role: Fullstack Developer
+slug: hvc-evolution
+order: 3
+title: HVC Education · Tổ chức lớp và theo dõi tiến độ học tập
+result: >-
+  Mô hình dữ liệu cho phép xem các bản ghi điểm danh, nhận xét và chấm công theo
+  từng buổi.
+roleEn: Fullstack Developer
+status: partial
+context: >-
+  Lịch định kỳ cho biết thời điểm lớp dự kiến diễn ra. Điểm danh, nhận xét và
+  chấm công cần được gắn với buổi học cụ thể.
+titleEn: HVC Education · Modeling classes and sessions
+approach:
+  - >-
+    Lần theo luồng từ route giao diện đến truy vấn, command, RPC và Edge
+    Function.
+  - 'Liên kết điểm danh, nhận xét và chấm công với buổi học tương ứng.'
+  - Đối chiếu các kiểm tra quyền dữ liệu ở PostgreSQL và dịch vụ Supabase.
+featured: true
+resultEn: >-
+  The data model allows attendance, feedback, and time records to be viewed by
+  session.
+contextEn: >-
+  A recurring schedule describes when a class is expected. Attendance, feedback,
+  and timekeeping belong to a specific session.
+decisions: []
+approachEn:
+  - 'Traced interface routes through queries, commands, RPCs, and Edge Functions.'
+  - >-
+    Associated attendance, feedback, and timekeeping with the relevant class
+    session.
+  - Reviewed database access checks in PostgreSQL and Supabase services.
+constraints:
+  - Chỉ mô tả phiên bản Vue và Supabase hiện có trong repository edu_center.
+  - >-
+    Không trình bày ClassMonth, học phí, payroll hoặc kế toán cũ như nghiệp vụ
+    app hiện hành.
+  - Mã nguồn chưa xác nhận runtime Supabase hoặc việc triển khai production.
+evidenceIds:
+  - ev-hvc-role
+  - ev-hvc-vue-source
+limitations:
+  - >-
+    Runtime Supabase, triển khai production và nghiệm thu end-to-end chưa được
+    xác minh.
+  - >-
+    Các repository HVC đời trước được giữ làm tư liệu riêng; tính năng của chúng
+    không được chuyển sang edu_center.
+projectSlugs:
+  - hvc-evolution
+verification: >-
+  Nội dung được đối chiếu với mã nguồn Vue và Supabase. Hoạt động trên môi
+  trường triển khai chưa được xác minh.
+constraintsEn:
+  - >-
+    The current public source reviewed for this case is the Vue and Supabase
+    implementation in the edu_center repository.
+  - >-
+    Historical ClassMonth, tuition, payroll, and accounting modules are outside
+    the current application scope.
+  - >-
+    The source review does not establish remote Supabase runtime or production
+    deployment.
+limitationsEn:
+  - >-
+    Supabase runtime, production deployment, and end-to-end acceptance were not
+    verified.
+  - >-
+    Earlier HVC repositories remain separate historical references; their
+    features are not attributed to the current edu_center application.
+verificationEn: >-
+  Reviewed the public edu_center main snapshot at
+  77256fc906eb83bcb9e18e9b5036491f4a635f57, including the README, implementation
+  overview, Vue application, services, and migrations. This was a source review;
+  the application and remote Supabase services were not run or checked during
+  this update.
+roleAttribution: mixed
+relatedCaseSlugs: []
+published: true
+publishedEn: true
+---
+## Bối cảnh
+
+edu_center tập trung theo dõi hoạt động học tập qua lớp, lịch và từng buổi học. Các vai trò Admin, giáo viên và học sinh có luồng riêng trên ứng dụng.
+
+## Cách tiếp cận
+
+Tôi đối chiếu đường đi của dữ liệu từ route và service Vue tới Supabase, rồi kiểm tra migration cho các thao tác cần quyền cao. Cách trình bày giữ membership, lịch lặp, buổi học, hồ sơ học tập và chấm công trong cùng phạm vi source hiện tại mà không mang chức năng lịch sử của repository khác sang.
+
+## Phạm vi
+
+Repository có source cho điểm danh và đánh giá theo buổi, video bài học, hỏi AI theo nội dung bài được chọn, cùng yêu cầu chấm công giáo viên. Đây là trạng thái source; runtime và triển khai chưa được kiểm chứng trong lần rà soát này.

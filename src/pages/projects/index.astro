@@ -6,7 +6,14 @@ import ProjectCard from '../../components/ProjectCard.astro';
 const projects = (await getCollection('projects')).filter((project) => project.data.published && project.data.featured)
   .sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)
     || a.data.title.localeCompare(b.data.title, 'vi'));
-const categories = [...new Set(projects.map((project) => project.data.filterGroup))].sort((a, b) => a.localeCompare(b, 'vi'));
+const categoryOrder = ['system-design', 'application-development', 'device-software'];
+const availableCategories = new Set(projects.map((project) => project.data.filterGroup));
+const categories = categoryOrder.filter((category) => availableCategories.has(category));
+const categoryLabels: Record<string, string> = {
+  'system-design': 'Thiết kế hệ thống',
+  'application-development': 'Phát triển ứng dụng',
+  'device-software': 'Phần mềm trên thiết bị',
+};
 ---
 
 <SiteLayout title="Dự án tiêu biểu — Đào Văn Hùng" description="Các dự án được chọn của Đào Văn Hùng trong backend, dữ liệu, ứng dụng di động và AI trên thiết bị.">
@@ -14,15 +21,15 @@ const categories = [...new Set(projects.map((project) => project.data.filterGrou
     <header class="page-intro">
       <span class="eyebrow">Hồ sơ năng lực</span>
       <h1 class="page-title">Dự án tiêu biểu</h1>
-      <p class="page-lede">Một nhóm dự án thể hiện kinh nghiệm về API và hệ thống, ứng dụng di động, dữ liệu local và AI trên thiết bị. Mỗi hồ sơ nêu rõ vai trò, bằng chứng và giới hạn kiểm chứng.</p>
+      <p class="page-lede">Một số sản phẩm tôi đã tham gia phát triển với những vai trò và trách nhiệm khác nhau. Mỗi trang trình bày phạm vi công việc và mức độ đã được kiểm chứng.</p>
     </header>
     <div class="filter-bar" data-filter-bar hidden role="group" aria-label="Lọc dự án">
-      <span class="filter-label">Lọc theo lĩnh vực</span>
+      <span class="filter-label">Lọc dự án</span>
       <button class="filter-button" type="button" data-filter="all" aria-pressed="true">Tất cả</button>
-      {categories.map((category) => <button class="filter-button" type="button" data-filter={category} aria-pressed="false">{category}</button>)}
+      {categories.map((category) => <button class="filter-button" type="button" data-filter={category} aria-pressed="false">{categoryLabels[category] ?? category}</button>)}
     </div>
     <p class="visually-hidden" data-filter-status aria-live="polite"></p>
-    <div class="grid project-grid" data-project-list>
+    <div class="grid project-grid project-catalog-grid" data-project-list>
       {projects.map((project) => <ProjectCard project={project} />)}
     </div>
   </div>
@@ -36,9 +43,17 @@ const categories = [...new Set(projects.map((project) => project.data.filterGrou
 
   if (filterBar && filterButtons.length && projectCards.length) {
     filterBar.hidden = false;
+    const requestedFilter = new URL(window.location.href).searchParams.get('group') ?? 'all';
+    const initialFilter = [...filterButtons].some((button) => button.dataset.filter === requestedFilter) ? requestedFilter : 'all';
     filterButtons.forEach((button) => {
+      const selected = button.dataset.filter === initialFilter;
+      button.setAttribute('aria-pressed', String(selected));
+      if (selected) projectCards.forEach((card) => { card.hidden = initialFilter !== 'all' && card.dataset.category !== initialFilter; });
       button.addEventListener('click', () => {
         const selected = button.dataset.filter ?? 'all';
+        const url = new URL(window.location.href);
+        if (selected === 'all') url.searchParams.delete('group'); else url.searchParams.set('group', selected);
+        window.history.replaceState({}, '', url);
         filterButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
         let visible = 0;
         projectCards.forEach((card) => {

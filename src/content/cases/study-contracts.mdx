@@ -1,0 +1,207 @@
+---
+id: study-contracts
+role: Tech Lead / Full-stack Developer
+slug: study-contracts
+order: 2
+title: Study2Work · Thiết kế API và phạm vi triển khai
+result: >-
+  Việc đối chiếu phân biệt thiết kế, mã nguồn và luồng được kiểm tra trực tiếp.
+  Trong snapshot ngày 30/10/2026, API #99–103 mới có thiết kế chi tiết. Ngày
+  21/12/2026, Study Web được kiểm tra ở luồng đăng nhập, hồ sơ học viên và đăng
+  xuất.
+roleEn: Tech Lead / Full-stack Developer
+status: partial
+context: >-
+  Study2Work gồm nhiều ứng dụng và dịch vụ phát triển song song. Nhóm cần thống
+  nhất dữ liệu trao đổi và trách nhiệm của từng thành phần.
+titleEn: Study2Work · API design and implementation scope
+approach:
+  - >-
+    Xác định dữ liệu đầu vào, kết quả, phân quyền và trường hợp ngoại lệ cho
+    từng chức năng.
+  - Đối chiếu API contract với route và module đã có trong source.
+  - >-
+    Ghi riêng chức năng ở mức thiết kế, thử nghiệm hoặc đã được quan sát trực
+    tiếp.
+featured: true
+resultEn: >-
+  The review distinguished design, source, and workflows observed directly. APIs
+  99–103 had detailed designs only in the October 30, 2026 snapshot. On December
+  21, 2026, sign-in, learner profile, and sign-out were checked on Study Web.
+contextEn: >-
+  Study2Work spans multiple applications and services developed in parallel. The
+  team needed clear data contracts and component responsibilities.
+decisions:
+  - decision: Nối học tập với nghề nghiệp làm product vision.
+    rationale: >-
+      Định hướng sản phẩm tập trung vào việc chuyển kiến thức và thực hành thành
+      bằng chứng năng lực có thể dùng trong hồ sơ nghề nghiệp; đây là target
+      chưa wired.
+    attribution: user-attested
+    evidenceIds:
+      - ev-study-contracts
+  - decision: >-
+      Tách monorepo theo domain và deployable thay vì mô tả như một backend đơn
+      nhất.
+    rationale: >-
+      Repository có Study, Work, Mobile, AI và DB Admin với công nghệ, mức
+      source và ranh giới dữ liệu khác nhau.
+    attribution: source-backed
+    evidenceIds:
+      - ev-study-api-source
+      - ev-work-api-source
+      - ev-work-web-source
+      - ev-study-web-source
+      - ev-db-admin-source
+  - decision: 'Giữ API #99–103 ở trạng thái DD cho đến khi có route source.'
+    rationale: >-
+      Tài liệu contract/Detail Design không thay thế implementation; các mapping
+      action, audit, metric và export còn những câu hỏi riêng trong DD.
+    attribution: source-backed
+    evidenceIds:
+      - ev-study-contracts
+  - decision: 'Gắn nhãn riêng role, design, source, runtime và deployment.'
+    rationale: >-
+      Tôi dẫn dắt vai trò TechLead; source review thể hiện package, route và
+      trạng thái tại snapshot, còn runtime và production acceptance chưa được
+      kiểm chứng.
+    attribution: audit-scope
+    evidenceIds:
+      - ev-study-role
+      - ev-study-api-source
+      - ev-study-screen-design
+approachEn:
+  - 'Define inputs, outputs, permissions, and exception cases for each feature.'
+  - Compare API contracts with routes and modules present in source.
+  - >-
+    Label design-stage, experimental, and directly observed workflows
+    separately.
+constraints:
+  - >-
+    Dự án là monorepo nhóm, có nhiều deployable với trạng thái không đồng nhất;
+    không được suy một package sang package khác.
+  - >-
+    API catalog, DD, diagram, source route, test và runtime là các loại bằng
+    chứng khác nhau.
+  - >-
+    Free learning, AI-assisted CV/JD, tutoring, workforce training và Study–Work
+    integration là product vision, chưa phải trạng thái production.
+  - >-
+    Demo live chỉ xác nhận luồng đăng nhập và hồ sơ Học viên; chưa có bằng chứng
+    cho quy trình end-to-end từ Study sang Work.
+decisionsEn:
+  - decision: Treat learning-to-career as product direction.
+    rationale: >-
+      The vision turns practice into evidence for a career profile; the target
+      integration was not wired or accepted.
+  - decision: Describe the monorepo by domain and deployable.
+    rationale: >-
+      Study, Work, Mobile, AI, and DB Admin have different technology, source,
+      and data boundaries.
+  - decision: 'Keep API #99–103 at design status until routes exist in source.'
+    rationale: >-
+      A contract or detail design does not replace implementation; several
+      action, audit, metric, and export questions remained in the design
+      snapshot.
+  - decision: 'Label role, design, source, runtime, and deployment evidence separately.'
+    rationale: >-
+      My technical lead role is described in project materials. Source review
+      shows package and route state; runtime behavior and production acceptance
+      were outside this review.
+evidenceIds:
+  - ev-study-role
+  - ev-study-brand-source
+  - ev-study-demo-runtime
+  - ev-study-api-source
+  - ev-study-contracts
+  - ev-work-api-source
+  - ev-work-web-source
+  - ev-study-web-source
+  - ev-study-screen-design
+  - ev-work-mobile-source
+  - ev-work-mobile-design
+  - ev-ai-api-source
+  - ev-db-admin-source
+limitations:
+  - >-
+    Snapshot develop có route cho 66 Study API IDs; API #99–103 có tài liệu DD
+    nhưng chưa có route source tại commit được ghi nhận.
+  - >-
+    Work API có 21 HTTP operations trong source; source presence không chứng
+    minh runtime hoặc client/server acceptance end-to-end.
+  - >-
+    83 Study surfaces và 45 Work Mobile views là tài liệu thiết kế. Study–Work
+    chưa wired; Work Mobile là prototype, AI API thử nghiệm. Study Web và DB
+    Admin được đối chiếu trên main; DB Admin local-only và vắng trong cây apps/
+    của develop.
+  - >-
+    Kiểm tra live chỉ bao phủ đăng nhập, hồ sơ Học viên và đăng xuất; danh sách
+    khóa học công khai hiện trống. Không có kiểm tra live cho Work, AI, hạ tầng
+    dữ liệu hoặc tích hợp Study–Work.
+  - >-
+    Phần mô tả vai trò và đóng góp từ discovery đến deployment dựa trên trải
+    nghiệm trực tiếp của tôi. Source của monorepo hỗ trợ đối chiếu cấu trúc,
+    không xác định tác giả từng phần.
+projectSlugs:
+  - study2work
+verification: >-
+  Kết quả được giới hạn theo branch, commit và ngày quan sát ghi trong hồ sơ dự
+  án. Tích hợp Study–Work và hoạt động end-to-end chưa được xác nhận.
+constraintsEn:
+  - >-
+    The project is a team monorepo with deployables at different stages;
+    evidence from one package does not establish another package.
+  - >-
+    API catalogs, design documents, diagrams, source routes, tests, and runtime
+    checks are distinct evidence types.
+  - >-
+    Free learning, AI-assisted CV/JD features, tutoring, workforce training, and
+    Study–Work integration remain product vision rather than verified production
+    behavior.
+  - >-
+    The live check covered sign-in and the student profile only; it did not
+    verify an end-to-end Study to Work process.
+limitationsEn:
+  - >-
+    The develop snapshot had routes for 66 Study API IDs; API #99–103 had design
+    documents but no route source in that snapshot.
+  - >-
+    The Work API source contained 21 HTTP operations; this does not prove
+    runtime or end-to-end acceptance.
+  - >-
+    83 Study surfaces and 45 Work Mobile views are design documentation.
+    Study–Work was not integrated; Work Mobile was a prototype, the AI API
+    experimental, and DB Admin local-only.
+  - >-
+    The live check covered sign-in, student profile, and sign-out only; public
+    courses were unavailable. Work, AI, data infrastructure, and cross-product
+    integration were not checked live.
+  - >-
+    My role and contribution descriptions reflect my participation. The monorepo
+    confirms product structure but does not identify the author of every
+    component.
+verificationEn: >-
+  Findings are limited to the branches, commits, and observation dates recorded
+  on the project page. Study–Work integration and end-to-end operation have not
+  been verified.
+roleAttribution: user-attested
+relatedCaseSlugs: []
+published: true
+publishedEn: true
+---
+## Từ định hướng sản phẩm đến kiến trúc
+
+Luồng mục tiêu của Study2Work là **Learn → Practice → Evidence → Career Profile/CV → Jobs → Applications → Hiring Workflow**. Study và Work hiện có source theo từng package, nhưng bước chia sẻ evidence giữa hai domain vẫn là target kiến trúc, chưa được nối hoặc nghiệm thu.
+
+Kiến trúc repository gồm Study Web (Vue), Study API (FastAPI), Work Web (React), Work API (Express/Prisma), Work Mobile (Flutter), AI API (FastAPI/Ollama) và hai package DB Admin (Angular/FastAPI). Tám package này được tổng hợp từ hai snapshot: phần lớn ở `develop`; Study Web và DB Admin được đối chiếu trên default `main`. Chúng có mức hoàn thiện khác nhau và không phải tám dịch vụ production trong cùng một snapshot.
+
+## Đóng góp và trạng thái source
+
+- Tôi coding codebase và các API #1–8, #48–103. Router source tại snapshot `develop` có route cho 66 Study API IDs; #99–103 hiện ở mức DD, chưa có route trong snapshot này.
+- Work API có 21 HTTP operations trong source; điều này không chứng minh mọi màn hình Work đã kết nối hoặc toàn hệ thống chạy end-to-end.
+- 83 Study surfaces và 45 Work Mobile views là inventory/design docs. Prototype, local-only và target integration được ghi nhãn riêng.
+- Study Web và DB Admin source ở `main`; DB Admin không có trong cây `apps/` đã rà của `develop` và chỉ là công cụ local-only.
+
+## Mã nguồn
+
+[Study2Work trên GitHub](https://github.com/daovanhung-dev/Study2Work) · [Study API router tại snapshot develop](https://github.com/daovanhung-dev/Study2Work/blob/376054183df9b611c65b14c4e650037b051fb49f/apps/study-server/app/api/v1.py) · [Work API source tại snapshot develop](https://github.com/daovanhung-dev/Study2Work/tree/376054183df9b611c65b14c4e650037b051fb49f/apps/work-server/src)

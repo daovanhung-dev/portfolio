@@ -263,6 +263,7 @@ const education = defineCollection({
   schema: z.object({
     ...publicationState,
     institution: z.string(),
+    institutionEn: z.string().optional(),
     field: z.string(),
     fieldEn: z.string().optional(),
     bodyMarkdownEn: z.string().optional(),

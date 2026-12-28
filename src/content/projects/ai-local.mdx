@@ -1,0 +1,88 @@
+---
+id: ai-local
+role: Flutter Developer
+slug: ai-local
+order: 4
+stack:
+  - Flutter
+  - Dart
+  - GGUF
+  - Drift
+  - SQLite
+title: ai_local · Mô hình ngôn ngữ trên thiết bị
+period: '2026'
+roleEn: Flutter Developer
+status: partial
+stackEn:
+  - Flutter
+  - Dart
+  - GGUF
+  - Drift
+  - SQLite
+summary: >-
+  Ứng dụng thử nghiệm khả năng chạy mô hình ngôn ngữ trên thiết bị di động. Tôi
+  xây dựng quy trình tải mô hình, xử lý phản hồi và lưu trữ lịch sử hội thoại.
+titleEn: ai_local · On-device language models
+category: Phần mềm trên thiết bị · Mobile
+featured: true
+caseSlugs:
+  - ai-local
+summaryEn: >-
+  An experimental application for running language models on mobile devices. I
+  developed model download management, streamed responses, and conversation
+  storage.
+categoryEn: Device software · Mobile
+evidenceIds:
+  - ev-ai-local-source
+filterGroup: device-software
+limitations:
+  - >-
+    Đánh giá hiện dựa trên mã nguồn. Hiệu năng, mức sử dụng tài nguyên, hoạt
+    động offline và tương thích iOS chưa được xác nhận trên thiết bị mục tiêu.
+availability: unknown
+featureProofs:
+  - id: ai-local-source
+    label: 'Inference local, quản lý model và lưu trữ'
+    state: partial
+    labelEn: 'Local inference, model management, and storage'
+    evidenceIds:
+      - ev-ai-local-source
+  - id: ai-local-performance
+    label: Hiệu năng và tương thích thiết bị
+    state: partial
+    labelEn: Device performance and compatibility
+    limitation: >-
+      Cần đo latency, bộ nhớ, nhiệt độ và khả năng hoạt động offline trên thiết
+      bị mục tiêu.
+    evidenceIds:
+      - ev-ai-local-source
+    limitationEn: >-
+      Latency, memory use, device temperature, and offline behavior still need
+      to be measured on target hardware.
+limitationsEn:
+  - >-
+    The portfolio audit reviewed source only; runtime, performance, temperature,
+    offline behavior, and target-device compatibility were not verified.
+repositoryIds:
+  - ai-local
+featuredOnHome: false
+published: true
+publishedEn: true
+---
+## Bài toán
+
+Ứng dụng suy luận local cần quản lý model files, sinh token theo luồng và lưu lịch sử trên thiết bị. Luồng tải model cũng cần hỗ trợ tiếp tục sau gián đoạn và kiểm tra tính toàn vẹn của tệp.
+
+## Phần triển khai
+
+- Tổ chức inference GGUF trong ứng dụng Flutter.
+- Quản lý tải model, tiếp tục tải và kiểm tra hash.
+- Tách lưu lịch sử hội thoại bằng Drift/SQLite khỏi xử lý inference.
+
+## Kết quả thể hiện trong mã nguồn
+
+Repository có các thành phần cho inference local, token streaming, vòng đời model và persistence cục bộ.
+
+## Giới hạn kiểm chứng
+
+Portfolio audit đã đối chiếu service inference, luồng tải model và persistence trong source. Chưa có số đo runtime về latency, bộ nhớ, nhiệt độ hoặc khả năng tương thích trên thiết bị mục tiêu.

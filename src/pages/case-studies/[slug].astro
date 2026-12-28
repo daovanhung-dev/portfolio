@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import EvidenceList from '../../components/EvidenceList.astro';
@@ -13,7 +13,6 @@ export async function getStaticPaths() {
 }
 
 const { item } = Astro.props;
-const { Content } = await render(item);
 const projects = (await getCollection('projects')).filter((project) => project.data.published && item.data.projectSlugs.includes(project.id));
 const relatedCases = (await getCollection('cases')).filter((other) => other.data.published && item.data.relatedCaseSlugs.includes(other.id));
 const publicEvidence = publicEvidenceFor(item.data.evidenceIds);
@@ -64,7 +63,6 @@ if (publicEvidence.length === 0) sections.pop();
           <h2>Mã nguồn và tài liệu</h2>
           <EvidenceList ids={item.data.evidenceIds} />
         </section>}
-        <div class="prose"><Content /></div>
         {projects.length > 0 && (
           <section><h2>Dự án liên quan</h2><div class="grid project-grid">{projects.map((project) => <ProjectCard project={project} />)}</div></section>
         )}

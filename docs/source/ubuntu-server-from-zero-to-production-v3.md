@@ -1,16 +1,29 @@
 ---
-title: "Ubuntu Server — Cài đặt và triển khai backend"
-description: "Runbook lệnh để cài Ubuntu Server, cấu hình truy cập từ xa và DNS, PostgreSQL, FastAPI/systemd, Nginx và HTTPS."
-date: "2026-11-22"
-tags: [ubuntu-server, linux, tailscale, ssh, dns, postgresql, fastapi, systemd, nginx, https]
-category: "Infrastructure / Linux Operations"
-status: "Technical runbook"
-version: "4.0"
-verified_on: "2026-11-22"
-content_type: "Step-by-step command runbook"
-source_policy: "official-first"
+date: '2026-11-22'
+tags:
+  - ubuntu-server
+  - linux
+  - tailscale
+  - ssh
+  - dns
+  - postgresql
+  - fastapi
+  - systemd
+  - nginx
+  - https
+title: Ubuntu Server — Cài đặt và triển khai backend
+status: Technical runbook
+version: '4.0'
+category: Infrastructure / Linux Operations
+description: >-
+  Runbook lệnh để cài Ubuntu Server, cấu hình truy cập từ xa và DNS, PostgreSQL,
+  FastAPI/systemd, Nginx và HTTPS.
+verified_on: '2026-11-22'
+content_type: Step-by-step command runbook
+source_policy: official-first
+published: true
+publishedEn: false
 ---
-
 # Ubuntu Server — Cài đặt và triển khai backend
 
 Runbook tập trung vào một luồng thao tác: cài Ubuntu, truy cập an toàn, cấu hình router và DNS, chạy FastAPI với PostgreSQL, rồi đưa dịch vụ qua Nginx/HTTPS.
