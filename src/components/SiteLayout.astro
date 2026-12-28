@@ -1,8 +1,7 @@
 ---
+import { getCollection } from 'astro:content';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
-import AudioPlayer from './AudioPlayer.astro';
-import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { siteAsset, sitePath } from '../utils/paths';
 
@@ -12,9 +11,10 @@ interface Props {
   route?: string;
   noindex?: boolean;
   redirectTo?: string;
+  hasEnglishAlternate?: boolean;
 }
 
-const { title, description, route = Astro.url.pathname, noindex = false, redirectTo } = Astro.props;
+const { title, description, route = Astro.url.pathname, noindex = false, redirectTo, hasEnglishAlternate = false } = Astro.props;
 const origin = 'https://daovanhung-dev.github.io';
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const routeWithoutBase = route.startsWith(basePath + '/') || route === basePath
@@ -22,23 +22,61 @@ const routeWithoutBase = route.startsWith(basePath + '/') || route === basePath
   : route;
 const canonical = new URL(sitePath(routeWithoutBase), origin).toString();
 const socialImage = new URL(siteAsset('og-portfolio.png'), origin).toString();
+const isEnglish = routeWithoutBase === '/en' || routeWithoutBase.startsWith('/en/');
+const alternateRoute = isEnglish
+  ? routeWithoutBase.replace(/^\/en(?=\/|$)/, '') || '/'
+  : '/en' + (routeWithoutBase === '/' ? '/' : routeWithoutBase);
+const hasTranslatedRoute = routeWithoutBase === '/'
+  || ['/about', '/skills', '/experience', '/projects', '/case-studies', '/contact', '/labs'].some((prefix) =>
+    routeWithoutBase === prefix || routeWithoutBase.startsWith(prefix + '/'));
+const routeParts = routeWithoutBase.split('/').filter(Boolean);
+const detailParts = isEnglish ? routeParts.slice(1) : routeParts;
+const collectionForRoute = {
+  projects: 'projects',
+  experience: 'experiences',
+  'case-studies': 'cases',
+  labs: 'labs',
+} as const;
+const detailCollection = detailParts.length > 1
+  ? collectionForRoute[detailParts[0] as keyof typeof collectionForRoute]
+  : undefined;
+let hasLocaleCounterpart = true;
+if (detailCollection === 'experiences' && detailParts[1]) {
+  const translatedEntries = await getCollection('experiences', ({ data }) => (isEnglish ? data.published : data.publishedEn) && data.detailPage);
+  hasLocaleCounterpart = translatedEntries.some((entry) => entry.id === detailParts[1] || entry.data.id === detailParts[1]);
+} else if (detailCollection && detailParts[1]) {
+  const translatedEntries = await getCollection(detailCollection, ({ data }) => isEnglish ? data.published : data.publishedEn);
+  hasLocaleCounterpart = translatedEntries.some((entry) => entry.id === detailParts[1] || entry.data.id === detailParts[1]);
+} else if (!isEnglish && !hasTranslatedRoute && !hasEnglishAlternate) {
+  hasLocaleCounterpart = false;
+}
+const sectionForFallback = detailParts[0] === 'ubuntu-server' ? 'labs' : detailParts[0];
+const languageRoute = hasLocaleCounterpart
+  ? alternateRoute
+  : sectionForFallback
+    ? (isEnglish ? '/' : '/en/') + sectionForFallback + '/'
+    : isEnglish ? '/' : '/en/';
+const showLanguageAlternates = !noindex && hasLocaleCounterpart && (isEnglish || hasEnglishAlternate || hasTranslatedRoute);
 ---
 
 <!doctype html>
-<html lang="vi" data-theme="dark">
+<html lang={isEnglish ? 'en' : 'vi'} data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#111315" />
+    <meta name="theme-color" content={isEnglish ? '#F8F7F3' : '#F8F7F3'} />
     <meta name="description" content={description} />
     <meta name="author" content="Đào Văn Hùng" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     {redirectTo && <meta http-equiv="refresh" content={`0; url=${redirectTo}`} />}
     {!noindex && <link rel="canonical" href={canonical} />}
+    {showLanguageAlternates && <link rel="alternate" hreflang={isEnglish ? 'en' : 'vi'} href={canonical} />}
+    {showLanguageAlternates && <link rel="alternate" hreflang="x-default" href={new URL(sitePath('/'), origin).toString()} />}
+    {showLanguageAlternates && <link rel="alternate" hreflang={isEnglish ? 'vi' : 'en'} href={new URL(sitePath(alternateRoute), origin).toString()} />}
     <link rel="icon" type="image/svg+xml" href={siteAsset('favicon.svg')} />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:locale" content={isEnglish ? 'en_US' : 'vi_VN'} />
     <meta property="og:site_name" content="Đào Văn Hùng — Portfolio" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -51,14 +89,12 @@ const socialImage = new URL(siteAsset('og-portfolio.png'), origin).toString();
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <title>{title}</title>
-    <ClientRouter />
   </head>
   <body>
-    <SiteHeader />
+    <SiteHeader hideLocale={noindex} languageHref={sitePath(languageRoute)} />
     <main id="main-content" tabindex="-1">
       <slot />
     </main>
     <SiteFooter />
-    <AudioPlayer />
   </body>
 </html>

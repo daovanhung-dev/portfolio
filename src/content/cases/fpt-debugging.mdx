@@ -20,13 +20,30 @@
   "constraints": [
     "Chỉ trình bày phương pháp kỹ thuật tổng quát; không đưa tên hệ thống, mã nguồn hoặc dữ liệu khách hàng lên portfolio."
   ],
-  "verification": "Case được gắn nhãn user-attested và kiểm tra ở mức nội dung đã khử thông tin riêng tư. Không có bằng chứng công khai để xác minh ví dụ hoặc kết quả định lượng.",
+  "verification": "Case mô tả một phương pháp xử lý lỗi tổng quát và đã được rà soát để loại bỏ thông tin riêng tư. Không có nguồn công khai để đối chiếu ví dụ cụ thể hoặc kết quả định lượng.",
   "status": "partial",
   "evidenceIds": [
     "ev-fpt-role"
   ],
   "decisions": [],
   "relatedCaseSlugs": [],
-  "featured": false
+  "featured": false,
+  "titleEn": "Tracing defects from interface to data",
+  "contextEn": "When business requirements, API responses, and interface state diverge, the issue needs to be reproduced and traced through its processing path.",
+  "roleEn": "Full-stack developer",
+  "resultEn": "This method creates a trace from requirements to data so the team can identify where a mismatch begins before checking regression behavior.",
+  "constraintsEn": [
+    "This case describes a general method. No system name, source code, customer data, defect count, or improvement metric is published."
+  ],
+  "approachEn": [
+    "Compare the requirement, detailed design, and test case.",
+    "Reproduce the issue with controlled input and data.",
+    "Trace UI → API → service → SQL to narrow down the failing layer.",
+    "Fix the assigned scope and check regression paths."
+  ],
+  "verificationEn": "This case describes a general debugging approach and was reviewed for private information. No public source is available to verify a specific example or quantitative outcome.",
+  "limitationsEn": [
+    "This is a description of a general method. System names, source code, customer data, defect counts, and quantified impact are not public."
+  ]
 }
 ---

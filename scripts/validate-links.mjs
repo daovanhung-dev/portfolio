@@ -50,7 +50,6 @@ const urls = new Set([
   ]),
   ...portfolio.collections.projects.flatMap((entry) => [
     ...(entry.data.storeUrl ? [entry.data.storeUrl] : []),
-    ...(entry.data.demoAccess?.url ? [entry.data.demoAccess.url] : []),
   ]),
   ...portfolio.evidence.flatMap((item) => item.url ? [item.url] : []),
   ...portfolio.repositories.flatMap((item) => item.url ? [item.url] : []),

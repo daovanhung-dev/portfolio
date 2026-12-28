@@ -4,28 +4,28 @@ import SiteLayout from '../components/SiteLayout.astro';
 import { siteAsset, sitePath } from '../utils/paths';
 
 const [profiles, educationRecords, projects] = await Promise.all([
-  getCollection('profile'),
-  getCollection('education'),
-  getCollection('projects'),
+  getCollection('profile', ({ data }) => data.published),
+  getCollection('education', ({ data }) => data.published),
+  getCollection('projects', ({ data }) => data.published),
 ]);
-const profile = profiles[0].data;
-const education = educationRecords[0].data;
+const profile = profiles[0]?.data;
+const education = educationRecords[0]?.data;
 const projectsBySlug = new Map(projects.map((project) => [project.id, project]));
-const aboutProjects = profile.aboutProjectSlugs
+const aboutProjects = (profile?.aboutProjectSlugs ?? [])
   .map((slug) => projectsBySlug.get(slug))
   .filter((project) => project !== undefined);
 ---
 
 <SiteLayout
-  title="Giới thiệu — Đào Văn Hùng · Năng lực Tech Lead"
+  title="Giới thiệu — Đào Văn Hùng · Năng lực dẫn dắt kỹ thuật"
   description="Kỹ sư phần mềm với kinh nghiệm về kiến trúc hệ thống, backend, dữ liệu, Flutter và AI; có thể dẫn dắt kỹ thuật và theo sát sản phẩm đến kiểm thử, bàn giao."
 >
   <div class="page-shell about-page">
     <header class="page-intro page-intro--profile about-hero">
       <div class="page-intro__content about-hero__content">
         <span class="eyebrow">Kỹ sư phần mềm · Năng lực dẫn dắt kỹ thuật</span>
-        <h1 class="page-title">{profile.name}</h1>
-        <p class="page-lede">{profile.summary}</p>
+        <h1 class="page-title">{profile?.name ?? 'Đào Văn Hùng'}</h1>
+        <p class="page-lede">{profile?.summary ?? 'Phần giới thiệu này chưa được xuất bản bằng tiếng Việt.'}</p>
         <div class="about-hero__actions">
           <a class="button button--primary" href={sitePath('/projects')}>Xem dự án <span aria-hidden="true">→</span></a>
           <a class="button button--quiet" href={sitePath('/contact')}>Liên hệ <span aria-hidden="true">↗</span></a>
@@ -74,9 +74,9 @@ const aboutProjects = profile.aboutProjectSlugs
           <h2 id="about-responsibility-title">Trách nhiệm không dừng ở lúc code chạy</h2>
         </div>
       </div>
-      <p class="about-responsibility__statement">{profile.responsibilityStatement}</p>
+      <p class="about-responsibility__statement">{profile?.responsibilityStatement}</p>
       <ol class="principle-list about-principle-grid">
-        {profile.principles.map((principle) => (
+        {(profile?.principles ?? []).map((principle) => (
           <li class="principle-card about-principle-card">
             <span class="eyebrow">{principle.number}</span>
             <h3>{principle.title}</h3>
@@ -85,16 +85,16 @@ const aboutProjects = profile.aboutProjectSlugs
         ))}
       </ol>
       <ol class="workflow-list about-workflow" aria-label="Quy trình làm việc">
-        {profile.workflow.map((step, index) => <li><span>{String(index + 1).padStart(2, '0')}</span>{step}</li>)}
+        {(profile?.workflow ?? []).map((step, index) => <li><span>{String(index + 1).padStart(2, '0')}</span>{step}</li>)}
       </ol>
     </section>
 
     <section class="about-education" aria-labelledby="about-education-title">
       <div>
         <span class="eyebrow">Học vấn</span>
-        <h2 id="about-education-title">{education.field}</h2>
+        <h2 id="about-education-title">{education?.field ?? 'Thông tin học vấn chưa được xuất bản.'}</h2>
       </div>
-      <p>{education.institution} · {education.cohort} · {education.graduation}</p>
+      {education && <p>{education.institution} · {education.cohort} · {education.graduation}</p>}
     </section>
   </div>
 </SiteLayout>

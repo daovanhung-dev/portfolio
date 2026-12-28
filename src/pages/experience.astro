@@ -4,7 +4,7 @@ import SiteLayout from '../components/SiteLayout.astro';
 import { siteAsset, sitePath } from '../utils/paths';
 
 const experiences = (await getCollection('experiences'))
-  .filter((item) => item.data.displayOnExperiencePage)
+  .filter((item) => item.data.published && item.data.displayOnExperiencePage)
   .sort((a, b) => a.data.order - b.data.order);
 ---
 

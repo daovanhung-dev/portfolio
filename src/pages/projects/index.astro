@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
 import ProjectCard from '../../components/ProjectCard.astro';
 
-const projects = (await getCollection('projects')).filter((project) => project.data.featured)
+const projects = (await getCollection('projects')).filter((project) => project.data.published && project.data.featured)
   .sort((a, b) => (a.data.order ?? 999) - (b.data.order ?? 999)
     || a.data.title.localeCompare(b.data.title, 'vi'));
 const categories = [...new Set(projects.map((project) => project.data.filterGroup))].sort((a, b) => a.localeCompare(b, 'vi'));

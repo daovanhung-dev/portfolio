@@ -4,7 +4,7 @@ import SiteLayout from '../../components/SiteLayout.astro';
 import { siteAsset, sitePath } from '../../utils/paths';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('experiences', ({ data }) => data.detailPage);
+  const entries = await getCollection('experiences', ({ data }) => data.published && data.detailPage);
   return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
@@ -15,10 +15,10 @@ const isVnua = entry.data.id === 'vnua-study';
 const isFptIntern = entry.data.id === 'fpt';
 const isFptFresher = entry.data.id === 'fpt-fresher';
 const isFpt = isFptIntern || isFptFresher;
-const experienceRecords = isFptIntern ? await getCollection('experiences') : [];
+const experienceRecords = isFptIntern ? await getCollection('experiences', ({ data }) => data.published) : [];
 const fptMedia = experienceRecords.find((candidate) => candidate.id === 'fpt-fresher')?.data.companyMedia;
 const media = entry.data.companyMedia ?? (isFptIntern ? fptMedia : undefined);
-const projects = await getCollection('projects');
+const projects = await getCollection('projects', ({ data }) => data.published);
 const relatedProject = projects.find((project) => entry.data.projectSlugs.includes(project.id));
 const technologyGroups = isFptFresher ? [
   {

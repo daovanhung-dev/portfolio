@@ -3,16 +3,17 @@ import { getCollection, render } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
 import StatusBadge from '../../components/StatusBadge.astro';
 import CaseCard from '../../components/CaseCard.astro';
+import EvidenceList from '../../components/EvidenceList.astro';
 import { siteAsset, sitePath } from '../../utils/paths';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
+  const projects = (await getCollection('projects')).filter((project) => project.data.published);
   return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
 }
 
 const { project } = Astro.props;
 const { Content } = await render(project);
-const relatedCases = (await getCollection('cases')).filter((item) => project.data.caseSlugs.includes(item.id));
+const relatedCases = (await getCollection('cases')).filter((item) => item.data.published && project.data.caseSlugs.includes(item.id));
 const pageDescription = project.data.summary.slice(0, 155);
 ---
 
@@ -25,7 +26,7 @@ const pageDescription = project.data.summary.slice(0, 155);
           <span class="detail-header__brand-mark">
             <img src={siteAsset(project.data.brandLogo.file)} alt={project.data.brandLogo.alt} width={project.data.brandLogo.width} height={project.data.brandLogo.height} />
           </span>
-          <span>Study2Work</span>
+          <span>{project.data.title}</span>
         </div>
       )}
       <h1>{project.data.title}</h1>
@@ -39,45 +40,12 @@ const pageDescription = project.data.summary.slice(0, 155);
         <StatusBadge status={project.data.status} />
         {project.data.availability !== 'unknown' && <span>Tính sẵn có: {project.data.availability}</span>}
       </div>
-      {project.data.demoAccess && (
-        <div class="detail-header__actions">
-          <a class="button button--primary" href={project.data.demoAccess.url} target="_blank" rel="noreferrer">
-            Mở Study2Work để trải nghiệm <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      )}
       {project.data.storeUrl && (
         <div class="detail-header__actions">
           <a class="button button--primary" href={project.data.storeUrl} target="_blank" rel="noreferrer">
             Tải ứng dụng trên Google Play <span aria-hidden="true">↗</span>
           </a>
         </div>
-      )}
-      {project.data.demoAccess && (
-        <section class="content-panel s2w-demo-panel" aria-labelledby="study2work-demo-title">
-          <div class="s2w-demo-panel__summary">
-            <p class="s2w-kicker">Tài khoản dành cho HR · quyền {project.data.demoAccess.accountType}</p>
-            <h2 id="study2work-demo-title">Thử đăng nhập và hồ sơ học viên</h2>
-            <p>Đây là tài khoản demo riêng, không có quyền quản trị. Luồng đăng nhập và hồ sơ đã được mở live. Danh sách khóa học công khai hiện trống, nên chưa thể thử ghi danh hoặc học bài.</p>
-            <ul>{project.data.demoAccess.scope.map((item) => <li>{item}</li>)}</ul>
-          </div>
-          <div class="s2w-demo-panel__access">
-            <dl class="s2w-demo-credentials">
-              <div>
-                <dt>Email</dt>
-                <dd><code>{project.data.demoAccess.email}</code></dd>
-              </div>
-              <div>
-                <dt>Mật khẩu</dt>
-                <dd><code>{project.data.demoAccess.password}</code></dd>
-              </div>
-            </dl>
-            <a class="s2w-repo-link" href={project.data.demoAccess.url} target="_blank" rel="noreferrer">
-              Mở trang Study <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-          <p class="s2w-demo-note">{project.data.demoAccess.note}</p>
-        </section>
       )}
     </header>
     <div class:list={['detail-body', { 'detail-body--study2work': project.data.id === 'study2work' }]}>
@@ -124,6 +92,15 @@ const pageDescription = project.data.summary.slice(0, 155);
         <section class="content-panel">
           <h2>Công nghệ chính</h2>
           <div class="tag-list">{project.data.stack.map((tag) => <span class="tag">{tag}</span>)}</div>
+        </section>
+        <section class="content-panel" aria-labelledby="project-limitations-title">
+          <h2 id="project-limitations-title">Phạm vi kiểm chứng</h2>
+          <StatusBadge status={project.data.status} />
+          <ul class="project-limitations">{project.data.limitations.map((limitation) => <li>{limitation}</li>)}</ul>
+        </section>
+        <section class="content-panel" aria-labelledby="project-evidence-title">
+          <h2 id="project-evidence-title">Nguồn tham chiếu</h2>
+          <EvidenceList ids={project.data.evidenceIds} compact />
         </section>
         {project.data.repositoryIds.some((id) => id === 'restricted-project') && (
           <section class="content-panel">

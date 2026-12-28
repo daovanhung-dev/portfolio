@@ -24,7 +24,7 @@ export async function getStaticPaths() {
       .trim();
   }
 
-  const entries = await getCollection('ubuntuRunbooks');
+  const entries = await getCollection('ubuntuRunbooks', ({ data }) => data.published);
   if (entries.length !== 1) throw new Error('Expected exactly one Ubuntu Server runbook source.');
   const { headings } = await render(entries[0]);
   const headingByKey = new Map(headings.map((heading) => [normalizeHeading(heading.text), heading.slug]));

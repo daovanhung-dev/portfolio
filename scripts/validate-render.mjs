@@ -63,14 +63,40 @@ const expectedRoutes = [
   'about/index.html',
   'contact/index.html',
   'case-studies/index.html',
+  'en/index.html',
+  'en/about/index.html',
+  'en/skills/index.html',
+  'en/projects/index.html',
+  'en/experience/index.html',
+  'en/case-studies/index.html',
+  'en/labs/index.html',
+  'en/contact/index.html',
   'ubuntu-server/index.html',
   '404.html',
   ...portfolio.collections.experiences
-    .filter((entry) => entry.data.detailPage)
+    .filter((entry) => entry.data.detailPage && entry.data.published !== false)
     .map((entry) => 'experience/' + entry.slug + '/index.html'),
-  ...portfolio.collections.projects.map((entry) => 'projects/' + entry.slug + '/index.html'),
-  ...portfolio.collections.cases.map((entry) => 'case-studies/' + entry.slug + '/index.html'),
-  ...portfolio.collections.labs.map((entry) => 'labs/' + entry.slug + '/index.html'),
+  ...portfolio.collections.projects
+    .filter((entry) => entry.data.published !== false)
+    .map((entry) => 'projects/' + entry.slug + '/index.html'),
+  ...portfolio.collections.cases
+    .filter((entry) => entry.data.published !== false)
+    .map((entry) => 'case-studies/' + entry.slug + '/index.html'),
+  ...portfolio.collections.projects
+    .filter((entry) => entry.data.publishedEn !== false)
+    .map((entry) => 'en/projects/' + entry.slug + '/index.html'),
+  ...portfolio.collections.experiences
+    .filter((entry) => entry.data.detailPage && entry.data.publishedEn !== false)
+    .map((entry) => 'en/experience/' + entry.slug + '/index.html'),
+  ...portfolio.collections.cases
+    .filter((entry) => entry.data.publishedEn !== false)
+    .map((entry) => 'en/case-studies/' + entry.slug + '/index.html'),
+  ...portfolio.collections.labs
+    .filter((entry) => entry.data.published !== false)
+    .map((entry) => 'labs/' + entry.slug + '/index.html'),
+  ...portfolio.collections.labs
+    .filter((entry) => entry.data.publishedEn !== false)
+    .map((entry) => 'en/labs/' + entry.slug + '/index.html'),
   ...safeUbuntuGuideSlugs.map((slug) => 'ubuntu-server/' + slug + '/index.html'),
 ];
 for (const path of expectedRoutes) {

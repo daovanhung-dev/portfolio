@@ -2,28 +2,18 @@
 {
   "id": "study2work",
   "slug": "study2work-contracts",
-  "category": "EdTech × HRTech · Full-stack & System Engineering",
+  "category": "Phát triển sản phẩm · API & hệ thống",
   "order": 2,
   "role": "Tech Lead / Full-stack Developer",
   "period": "2026",
-  "summary": "Nền tảng học tập và kết nối việc làm hướng tới sinh viên Học viện Nông nghiệp Việt Nam, quy mô mục tiêu 2.000–3.000 người dùng. Tôi dẫn dắt nhóm 5 thành viên, trực tiếp phụ trách kiến trúc, phát triển, kiểm thử và triển khai Study Web.",
+  "summary": "Nền tảng gồm các ứng dụng web, mobile và dịch vụ backend. Tôi đảm nhiệm vai trò dẫn dắt kỹ thuật, trực tiếp làm việc với kiến trúc và các luồng của Study Web. Nội dung phân biệt phần source đã đối chiếu với phạm vi thiết kế và vận hành chưa được xác minh.",
   "status": "partial",
   "brandLogo": {
     "file": "projects/study2work/study2work-mark.svg",
     "alt": "Biểu trưng S2W của Study2Work",
+    "altEn": "Study2Work S2W mark",
     "width": 256,
     "height": 256
-  },
-  "demoAccess": {
-    "url": "https://study.s2w.click",
-    "email": "hr-demo-s2w-20261221-5ed0641fea@example.com",
-    "password": "0b75be9fb2e21fe5c156d1e43c91b964d0c0",
-    "accountType": "Học viên",
-    "scope": [
-      "Đăng nhập, xem hồ sơ Học viên và đăng xuất.",
-      "Danh sách khóa học công khai chưa có dữ liệu; chưa thử được ghi danh hoặc học bài."
-    ],
-    "note": "Tài khoản demo công khai dùng chung. Không nhập thông tin cá nhân thật."
   },
   "featureProofs": [
     {
@@ -31,14 +21,22 @@
       "label": "Study API · 66 API ID có route",
       "state": "partial",
       "limitation": "Snapshot develop ngày 30/10/2026; API #99–103 mới có DD. Chưa xác minh runtime toàn bộ API.",
-      "evidenceIds": ["ev-study-api-source"]
+      "evidenceIds": [
+        "ev-study-api-source"
+      ],
+      "labelEn": "Study API · 66 routed API IDs",
+      "limitationEn": "develop snapshot from 30 October 2026; API #99–103 had design documents only. Full runtime was not verified."
     },
     {
       "id": "s2w-work-api-source",
       "label": "Work API · 21 HTTP operations",
       "state": "partial",
       "limitation": "Đã đối chiếu source Express/Prisma; chưa nghiệm thu end-to-end.",
-      "evidenceIds": ["ev-work-api-source"]
+      "evidenceIds": [
+        "ev-work-api-source"
+      ],
+      "labelEn": "Work API · 21 HTTP operations",
+      "limitationEn": "Express/Prisma source was reviewed; end-to-end acceptance was not performed."
     },
     {
       "id": "s2w-design-inventory",
@@ -48,7 +46,9 @@
       "evidenceIds": [
         "ev-study-screen-design",
         "ev-work-mobile-design"
-      ]
+      ],
+      "labelEn": "UI design · 83 Study surfaces and 45 Work Mobile views",
+      "limitationEn": "These are design inventories, not screens verified in operation."
     },
     {
       "id": "s2w-client-source",
@@ -59,14 +59,20 @@
         "ev-study-web-source",
         "ev-work-web-source",
         "ev-work-mobile-source"
-      ]
+      ],
+      "labelEn": "Study Web, Work Web, and Mobile",
+      "limitationEn": "Study Web is on main; Work Web and Mobile are on develop. Mobile is a prototype."
     },
     {
       "id": "s2w-db-admin-source",
       "label": "DB Admin · Web & API",
       "state": "source-only",
       "limitation": "Source trên main, công cụ local-only; không phải dịch vụ hosted.",
-      "evidenceIds": ["ev-db-admin-source"]
+      "evidenceIds": [
+        "ev-db-admin-source"
+      ],
+      "labelEn": "DB Admin · Web and API",
+      "limitationEn": "The source is a local-only tool, not a hosted service."
     },
     {
       "id": "s2w-learning-career-vision",
@@ -76,14 +82,20 @@
       "evidenceIds": [
         "ev-study-contracts",
         "ev-ai-api-source"
-      ]
+      ],
+      "labelEn": "Learning-to-Career vision",
+      "limitationEn": "Study–Work, AI tutoring, and CV/JD matching are product direction, not completed integration."
     },
     {
       "id": "s2w-student-demo-runtime",
       "label": "Live demo · Study Web",
       "state": "deployed-verified",
       "limitation": "Ngày 21/12/2026: đăng nhập, hồ sơ và đăng xuất hoạt động; chưa có khóa học công khai.",
-      "evidenceIds": ["ev-study-demo-runtime"]
+      "evidenceIds": [
+        "ev-study-demo-runtime"
+      ],
+      "labelEn": "Live Study Web check",
+      "limitationEn": "On 21 December 2026, sign-in, student profile, and sign-out were checked; no public course was available."
     }
   ],
   "stack": [
@@ -103,13 +115,16 @@
     "Ollama",
     "OpenAPI & event contracts"
   ],
+  "stackEn": ["Python", "FastAPI", "Pydantic", "SQLAlchemy", "PostgreSQL / Neon", "Vue 3", "React 19", "TypeScript", "Express 4", "Prisma", "Flutter / Dart", "Riverpod", "Angular / Material", "Ollama", "OpenAPI and event contracts"],
   "limitations": [
     "Audit source 30/10/2026: develop @ 376054183df9b611c65b14c4e650037b051fb49f và main @ bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3. Tám package được tổng hợp qua hai nhánh.",
     "Demo Study Web kiểm tra ngày 21/12/2026 giới hạn ở đăng nhập, hồ sơ Học viên và đăng xuất; chưa nghiệm thu toàn bộ hệ thống.",
     "Study–Work chưa tích hợp hoàn chỉnh; Work Mobile là prototype, AI API thử nghiệm, DB Admin local-only.",
     "66 Study API IDs và 21 Work API operations là số liệu source; API #99–103 mới có DD trong snapshot. 2.000–3.000 người dùng là mục tiêu, không phải số người dùng thực tế."
   ],
-  "caseSlugs": ["study2work-contracts-runtime"],
+  "caseSlugs": [
+    "study2work-contracts-runtime"
+  ],
   "featured": true,
   "featuredOnHome": true,
   "availability": "unknown",
@@ -128,9 +143,21 @@
     "ev-ai-api-source",
     "ev-db-admin-source"
   ],
-  "repositoryIds": ["study2work"],
-  "title": "Study2Work · Learning & Career Platform",
-  "filterGroup": "Backend & dữ liệu"
+  "repositoryIds": [
+    "study2work"
+  ],
+  "title": "Study2Work · Kiến trúc sản phẩm đa thành phần",
+  "filterGroup": "Hệ thống và dữ liệu",
+  "titleEn": "Study2Work · Engineering a multi-application product",
+  "categoryEn": "Product engineering · APIs and systems",
+  "roleEn": "Technical lead / Full-stack developer",
+  "summaryEn": "A product spanning web and mobile applications and backend services. As technical lead, I worked on the system architecture and Study Web flows. The project page distinguishes reviewed source from design scope and behavior that has not been exercised in a live environment.",
+  "limitationsEn": [
+    "Source audit dated 30 October 2026: develop at 376054183df9b611c65b14c4e650037b051fb49f and main at bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3. The eight packages span two branch snapshots.",
+    "A live Study Web check covered sign-in, the student profile, and sign-out only; it did not verify the complete system.",
+    "Study–Work integration is incomplete. Work Mobile is a prototype, the AI API is experimental, and DB Admin is local-only.",
+    "Counts of 66 Study API IDs and 21 Work API operations describe source snapshots. API #99–103 had design documents but no routes in the reviewed snapshot; the 2,000–3,000 user figure is a target."
+  ]
 }
 ---
 

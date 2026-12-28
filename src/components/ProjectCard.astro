@@ -33,7 +33,7 @@ const cover = project.data.coverImage ?? project.data.gallery?.[0];
   {project.data.brandLogo && (
     <a class="project-card__brand" href={sitePath('/projects/' + project.id)} aria-label={'Xem dự án ' + project.data.title}>
       <img src={siteAsset(project.data.brandLogo.file)} alt={project.data.brandLogo.alt} width={project.data.brandLogo.width} height={project.data.brandLogo.height} loading="lazy" decoding="async" />
-      <span>Study2Work</span>
+      <span>{project.data.title}</span>
     </a>
   )}
   <div class="project-card__top">

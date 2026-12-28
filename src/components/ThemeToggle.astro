@@ -1,4 +1,10 @@
-<button class="theme-toggle" type="button" aria-label="Chuyển giao diện sáng hoặc tối" aria-pressed="false">
+---
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+const localPath = Astro.url.pathname.replace(basePath, '') || '/';
+const isEnglish = localPath === '/en' || localPath.startsWith('/en/');
+---
+
+<button class="theme-toggle" type="button" aria-label={isEnglish ? 'Toggle light and dark theme' : 'Chuyển giao diện sáng hoặc tối'} aria-pressed="false" data-theme-label-light={isEnglish ? 'Light mode' : 'Giao diện sáng'} data-theme-label-dark={isEnglish ? 'Dark mode' : 'Giao diện tối'}>
   <span class="theme-toggle__icon" aria-hidden="true">◐</span>
   <span class="theme-toggle__label">Giao diện tối</span>
 </button>
@@ -6,6 +12,8 @@
 <script>
   const storageKey = 'dvh-theme';
   type Theme = 'dark' | 'light';
+  const systemColorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+  let hasSavedPreference = false;
 
   function applyTheme(theme: Theme, targetDocument: Document = document) {
     targetDocument.documentElement.dataset.theme = theme;
@@ -13,19 +21,29 @@
     if (button) {
       button.setAttribute('aria-pressed', String(theme === 'light'));
       const label = button.querySelector('.theme-toggle__label');
-      if (label) label.textContent = theme === 'light' ? 'Giao diện sáng' : 'Giao diện tối';
+      if (label) label.textContent = theme === 'light' ? button.dataset.themeLabelLight || 'Giao diện sáng' : button.dataset.themeLabelDark || 'Giao diện tối';
     }
   }
 
-  let currentTheme: Theme = 'dark';
+  let currentTheme: Theme = 'light';
   try {
     const saved = localStorage.getItem(storageKey);
-    if (saved === 'light' || saved === 'dark') currentTheme = saved;
-    else if (window.matchMedia('(prefers-color-scheme: light)').matches) currentTheme = 'light';
+    if (saved === 'light' || saved === 'dark') {
+      currentTheme = saved;
+      hasSavedPreference = true;
+    } else {
+      currentTheme = systemColorScheme.matches ? 'dark' : 'light';
+    }
   } catch {
-    // Keep the static dark theme if storage is unavailable.
+    currentTheme = systemColorScheme.matches ? 'dark' : 'light';
   }
   applyTheme(currentTheme);
+
+  systemColorScheme.addEventListener('change', (event) => {
+    if (hasSavedPreference) return;
+    currentTheme = event.matches ? 'dark' : 'light';
+    applyTheme(currentTheme);
+  });
 
   document.addEventListener('click', (event) => {
     const target = event.target;
@@ -35,6 +53,7 @@
     if (!button) return;
 
     currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+    hasSavedPreference = true;
     applyTheme(currentTheme);
     try {
       localStorage.setItem(storageKey, currentTheme);

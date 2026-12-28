@@ -2,18 +2,20 @@
 {
   "id": "labvnua",
   "slug": "labvnua-student-app",
-  "category": "Ứng dụng học vụ sinh viên · Flutter",
+  "category": "Phát triển ứng dụng · Mobile",
   "order": 5,
   "role": "Flutter Team Lead",
   "period": "2025–2026",
-  "summary": "EduAI là ứng dụng Flutter hỗ trợ sinh viên VNUA tra cứu học vụ, lưu dữ liệu cục bộ, nhận thông báo và dùng các dịch vụ học tập tích hợp.",
+  "summary": "Ứng dụng Flutter hỗ trợ một số luồng học vụ, lưu dữ liệu cục bộ và tích hợp thông báo. Tôi tham gia thiết kế kiến trúc và điều phối công việc trong nhóm. Repository mô tả một số mục vẫn đang phát triển; runtime và production chưa được xác minh.",
   "status": "partial",
   "featureProofs": [
     {
       "id": "vnua-learning",
       "label": "Đăng nhập và các luồng học vụ sinh viên",
+      "labelEn": "Student sign-in and academic workflows",
       "state": "partial",
       "limitation": "README ghi nhận một số mục menu vẫn là placeholder; không xem toàn bộ mục hiển thị là luồng đã hoàn thiện.",
+      "limitationEn": "The README notes that some menu items remain placeholders; not every visible item is a complete workflow.",
       "evidenceIds": [
         "ev-labvnua-source"
       ]
@@ -21,8 +23,10 @@
     {
       "id": "vnua-local-services",
       "label": "SQLite, thông báo nền, Supabase Realtime, AI và quét QR",
+      "labelEn": "SQLite, background notifications, Supabase Realtime, AI, and QR scanning",
       "state": "partial",
       "limitation": "Mã nguồn thể hiện các tích hợp; runtime dịch vụ và hành vi ứng dụng chưa được xác minh trong portfolio audit.",
+      "limitationEn": "Source includes these integrations; service runtime and application behavior were not verified in this portfolio review.",
       "evidenceIds": [
         "ev-labvnua-source"
       ]
@@ -30,8 +34,10 @@
     {
       "id": "vnua-tests",
       "label": "Kiểm thử tự động",
+      "labelEn": "Automated testing",
       "state": "partial",
       "limitation": "README mô tả độ bao phủ kiểm thử còn hạn chế; bộ kiểm thử của repo nguồn không được chạy trong audit này.",
+      "limitationEn": "The README describes limited test coverage; tests from the source repository were not run in this review.",
       "evidenceIds": [
         "ev-labvnua-source"
       ]
@@ -46,12 +52,13 @@
     "Thông báo nền · Workmanager",
     "QR · mobile_scanner"
   ],
+  "stackEn": ["Flutter", "Dart", "Academic and Gemini REST APIs", "SQLite", "Supabase Realtime", "Background notifications · Workmanager", "QR scanning · mobile_scanner"],
   "limitations": [
     "Repo mô tả MVP đang phát triển và một số mục giao diện chưa hoàn thiện. Trạng thái runtime, Supabase/Gemini từ xa và production chưa được xác minh."
   ],
   "caseSlugs": [],
   "featured": true,
-  "featuredOnHome": true,
+  "featuredOnHome": false,
   "availability": "unknown",
   "evidenceIds": [
     "ev-labvnua-source",
@@ -60,8 +67,15 @@
   "repositoryIds": [
     "labvnua"
   ],
-  "title": "EduAI",
-  "filterGroup": "Mobile & AI"
+  "title": "EduAI · Ứng dụng học vụ trên Flutter",
+  "filterGroup": "Ứng dụng di động",
+  "titleEn": "EduAI · Flutter academic application",
+  "categoryEn": "Application engineering · Mobile",
+  "roleEn": "Flutter team lead",
+  "summaryEn": "A Flutter application for selected academic workflows, local data, and notifications. I contributed to architecture and team coordination. The repository identifies some areas as still in development; runtime and production operation have not been verified.",
+  "limitationsEn": [
+    "The repository describes an MVP in development with some incomplete interface areas. Runtime, remote services, and production operation were not verified."
+  ]
 }
 ---
 

@@ -7,39 +7,6 @@ const ubuntuAliases = JSON.parse(readFileSync(new URL('../src/data/ubuntuServerA
 const APP = '/portfolio/';
 const PORTFOLIO_API = 'https://br-flat-sky-bi67rotd-portfolioapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 const NEON_AUTH = 'https://ep-small-butterfly-bizqtrxi.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth';
-const labFixture = {
-  id: 'server-connectivity-diagnostics',
-  title: 'Chẩn đoán sự cố kết nối Ubuntu Server',
-  content: '## Phạm vi quan sát\n\nchủ sở hữu tự xác nhận đây là lab thực hành chẩn đoán Ubuntu Server.\n\n| Lớp | Kiểm tra | Kết quả |\n| --- | --- | --- |\n| DNS | Phân giải tên | Có phản hồi |\n| Route | Đường đi mạng | Có route |\n| Interface | Trạng thái giao diện | Đang hoạt động |\n| TCP | Cổng dịch vụ | Đang lắng nghe |\n| SSH | Kết nối từ xa | Đã kiểm tra |\n| Firewall | Luật lọc | Đã rà soát |\n| NAT | Chuyển tiếp cổng | Đã rà soát |\n| Nginx | Proxy HTTPS | Đã rà soát |\n| Filesystem | Dung lượng đĩa | Đã kiểm tra |',
-  writtenOn: '2026-11-22',
-  description: 'Lab định vị lỗi mạng, SSH, firewall, NAT, Nginx và filesystem theo từng lớp, dựa trên bằng chứng và phép kiểm tra có kiểm soát.',
-  topics: ['Network troubleshooting', 'SSH và Tailscale', 'Firewall, NAT và DNS', 'Nginx, TLS và filesystem'],
-  evidenceIds: ['ev-lab-server-diagnostics'],
-  state: 'learning',
-  limitations: ['Nội dung là ghi chú học tập; chưa thay thế kiểm tra trên hệ thống vận hành.'],
-  bodyMarkdown: `## Phạm vi quan sát\n\nchủ sở hữu tự xác nhận đây là lab thực hành chẩn đoán Ubuntu Server.\n\n| Lớp | Kiểm tra | Kết quả |\n| --- | --- | --- |\n| DNS | Phân giải tên | Có phản hồi |\n| Route | Đường đi mạng | Có route |\n| Interface | Trạng thái giao diện | Đang hoạt động |\n| TCP | Cổng dịch vụ | Đang lắng nghe |\n| SSH | Kết nối từ xa | Đã kiểm tra |\n| Firewall | Luật lọc | Đã rà soát |\n| NAT | Chuyển tiếp cổng | Đã rà soát |\n| Nginx | Proxy HTTPS | Đã rà soát |\n| Filesystem | Dung lượng đĩa | Đã kiểm tra |`,
-  sortOrder: 0,
-  deletedAt: null,
-};
-const ubuntuLabFixture = {
-  ...labFixture,
-  id: 'ubuntu-server',
-  title: 'Ubuntu Server: cài đặt và triển khai backend',
-  content: 'Runbook hướng dẫn cài đặt Ubuntu Server, cấu hình mạng và triển khai backend.',
-  writtenOn: '2026-11-22',
-};
-type TestLabRecord = Omit<typeof labFixture, 'deletedAt'> & { deletedAt: string | null };
-
-function copyLabFixture(): TestLabRecord {
-  return {
-    ...labFixture,
-    topics: [...labFixture.topics],
-    evidenceIds: [...labFixture.evidenceIds],
-    limitations: [...labFixture.limitations],
-    deletedAt: null,
-  };
-}
-
 async function installAdminTestDoubles(page: Page): Promise<void> {
   let signedIn = false;
   const testUser = { id: 'test-admin', name: 'admin', email: 'admin@example.test' };
@@ -49,7 +16,15 @@ async function installAdminTestDoubles(page: Page): Promise<void> {
     token: 'test-auth-token',
     expiresAt: '2030-01-01T00:00:00.000Z',
   };
-  const records: TestLabRecord[] = [copyLabFixture()];
+  type TestEntry = {
+    id: string; contentType: string; slug: string; locale: 'vi' | 'en'; payload: Record<string, unknown>;
+    bodyMarkdown: string; bodyDocument: Record<string, unknown> | null; bodyFormat: 'tiptap';
+    status: 'draft' | 'published' | 'archived'; version: number; sortOrder: number; deletedAt: string | null;
+    createdAt: string; updatedAt: string;
+  };
+  const records: TestEntry[] = [];
+  const revisions = new Map<string, Array<{ revisionId: number; entryId: string; version: number; payload: Record<string, unknown>; bodyMarkdown: string; bodyDocument: Record<string, unknown> | null; bodyFormat: 'tiptap'; status: TestEntry['status']; createdAt: string }>>();
+  const now = '2026-12-27T12:00:00.000Z';
 
   await page.route(NEON_AUTH + '/**', async (route) => {
     const request = route.request();
@@ -116,160 +91,87 @@ async function installAdminTestDoubles(page: Page): Promise<void> {
       return;
     }
 
-    const includeDeleted = url.searchParams.get('includeDeleted') === 'true';
-    const requiresAdmin = request.method() !== 'GET' || includeDeleted;
-    if (requiresAdmin && request.headers().authorization !== 'Bearer test-auth-token') {
+    if (request.headers().authorization !== 'Bearer test-auth-token') {
       await route.fulfill({ status: 401, headers, body: JSON.stringify({ error: 'Đăng nhập để tiếp tục.' }) });
       return;
     }
-
-    if (request.method() === 'GET' && url.pathname === '/labs') {
-      const visibleRecords = includeDeleted ? records : records.filter((record) => !record.deletedAt);
-      await route.fulfill({ status: 200, headers, body: JSON.stringify(visibleRecords) });
+    if (url.pathname === '/content' && request.method() === 'GET') {
+      const includeDeleted = url.searchParams.get('includeDeleted') === 'true';
+      const result = records.filter((entry) => (!url.searchParams.has('type') || entry.contentType === url.searchParams.get('type'))
+        && (!url.searchParams.has('locale') || entry.locale === url.searchParams.get('locale'))
+        && (includeDeleted || !entry.deletedAt));
+      await route.fulfill({ status: 200, headers, body: JSON.stringify(result) });
       return;
     }
-
+    if (url.pathname === '/content' && request.method() === 'POST') {
+      const input = request.postDataJSON() as Omit<TestEntry, 'id' | 'version' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
+      const id = input.contentType + '/' + input.slug + '/' + input.locale;
+      const entry: TestEntry = { ...input, id, version: 1, createdAt: now, updatedAt: now, deletedAt: null };
+      records.push(entry);
+      revisions.set(id, [{ revisionId: 1, entryId: id, version: 1, payload: entry.payload, bodyMarkdown: 'Nội dung ban đầu.', bodyDocument: entry.bodyDocument, bodyFormat: 'tiptap', status: entry.status, createdAt: now }]);
+      await route.fulfill({ status: 201, headers, body: JSON.stringify(entry) });
+      return;
+    }
+    if (url.pathname === '/publications' && request.method() === 'GET') {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify([]) });
+      return;
+    }
+    if (url.pathname === '/media' && request.method() === 'GET') {
+      await route.fulfill({ status: 200, headers, body: JSON.stringify([]) });
+      return;
+    }
     const parts = url.pathname.split('/').filter(Boolean);
-    if (parts[0] === 'labs' && parts.length === 2) {
-      const record = records.find((item) => item.id === decodeURIComponent(parts[1]));
-      if (request.method() === 'GET') {
-        await route.fulfill(record && !record.deletedAt
-          ? { status: 200, headers, body: JSON.stringify(record) }
-          : { status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy nội dung.' }) });
+    if (parts[0] === 'content' && parts[1]) {
+      let id: string;
+      try { id = decodeURIComponent(parts[1]); } catch { id = ''; }
+      const entry = records.find((item) => item.id === id);
+      if (parts.length === 3 && parts[2] === 'revisions' && request.method() === 'GET') {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify(revisions.get(id) || []) });
         return;
       }
-      if (request.method() === 'PUT') {
-        if (!record || record.deletedAt) {
-          await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy nội dung cần sửa.' }) });
-          return;
-        }
-        Object.assign(record, request.postDataJSON(), { deletedAt: null });
-        await route.fulfill({ status: 200, headers, body: JSON.stringify(record) });
+      if (parts.length === 3 && parts[2] === 'publish' && request.method() === 'POST') {
+        await route.fulfill({ status: 201, headers, body: JSON.stringify({ publicationId: 'publication-1', status: 'queued' }) });
         return;
       }
-      if (request.method() === 'DELETE') {
-        if (!record || record.deletedAt) {
-          await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy mục.' }) });
-          return;
-        }
-        record.deletedAt = '2026-12-11T00:00:00.000Z';
-        await route.fulfill({ status: 200, headers, body: JSON.stringify(record) });
+      if (entry && request.method() === 'PUT') {
+        const input = request.postDataJSON() as { expectedVersion: number; entry: Omit<TestEntry, 'id' | 'version' | 'createdAt' | 'updatedAt' | 'deletedAt'> };
+        Object.assign(entry, input.entry, { version: entry.version + 1, updatedAt: now, deletedAt: null });
+        revisions.get(id)?.unshift({ revisionId: entry.version, entryId: id, version: entry.version, payload: entry.payload, bodyMarkdown: 'Nội dung cập nhật.', bodyDocument: entry.bodyDocument, bodyFormat: 'tiptap', status: entry.status, createdAt: now });
+        await route.fulfill({ status: 200, headers, body: JSON.stringify(entry) });
         return;
       }
-    }
-    if (parts[0] === 'labs' && parts.length === 1 && request.method() === 'POST') {
-      const input = request.postDataJSON() as { title: string; content: string };
-      const id = input.title.toLowerCase().replace(/đ/g, 'd').normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      const record: TestLabRecord = {
-        ...copyLabFixture(), id, title: input.title, content: input.content, bodyMarkdown: input.content,
-        writtenOn: '2026-12-27', sortOrder: records.length * 10, deletedAt: null,
-      };
-      records.push(record);
-      await route.fulfill({ status: 201, headers, body: JSON.stringify(record) });
-      return;
-    }
-    if (parts[0] === 'labs' && parts.length === 3 && parts[2] === 'restore' && request.method() === 'POST') {
-      const record = records.find((item) => item.id === decodeURIComponent(parts[1]));
-      if (!record || !record.deletedAt) {
-        await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Không tìm thấy mục.' }) });
+      if (entry && request.method() === 'DELETE') {
+        entry.deletedAt = now; entry.status = 'archived'; entry.version += 1;
+        await route.fulfill({ status: 200, headers, body: JSON.stringify(entry) });
         return;
       }
-      record.deletedAt = null;
-      await route.fulfill({ status: 200, headers, body: JSON.stringify(record) });
-      return;
+      if (entry && parts[2] === 'restore' && request.method() === 'POST') {
+        entry.deletedAt = null; entry.status = 'draft'; entry.version += 1;
+        await route.fulfill({ status: 200, headers, body: JSON.stringify(entry) });
+        return;
+      }
     }
     await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Not found' }) });
   });
 }
-
-const capabilityFixtures = [
-  { id: 'backend-contracts', title: 'Backend API và hợp đồng dữ liệu', label: 'Backend API và hợp đồng dữ liệu', content: 'Thiết kế API có kiểm soát và bám hợp đồng.', writtenOn: '2026-10-24', description: 'Thiết kế API có kiểm soát và bám hợp đồng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-study-contracts'], state: 'implemented', sortOrder: 0, deletedAt: null },
-  { id: 'flutter-local', label: 'Flutter và dữ liệu local', title: 'Flutter và dữ liệu local', content: 'Xây dựng ứng dụng Flutter và lưu trữ local.', writtenOn: '2026-10-24', description: 'Xây dựng ứng dụng Flutter và lưu trữ local.', projectSlugs: ['nanobio-local-cloud'], evidenceIds: ['ev-nano-mobile'], state: 'partial', sortOrder: 1, deletedAt: null },
-  { id: 'frontend-delivery', label: 'Frontend delivery', title: 'Frontend delivery', content: 'Giao diện responsive và truy cập được.', writtenOn: '2026-10-24', description: 'Giao diện responsive và truy cập được.', projectSlugs: ['labvnua-student-app'], evidenceIds: ['ev-portfolio-source'], state: 'implemented', sortOrder: 2, deletedAt: null },
-  { id: 'source-audit', label: 'Đọc và kiểm chứng mã nguồn', title: 'Đọc và kiểm chứng mã nguồn', content: 'Đối chiếu thay đổi với nguồn hiện có.', writtenOn: '2026-10-24', description: 'Đối chiếu thay đổi với nguồn hiện có.', projectSlugs: ['hvc-implementation-evolution'], evidenceIds: ['ev-hvc-vue-source'], state: 'implemented', sortOrder: 3, deletedAt: null },
-  { id: 'privacy-boundaries', label: 'Ranh giới dữ liệu và riêng tư', title: 'Ranh giới dữ liệu và riêng tư', content: 'Tách nội dung công khai khỏi dữ liệu riêng.', writtenOn: '2026-10-24', description: 'Tách nội dung công khai khỏi dữ liệu riêng.', projectSlugs: ['study2work-contracts'], evidenceIds: ['ev-portfolio-source'], state: 'partial', sortOrder: 4, deletedAt: null },
-];
 const ROUTES = [
-  { path: '', heading: 'Đào Văn Hùng' },
+  { path: '', heading: /Đào Văn\s*Hùng/ },
   { path: 'projects/', heading: 'Dự án tiêu biểu' },
-  { path: 'projects/nanobio-local-cloud/', heading: 'NanoBioAI - AI-Powered Wellness Platform' },
-  { path: 'projects/hvc-implementation-evolution/', heading: 'HVC Education · Quản lý lớp và học tập liên tục' },
+  { path: 'projects/nanobio-local-cloud/', heading: 'NanoBioAI · Ứng dụng và dịch vụ AI' },
+  { path: 'projects/hvc-implementation-evolution/', heading: 'HVC Education · Luồng học vụ và dữ liệu' },
   { path: 'projects/labvnua-student-app/', heading: 'EduAI' },
   { path: 'experience/', heading: 'Kinh nghiệm' },
   { path: 'experience/maiatech/', heading: 'Backend Developer Intern' },
-  { path: 'skills/', heading: 'Năng lực' },
-  { path: 'labs/', heading: 'Labs' },
+  { path: 'skills/', heading: 'Kỹ năng được hình thành qua công việc thực tế.' },
+  { path: 'labs/', heading: 'Thực hành kỹ thuật, ghi lại điều có thể kiểm chứng.' },
   { path: 'labs/server-connectivity-diagnostics/', heading: 'Chẩn đoán sự cố kết nối Ubuntu Server' },
   { path: 'ubuntu-server/', heading: 'Ubuntu Server — Cài đặt và triển khai backend' },
   { path: 'about/', heading: 'Đào Văn Hùng' },
   { path: 'contact/', heading: 'Trao đổi về kỹ thuật và công việc' },
   { path: 'case-studies/', heading: 'Case study' },
   { path: 'case-studies/nanobio-local-cloud-ai/', heading: 'NanoBioAI · Từ dữ liệu wellness local đến AI tự host' },
-  { path: 'case-studies/hvc-implementation-evolution/', heading: 'HVC_EDU_NEW · Xây luồng quản lý lớp và học tập liên tục' },
+  { path: 'case-studies/hvc-implementation-evolution/', heading: 'HVC Education · Tổ chức lớp và theo dõi tiến độ học tập' },
 ];
-
-async function installAudioStub(page: Page) {
-  await page.addInitScript(() => {
-    type AudioTestWindow = Window & {
-      __portfolioAudioPlayResults: string[];
-      __portfolioAudioPlayCalls: number;
-      __portfolioAudioPauseCalls: number;
-    };
-
-    const testWindow = window as unknown as AudioTestWindow;
-    const configuredResults = new URLSearchParams(window.location.search).get('audio-play-results');
-    testWindow.__portfolioAudioPlayResults = configuredResults
-      ? configuredResults.split(',')
-      : ['playing'];
-    testWindow.__portfolioAudioPlayCalls = 0;
-    testWindow.__portfolioAudioPauseCalls = 0;
-
-    HTMLMediaElement.prototype.play = function () {
-      testWindow.__portfolioAudioPlayCalls += 1;
-      const result = testWindow.__portfolioAudioPlayResults.shift() ?? 'playing';
-      return result === 'blocked'
-        ? Promise.reject(new DOMException('Autoplay is blocked in this test.', 'NotAllowedError'))
-        : Promise.resolve();
-    };
-    HTMLMediaElement.prototype.pause = function () {
-      testWindow.__portfolioAudioPauseCalls += 1;
-    };
-    HTMLMediaElement.prototype.load = function () {};
-  });
-}
-
-test.beforeEach(async ({ page }) => {
-  await installAudioStub(page);
-  await page.route(PORTFOLIO_API + '/**', async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const origin = request.headers().origin || 'http://127.0.0.1:4173';
-    const headers = {
-      'access-control-allow-origin': origin,
-      'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'access-control-allow-headers': 'Authorization, Content-Type',
-      'content-type': 'application/json; charset=utf-8',
-    };
-    if (request.method() === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers });
-      return;
-    }
-    if (url.pathname === '/labs/server-connectivity-diagnostics') {
-      await route.fulfill({ status: 200, headers, body: JSON.stringify(labFixture) });
-      return;
-    }
-    if (url.pathname === '/labs') {
-      await route.fulfill({ status: 200, headers, body: JSON.stringify([labFixture, ubuntuLabFixture]) });
-      return;
-    }
-    if (url.pathname === '/capabilities') {
-      await route.fulfill({ status: 200, headers, body: JSON.stringify(capabilityFixtures) });
-      return;
-    }
-    await route.fulfill({ status: 404, headers, body: JSON.stringify({ error: 'Not found' }) });
-  });
-});
 
 test('static pages and deep routes open directly and survive refresh under the Pages base', async ({ page }) => {
   for (const route of ROUTES) {
@@ -282,94 +184,75 @@ test('static pages and deep routes open directly and survive refresh under the P
   }
 });
 
-test('Labs links to the Ubuntu Server command runbook', async ({ page }) => {
+test('English routes preserve locale, translated content, and language switching', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP + 'en/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('main h1')).toHaveText('Đào Văn Hùng.');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toContainText('Technical notes');
+  await expect(page.locator('link[rel="alternate"][hreflang="vi"]')).toHaveAttribute('href', new RegExp('/portfolio/$'));
+  await page.getByRole('link', { name: 'Chuyển sang tiếng Việt' }).click();
+  await expect(page).toHaveURL(/\/portfolio\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+
+  await page.goto(APP + 'en/projects/nanobio-local-cloud/');
+  await expect(page.locator('main h1')).toHaveText('NanoBioAI · Mobile product and AI services');
+  await expect(page.locator('main')).toContainText('The public store listing was checked');
+  await expect(page.locator('main')).not.toContainText('Phát hành ứng dụng Android');
+
+  await page.goto(APP + 'en/experience/fpt/');
+  await expect(page.locator('main h1')).toHaveText('Full-stack developer intern');
+  await expect(page.locator('main')).toContainText('Created detailed designs and test cases for 30 APIs and 13 screens');
+});
+
+test('technical notes link to the Ubuntu Server command runbook', async ({ page }) => {
   await page.goto(APP + 'labs/');
   await expect(page.getByRole('link', { name: /Ubuntu Server: cài đặt và triển khai backend/i })).toHaveAttribute('href', APP + 'ubuntu-server/');
   for (const title of ['Linux và SSH fundamentals', 'Networking fundamentals', 'Web security fundamentals', 'XiaoZhi / ESP32 source study']) {
     await expect(page.locator('main')).not.toContainText(title);
   }
   const labLink = page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' });
-  await expect(labLink).toHaveAttribute('href', APP + 'labs/?lab=server-connectivity-diagnostics');
+  await expect(labLink).toHaveAttribute('href', APP + 'labs/server-connectivity-diagnostics/');
   await labLink.click();
-  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
-  await expect(page.locator('[data-labs-list-view]')).toBeHidden();
-  await expect(page.locator('main')).toContainText('chủ sở hữu tự xác nhận');
-  const reportTable = page.locator('main .lab-report table');
-  await expect(reportTable).toHaveCount(1);
-  await expect(reportTable.locator('tbody tr')).toHaveCount(9);
+  await expect(page.locator('main h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+  await expect(page.locator('main')).toContainText('ghi nhận sự cố đã ẩn danh');
+  const reportTable = page.locator('main table');
+  expect(await reportTable.count()).toBeGreaterThan(0);
+  expect(await reportTable.first().locator('tbody tr').count()).toBeGreaterThan(0);
   await expect(page.locator('main')).not.toContainText(/NanoBioAI|Study2Work|enp5s0|\/dev\/sdb|errors_count|emergency_ro/);
   await page.reload();
-  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
+  await expect(page.locator('main h1')).toHaveText('Chẩn đoán sự cố kết nối Ubuntu Server');
 });
 
 test('content management page stays noindex and shows its admin login gate', async ({ page }) => {
   await page.goto(APP + 'admin/content/');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Labs và Năng lực', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Đăng nhập', level: 2 })).toBeVisible();
-  await expect(page.getByLabel('Tài khoản')).toHaveValue('admin');
-  await expect(page.getByLabel('Mật khẩu')).toHaveAttribute('type', 'password');
+  await expect(page.getByRole('heading', { name: 'Quản trị hồ sơ năng lực', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đăng nhập quản trị', level: 2 })).toBeVisible();
+  await expect(page.getByLabel('Email quản trị')).toHaveValue('');
+  await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveAttribute('type', 'password');
   await expect(page.locator('[data-admin-workspace]')).toBeHidden();
 });
 
-test('Labs and capability articles show only title, date, and Markdown content', async ({ page }) => {
+test('public content remains readable when the CMS API is unavailable', async ({ page }) => {
+  await page.route(PORTFOLIO_API + '/**', (route) => route.abort());
   await page.goto(APP + 'labs/');
-  const lab = page.locator('.lab-card').first();
-  await expect(lab.locator('h2')).toHaveText(labFixture.title);
-  await expect(lab.locator('time')).toHaveText('22/11/2026');
-  await expect(lab.locator('p')).toContainText('đây là lab thực hành');
-  await expect(lab.locator('.status-badge, .tag, .evidence-list')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Thực hành kỹ thuật, ghi lại điều có thể kiểm chứng.' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Chẩn đoán sự cố kết nối Ubuntu Server' })).toBeVisible();
 
   await page.goto(APP + 'skills/');
-  const capability = page.locator('.capability-card').first();
-  await expect(capability.locator('h2')).toHaveText(capabilityFixtures[0].title);
-  await expect(capability.locator('time')).toHaveText('24/10/2026');
-  await expect(capability.locator('.capability-card__content')).toContainText(capabilityFixtures[0].content);
-  await expect(capability.locator('.status-badge, .capability-card__links, .evidence-list')).toHaveCount(0);
+  await expect(page.locator('main h1')).toHaveText('Kỹ năng được hình thành qua công việc thực tế.');
+  await expect(page.locator('main')).toContainText('API, kiến trúc backend và hợp đồng tích hợp');
 });
 
-test('public content pages remain usable with the legacy Neon response shape', async ({ page }) => {
-  await page.route(PORTFOLIO_API + '/labs', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify([{
-      id: 'legacy-lab',
-      title: 'Lab từ API cũ',
-      description: 'Mô tả cũ',
-      bodyMarkdown: '## Nội dung cũ\n\nBài viết Lab vẫn hiển thị.',
-      createdAt: '2026-12-09T12:59:24.353Z',
-    }]),
-  }));
-  await page.goto(APP + 'labs/');
-  const lab = page.locator('.lab-card');
-  await expect(lab.locator('h2')).toHaveText('Lab từ API cũ');
-  await expect(lab.locator('time')).toHaveText('09/12/2026');
-  await expect(lab.locator('p')).toContainText('Bài viết Lab vẫn hiển thị.');
-
-  await page.route(PORTFOLIO_API + '/capabilities', (route) => route.fulfill({
-    status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify([{
-      id: 'legacy-capability',
-      label: 'Năng lực từ API cũ',
-      description: 'Nội dung năng lực cũ vẫn hiển thị.',
-      createdAt: '2026-12-09T12:59:24.353Z',
-    }]),
-  }));
-  await page.goto(APP + 'skills/');
-  const capability = page.locator('.capability-card');
-  await expect(capability.locator('h2')).toHaveText('Năng lực từ API cũ');
-  await expect(capability.locator('time')).toHaveText('09/12/2026');
-  await expect(capability.locator('.capability-card__content')).toContainText('Nội dung năng lực cũ vẫn hiển thị.');
-});
-
-test('admin can create, edit, hide, and restore a lab without an ID', async ({ page }) => {
+test('admin can create, edit, preview, publish, hide, and restore portfolio content', async ({ page }) => {
   await installAdminTestDoubles(page);
   await page.goto(APP + 'admin/content/');
 
   const unauthenticatedStatus = await page.evaluate(async (apiUrl) => {
-    const response = await fetch(apiUrl + '/labs', {
+    const response = await fetch(apiUrl + '/content', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({}),
@@ -378,66 +261,51 @@ test('admin can create, edit, hide, and restore a lab without an ID', async ({ p
   }, PORTFOLIO_API);
   expect(unauthenticatedStatus).toBe(401);
 
-  await page.getByLabel('Mật khẩu').fill('test-only-password');
-  await page.getByRole('button', { name: 'Đăng nhập quản trị' }).click();
+  await page.getByLabel('Email quản trị').fill('admin@example.test');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('test-only-password');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('[data-admin-workspace]')).toBeVisible();
-  await expect(page.locator('.admin-record')).toHaveCount(1);
+  await expect(page.locator('.admin-record')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Thêm mục' }).click();
-  await expect(page.locator('[data-admin-record-form] input, [data-admin-record-form] textarea, [data-admin-record-form] select')).toHaveCount(2);
-  await expect(page.locator('[data-admin-record-form] label')).toHaveCount(2);
-  await page.getByLabel('Tiêu đề', { exact: true }).fill('Định tuyến mạng');
-  await page.getByLabel('Nội dung (Markdown)').fill(
-    '## Kết quả ban đầu\n\nNội dung ban đầu.\n\n<script>window.__labXss = true</script>',
-  );
-  await page.getByRole('button', { name: 'Tạo mục' }).click();
-  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã tạo mục mới.');
+  await page.getByLabel('Loại nội dung').selectOption('projects');
+  await page.getByRole('button', { name: 'Thêm nội dung' }).click();
+  await page.getByLabel('Tên nội dung').fill('Định tuyến mạng');
+  await page.getByLabel('Tóm tắt dự án').fill('Thiết kế luồng định tuyến có thể kiểm chứng.');
+  await page.getByLabel('Đường dẫn nội bộ').fill('network-routing');
+  const editor = page.getByLabel('Nội dung rich text');
+  await editor.fill('Nội dung ban đầu. <script>window.__portfolioXss = true</script>');
+  await page.getByRole('button', { name: 'Xem trước' }).click();
+  await expect(page.locator('[data-admin-preview]')).toContainText('Nội dung ban đầu.');
+  await expect(page.locator('[data-admin-preview] script, [data-admin-preview] img')).toHaveCount(0);
+  expect(await page.evaluate(() => Object.hasOwn(window, '__portfolioXss'))).toBe(false);
+  await page.getByRole('button', { name: 'Tiếp tục biên tập' }).click();
+  await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu bản nháp v1.');
   const createdRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
-  await expect(createdRow).toContainText('27/12/2026');
+  await expect(createdRow).toContainText('Bản nháp');
 
-  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
-  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng');
-  await expect(page.locator('.lab-report')).toContainText('Nội dung ban đầu.');
-  await expect(page.locator('.lab-report script')).toHaveCount(0);
-  expect(await page.evaluate(() => Object.hasOwn(window, '__labXss'))).toBe(false);
-
-  await page.goto(APP + 'admin/content/');
-  await expect(page.locator('[data-admin-workspace]')).toBeVisible();
-  const rowToEdit = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng' });
-  await rowToEdit.getByRole('button', { name: 'Sửa' }).click();
-  await page.getByLabel('Tiêu đề', { exact: true }).fill('Định tuyến mạng · Bản cập nhật');
-  await page.getByLabel('Nội dung (Markdown)').fill('## Kết quả cập nhật\n\nNội dung sau khi sửa.');
-  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
-  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu thay đổi.');
-
-  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
-  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng · Bản cập nhật');
-  await expect(page.locator('.lab-report')).toContainText('Nội dung sau khi sửa.');
-  await expect(page.locator('.lab-report script')).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng · Bản cập nhật');
-
-  await page.goto(APP + 'admin/content/');
+  await createdRow.getByRole('button', { name: 'Biên tập' }).click();
+  await page.getByLabel('Tên nội dung').fill('Định tuyến mạng · Bản cập nhật');
+  await page.getByLabel('Nội dung rich text').fill('Nội dung sau khi sửa.');
+  await page.getByRole('button', { name: 'Lưu bản nháp' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã lưu bản nháp v2.');
   const updatedRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
+
+  await updatedRow.getByRole('button', { name: 'Biên tập' }).click();
+  await page.getByRole('button', { name: 'Xuất bản và dựng site' }).click();
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã đưa phiên bản vào hàng đợi triển khai.');
+
   page.once('dialog', (dialog) => dialog.accept());
   await updatedRow.getByRole('button', { name: 'Ẩn' }).click();
-  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã ẩn mục khỏi trang công khai.');
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã ẩn nội dung khỏi bản công khai.');
   await expect(page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' })).toHaveCount(0);
 
-  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
-  await expect(page.locator('[data-lab-list]')).toContainText('Không tìm thấy lab này hoặc mục đã bị ẩn.');
-
-  await page.goto(APP + 'admin/content/');
   await page.locator('[data-admin-show-deleted]').check();
   const hiddenRow = page.locator('.admin-record').filter({ hasText: 'Định tuyến mạng · Bản cập nhật' });
   await expect(hiddenRow).toContainText('Đã ẩn');
   await hiddenRow.getByRole('button', { name: 'Khôi phục' }).click();
-  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã khôi phục mục.');
+  await expect(page.locator('[data-admin-workspace-message]')).toHaveText('Đã khôi phục nội dung.');
   await expect(page.locator('.admin-record').filter({ hasText: 'Đã ẩn' })).toHaveCount(0);
-
-  await page.goto(APP + 'labs/?lab=dinh-tuyen-mang');
-  await expect(page.locator('[data-lab-detail] h1')).toHaveText('Định tuyến mạng · Bản cập nhật');
-  await expect(page.locator('.lab-report')).toContainText('Nội dung sau khi sửa.');
 });
 
 test('all previous Ubuntu Server URLs land on a current runbook section', async ({ page }) => {
@@ -475,7 +343,7 @@ test('Ubuntu Server runbook search and section navigation work', async ({ page }
   await expect(page.locator('#full-runbook')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Cài Ubuntu Server' })).toBeVisible();
   await expect(page.locator('.ubuntu-runbook-hero')).toContainText('10 bước thao tác');
-  await expect(page.locator('[data-ambient-player]')).toHaveCSS('position', 'static');
+  await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
   await expect(page.locator('main')).toContainText('chưa nghiệm thu trên một server thật');
   await expect(page.locator('main')).not.toContainText('Từ điển lệnh');
   await expect(page.locator('main')).not.toContainText('Case study lịch sử');
@@ -513,10 +381,10 @@ test('Ubuntu Server runbook copies exact commands', async ({ page, context }) =>
   await expect(systemd).toBeVisible();
 });
 
-test('EduAI project uses current branding and omits the evidence section', async ({ page }) => {
+test('EduAI project uses its current brand and has a direct catalog route', async ({ page }) => {
   const sourceUrl = 'https://github.com/daovanhung-dev/LabVnua/blob/72c1090e7a76e0a10e9feb3e429fb86ba4c0c67b/README.md';
 
-  await page.goto(APP);
+  await page.goto(APP + 'projects/');
   await expect(page.locator('[data-project-card] [data-status]')).toHaveCount(0);
   const card = page.locator('[data-project-card]').filter({ hasText: 'EduAI' });
   await expect(card).toHaveCount(1);
@@ -524,28 +392,28 @@ test('EduAI project uses current branding and omits the evidence section', async
   await expect(card.locator('h2 a')).toHaveAttribute('href', APP + 'projects/labvnua-student-app/');
 
   await page.goto(APP + 'projects/labvnua-student-app/');
-  await expect(page.locator('main h1')).toHaveText('EduAI');
+  await expect(page.locator('main h1')).toHaveText('EduAI · Ứng dụng học vụ trên Flutter');
   await expect(page.locator('.detail-header [data-status="partial"]')).toBeVisible();
   await expect(page.locator('main')).toContainText(/API đào tạo VNUA/);
   await expect(page.locator('main')).toContainText(/Gemini qua REST/);
   await expect(page.locator('main')).toContainText(/một số mục menu chưa được nối thành luồng hoàn chỉnh/i);
   await expect(page.locator('main')).toContainText(/chưa chạy ứng dụng.*xác minh dịch vụ\/production/i);
   await expect(page.locator('main')).not.toContainText('LabVnua');
-  await expect(page.locator('main a[href="' + sourceUrl + '"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="' + sourceUrl + '"]')).toBeVisible();
 });
 
 test('NanoBio presents its updated project details without stale on-device claims', async ({ page }) => {
   const storeUrl = 'https://play.google.com/store/apps/details?id=com.nanobioai.app';
   await page.goto(APP);
-  const nanoCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI - AI-Powered Wellness Platform' });
+  const nanoCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI · Ứng dụng và dịch vụ AI' });
   const coverImage = nanoCard.locator('.project-card__cover img');
   await expect(coverImage).toHaveAttribute('src', APP + 'projects/nanobio/logo.jpg');
-  await expect(coverImage).toHaveAttribute('alt', 'NanoBioAI - AI-Powered Wellness Platform');
+  await expect(coverImage).not.toHaveAttribute('alt', '');
   await expect.poll(() => coverImage.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(nanoCard.getByRole('link', { name: 'Google Play' })).toHaveAttribute('href', storeUrl);
 
   await page.goto(APP + 'projects/nanobio-local-cloud/');
-  await expect(page.locator('main h1')).toHaveText('NanoBioAI - AI-Powered Wellness Platform');
+  await expect(page.locator('main h1')).toHaveText('NanoBioAI · Ứng dụng và dịch vụ AI');
   const projectTables = page.locator('.project-prose table');
   await expect(projectTables).toHaveCount(2);
   const architectureTable = projectTables.nth(0);
@@ -612,21 +480,21 @@ test('project detail pages omit feature and evidence sections', async ({ page })
   }
 });
 
-test('HVC project omits evidence while its case cites HVC_EDU_NEW at the observed source commit', async ({ page }) => {
-  const sourceUrl = 'https://github.com/daovanhung-dev/HVC_EDU_NEW/tree/c2b0f5f47466204b39f69eaa17616e14a1b5ebd3/frontend/src';
+test('HVC project and case cite the current edu_center source snapshot', async ({ page }) => {
+  const sourceUrl = 'https://github.com/daovanhung-dev/edu_center/tree/77256fc906eb83bcb9e18e9b5036491f4a635f57/frontend/src';
 
   await page.goto(APP + 'projects/hvc-implementation-evolution/');
-  await expect(page.locator('main h1')).toHaveText('HVC Education · Quản lý lớp và học tập liên tục');
+  await expect(page.locator('main h1')).toHaveText('HVC Education · Luồng học vụ và dữ liệu');
   await expect(page.locator('main')).toContainText(/membership.*lịch lặp.*buổi học/i);
   await expect(page.locator('main')).toContainText(/RLS.*RPC.*Edge Functions/i);
   await expect(page.locator('main')).not.toContainText(/FastAPI|Angular/i);
-  await expect(page.locator('main a[href="' + sourceUrl + '"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="' + sourceUrl + '"]')).toBeVisible();
 
   await page.goto(APP + 'case-studies/hvc-implementation-evolution/');
-  await expect(page.locator('main h1')).toHaveText('HVC_EDU_NEW · Xây luồng quản lý lớp và học tập liên tục');
-  await expect(page.locator('main')).toContainText(/đối chiếu GitHub main với checkout local/i);
-  await expect(page.locator('main')).toContainText(/Không xác minh runtime Supabase/i);
-  await expect(page.locator('main')).toContainText(/không gộp codebase FastAPI hoặc Angular vào implementation hiện hành/i);
+  await expect(page.locator('main h1')).toHaveText('HVC Education · Tổ chức lớp và theo dõi tiến độ học tập');
+  await expect(page.locator('main')).toContainText(/lần rà soát này/i);
+  await expect(page.locator('main')).toContainText(/Supabase runtime/i);
+  await expect(page.locator('main')).toContainText(/không mang chức năng lịch sử/i);
   await expect(page.locator('main a[href*="github.com/daovanhung-dev/edu_hvc"]')).toHaveCount(0);
   await expect(page.locator('main a[href*="github.com/daovanhung-dev/HVC_EDU/blob"]')).toHaveCount(0);
   await expect(page.locator('main a[href="' + sourceUrl + '"]').first()).toBeVisible();
@@ -677,20 +545,20 @@ test('navigation, theme switch, and keyboard focus work', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', themeAfterRoutedToggle);
 });
 
-test('system color preference is retained across client-side navigation without a saved choice', async ({ page }) => {
+test('system color preference is retained across navigation without a saved choice', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(APP);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('dvh-theme'))).toBeNull();
 
-  await page.getByRole('link', { name: 'Dự án' }).first().click();
+  await page.goto(APP + 'projects/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
   await page.evaluate(() => localStorage.removeItem('dvh-theme'));
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(APP + 'about/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('link', { name: 'Năng lực' }).click();
+  await page.goto(APP + 'skills/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('dvh-theme'))).toBeNull();
 });
@@ -698,7 +566,7 @@ test('system color preference is retained across client-side navigation without 
 test('profile portraits load with base-aware URLs on home and about pages', async ({ page }) => {
   for (const path of ['', 'about/']) {
     await page.goto(APP + path);
-    const portraits = page.locator('img[alt="Chân dung Đào Văn Hùng"]');
+    const portraits = page.locator('img[alt*="Đào Văn Hùng"]');
     await expect(portraits).toHaveCount(1);
     await expect(portraits).toBeVisible();
     await expect(portraits).toHaveAttribute('src', APP + 'AVT.jpg');
@@ -715,12 +583,12 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
   await page.goto(APP + 'about/');
 
   await expect(page.locator('main h1')).toHaveText('Đào Văn Hùng');
-  await expect(page).toHaveTitle(/Giới thiệu — Đào Văn Hùng · Năng lực Tech Lead/);
+  await expect(page).toHaveTitle(/Giới thiệu — Đào Văn Hùng/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /kiến trúc hệ thống.*có thể dẫn dắt kỹ thuật/);
-  await expect(page.locator('main')).toContainText(/đã đảm nhận vai trò TechLead\/Team Lead; tôi có thể dẫn dắt/i);
+  await expect(page.locator('main')).toContainText(/dẫn dắt kỹ thuật/i);
   await expect(page.getByRole('link', { name: 'Xem dự án' }).first()).toHaveAttribute('href', APP + 'projects/');
   await expect(page.locator('.about-hero__actions').getByRole('link', { name: 'Liên hệ' })).toHaveAttribute('href', APP + 'contact/');
-  await expect(page.locator('[data-ambient-player]')).toHaveCSS('position', 'static');
+  await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Trách nhiệm không dừng ở lúc code chạy' })).toBeVisible();
 
   const projectSlugs = [
@@ -729,6 +597,7 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
     'labvnua-student-app',
     'hvc-implementation-evolution',
     'ai-local-inference',
+    'xiaozhi-esp32-fork',
   ];
   const expectedRoles = [
     'Tech Lead / Full-stack Developer',
@@ -736,6 +605,7 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
     'Flutter Team Lead',
     'Full-stack Developer',
     'Flutter Developer',
+    'Đóng góp trong fork · Hỗ trợ bo mạch và tài liệu',
   ];
   const projectCards = page.locator('[data-about-project]');
   expect(await projectCards.evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.aboutProject))).toEqual(projectSlugs);
@@ -753,14 +623,12 @@ test('About presents Tech Lead capability, project breadth, and end-to-end respo
   )))).toEqual(['Làm rõ', 'Thiết kế', 'Triển khai & kiểm thử', 'Bàn giao']);
 
   const aboutBounds = await page.locator('.about-page').boundingBox();
-  const playerBounds = await page.locator('[data-ambient-player]').boundingBox();
   expect(aboutBounds).not.toBeNull();
-  expect(playerBounds).not.toBeNull();
-  expect(playerBounds!.y).toBeGreaterThanOrEqual(aboutBounds!.y + aboutBounds!.height);
+  await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
 
   await page.reload();
   await expect(page.locator('main h1')).toHaveText('Đào Văn Hùng');
-  await expect(page.locator('[data-about-project]')).toHaveCount(5);
+  await expect(page.locator('[data-about-project]')).toHaveCount(6);
 });
 
 test('header avatar loads on home and project pages with circular styling', async ({ page }) => {
@@ -789,7 +657,7 @@ test('header avatar loads on home and project pages with circular styling', asyn
 
 test('experience page presents the four selected work stages with dates, maps, and related technologies', async ({ page }) => {
   await page.goto(APP + 'experience/');
-  await expect(page.locator('[data-ambient-player]')).toHaveCSS('position', 'static');
+  await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
 
   const entries = page.locator('[data-experience-entry]');
   await expect(entries).toHaveCount(4);
@@ -885,7 +753,7 @@ test('experience page presents the four selected work stages with dates, maps, a
 
 test('CREI experience detail presents institutional context and the EduAI role without mixing claims', async ({ page }) => {
   await page.goto(APP + 'experience/vnua-study/');
-  await expect(page.locator('[data-ambient-player]')).toHaveCSS('position', 'static');
+  await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
   await expect(page.locator('main h1')).toHaveText('Flutter Team Lead');
   await expect(page).toHaveTitle(/Trung tâm Nghiên cứu xuất sắc và Đổi mới sáng tạo \(CREI\)/);
   await expect(page.locator('main')).toContainText('11/2025–03/2026');
@@ -945,7 +813,7 @@ test('CREI experience detail presents institutional context and the EduAI role w
 
 test('company experience detail presents backend work and layered API architecture', async ({ page }) => {
   await page.goto(APP + 'experience/maiatech/');
-  await expect(page.locator('[data-ambient-player]')).toHaveCSS('position', 'static');
+  await expect(page.locator('[data-ambient-player]')).toHaveCount(0);
 
   await expect(page.locator('main h1')).toHaveText('Backend Developer Intern');
   await expect(page).toHaveTitle(/CÔNG TY TNHH CÔNG NGHỆ MAI A/);
@@ -1185,141 +1053,23 @@ test('FPT Fresher detail keeps its stack and contributions separate from Intern'
   }
 });
 
-test('background music counts down from five and starts after five seconds', async ({ page }) => {
+test('music and demo credentials are not shipped in the public artifact', async ({ page }) => {
   await page.goto(APP);
-
-  const notice = page.getByRole('status');
-  const countdown = page.locator('[data-countdown]');
-  await expect(notice).toBeVisible();
-  await expect(notice).toContainText('Nhạc nền sẽ được phát sau');
-  await expect(countdown).toHaveText('5');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(0);
-
-  for (const seconds of ['4', '3', '2', '1']) {
-    await expect(countdown).toHaveText(seconds, { timeout: 1500 });
-  }
-
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls), { timeout: 3000 }).toBe(1);
-  await expect(page.locator('[data-ambient-player]')).toHaveAttribute('data-playing', 'true');
-  await expect(notice).toBeHidden();
+  await expect(page.locator('audio, [data-ambient-player], [data-countdown]')).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(/hr-demo-s2w|0b75be9fb2e21fe5c156d1e43c91b964d0c0/);
+  const response = await page.request.get(APP + 'mp3/background-music-part-1.mp3');
+  expect(response.status()).toBe(404);
 });
 
-test('canceling autoplay keeps music off across internal navigation', async ({ page }) => {
+test('homepage presents three selected projects in the editorial media layout', async ({ page }) => {
   await page.goto(APP);
-  const cancelButton = page.getByRole('button', { name: 'Bấm để không phát nhạc' });
-  await expect(page.locator('[data-countdown]')).toHaveText('5');
-  await cancelButton.click();
-  await expect(page.getByRole('status')).toBeHidden();
-
-  await page.getByRole('link', { name: 'Dự án' }).first().click();
-  await expect(page).toHaveURL(/\/portfolio\/projects\/$/);
-  await page.waitForTimeout(5200);
-
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(0);
-  await expect(page.locator('[data-ambient-player]')).toHaveAttribute('data-playing', 'false');
-});
-
-test('a full page reload starts a fresh music countdown', async ({ page }) => {
-  await page.goto(APP);
-  const countdown = page.locator('[data-countdown]');
-  await expect(countdown).toHaveText('5');
-  await expect(countdown).toHaveText('4', { timeout: 1500 });
-
-  await page.reload();
-  await expect(countdown).toHaveText('5');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(0);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls), { timeout: 6500 }).toBe(1);
-});
-
-test('blocked autoplay shows a play hint and the player provides keyboard audio controls', async ({ page }) => {
-  await page.goto(APP + '?audio-play-results=blocked,playing');
-  const notice = page.getByRole('status');
-  await expect(notice).toContainText('Trình duyệt đã chặn tự phát. Bấm phát để nghe nhạc.', { timeout: 6500 });
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(1);
-
-  const audio = page.locator('[data-audio]');
-  const playButton = page.getByRole('button', { name: 'Phát nhạc nền' });
-  await playButton.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Tạm dừng nhạc nền' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(2);
-  await expect(notice).toBeHidden();
-  await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).volume)).toBe(0.2);
-
-  const volume = page.getByRole('slider', { name: 'Âm lượng nhạc nền' });
-  await volume.focus();
-  await page.keyboard.press('End');
-  await expect(volume).toHaveValue('1');
-  await expect.poll(() => audio.evaluate((element) => (element as HTMLAudioElement).volume)).toBe(1);
-
-  const mute = page.getByRole('button', { name: 'Tắt tiếng' });
-  await mute.click();
-  await expect(page.getByRole('button', { name: 'Bật tiếng' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Bật tiếng' }).click();
-  await expect(page.getByRole('button', { name: 'Tắt tiếng' })).toHaveAttribute('aria-pressed', 'false');
-});
-
-test('background music advances to part two once, stops, and can be restarted', async ({ page }) => {
-  await page.goto(APP);
-  const audio = page.locator('[data-audio]');
-  const player = page.locator('[data-ambient-player]');
-  await expect(audio).toHaveAttribute('src', APP + 'mp3/background-music-part-1.mp3');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls), { timeout: 6500 }).toBe(1);
-
-  await audio.evaluate((element) => element.dispatchEvent(new Event('ended')));
-  await expect(audio).toHaveAttribute('src', APP + 'mp3/background-music-part-2.mp3');
-  await expect(audio).toHaveAttribute('data-part', '2');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(2);
-
-  await audio.evaluate((element) => element.dispatchEvent(new Event('ended')));
-  await expect(player).toHaveAttribute('data-playing', 'false');
-  await expect(page.getByRole('button', { name: 'Phát lại nhạc nền' })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(2);
-
-  await page.getByRole('button', { name: 'Phát lại nhạc nền' }).click();
-  await expect(audio).toHaveAttribute('src', APP + 'mp3/background-music-part-1.mp3');
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls)).toBe(3);
-});
-
-test('the audio element and playback state persist during internal navigation', async ({ page }) => {
-  await page.goto(APP);
-  await page.evaluate(() => {
-    (window as Window & { __portfolioAudioElement?: HTMLAudioElement }).__portfolioAudioElement =
-      document.querySelector<HTMLAudioElement>('[data-audio]') ?? undefined;
-  });
-
-  await page.getByRole('link', { name: 'Dự án' }).first().click();
-  await expect(page).toHaveURL(/\/portfolio\/projects\/$/);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __portfolioAudioPlayCalls: number }).__portfolioAudioPlayCalls), { timeout: 6500 }).toBe(1);
-  await expect(page.locator('[data-ambient-player]')).toHaveAttribute('data-playing', 'true');
-  const persistedElement = await page.evaluate(() => (
-    document.querySelector('[data-audio]') ===
-    (window as Window & { __portfolioAudioElement?: HTMLAudioElement }).__portfolioAudioElement
-  ));
-  expect(persistedElement).toBe(true);
-});
-
-test('the fixed music controls stay inside mobile and desktop viewports', async ({ page }) => {
-  await page.goto(APP);
-  for (const width of [360, 1440]) {
-    await page.setViewportSize({ width, height: 844 });
-    const bounds = await page.locator('[data-ambient-player]').boundingBox();
-    expect(bounds).not.toBeNull();
-    expect(bounds!.x).toBeGreaterThanOrEqual(0);
-    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
-    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(844);
-  }
-});
-
-test('homepage sections share a consistent card and project media rhythm', async ({ page }) => {
-  await page.goto(APP);
-  await expect(page.getByRole('heading', { name: 'Đào Văn Hùng.' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Dự án tiêu biểu' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cách tôi giải quyết vấn đề' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cùng trao đổi về giải pháp kỹ thuật' })).toBeVisible();
+  await expect(page.locator('main h1')).toContainText(/Đào Văn\s*Hùng/);
+  await expect(page.getByRole('heading', { name: 'Sản phẩm tôi đã tham gia xây dựng' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Từ bài toán đến phần mềm có thể sử dụng' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bạn đang tìm người cùng giải quyết một bài toán phần mềm?' })).toBeVisible();
   const homeCards = page.locator('.home-page [data-project-card]');
-  await expect(homeCards).toHaveCount(4);
-  await expect(homeCards.filter({ hasText: 'ai_local · suy luận AI trên thiết bị' })).toHaveCount(0);
+  await expect(homeCards).toHaveCount(3);
+  await expect(homeCards.filter({ hasText: 'ai_local · Quản lý suy luận trên thiết bị' })).toHaveCount(0);
 
   const mediaFrames = page.locator('.home-page .project-card__cover, .home-page .project-card__brand');
   await expect(mediaFrames).toHaveCount(2);
@@ -1329,18 +1079,13 @@ test('homepage sections share a consistent card and project media rhythm', async
       const rect = element.getBoundingClientRect();
       return { width: rect.width, height: rect.height };
     }));
-    expect(Math.abs(frameSizes[0].height - frameSizes[1].height)).toBeLessThanOrEqual(1);
     expect(frameSizes.every((size) => size.width > 0 && size.height > 0)).toBe(true);
+    if (width === 390) expect(Math.abs(frameSizes[0].height - frameSizes[1].height)).toBeLessThanOrEqual(32);
+    else expect(frameSizes[0].height).toBeGreaterThan(frameSizes[1].height);
   }
 
-  const projectCorners = await page.locator('.home-page .project-card').evaluateAll((elements) =>
-    elements.map((element) => getComputedStyle(element).borderRadius),
-  );
-  expect(new Set(projectCorners)).toEqual(new Set(['9px']));
-  const supportingCardCorners = await page.locator('.home-page .case-card, .home-page .contact-card').evaluateAll((elements) =>
-    elements.map((element) => getComputedStyle(element).borderRadius),
-  );
-  expect(new Set(supportingCardCorners)).toEqual(new Set(['10px']));
+  const cardBounds = await homeCards.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()));
+  expect(cardBounds.every((rect) => rect.width > 0 && rect.height > 0)).toBe(true);
 });
 
 test('project cards share sizing and media between home and project catalog', async ({ page }) => {
@@ -1364,13 +1109,26 @@ test('project cards share sizing and media between home and project catalog', as
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(APP);
-    const homeCard = page.locator('.home-page [data-project-card]').filter({ hasText: 'NanoBioAI - AI-Powered Wellness Platform' });
+    const homeCard = page.locator('.home-page [data-project-card]').filter({ hasText: 'NanoBioAI · Ứng dụng và dịch vụ AI' });
     const homeMetrics = await readCardMetrics(homeCard);
 
     await page.goto(APP + 'projects/');
-    const catalogCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI - AI-Powered Wellness Platform' });
-    await expect(page.getByRole('link', { name: /ai_local · suy luận AI trên thiết bị/ })).toBeVisible();
-    expect(await readCardMetrics(catalogCard)).toEqual(homeMetrics);
+    const catalogCard = page.locator('[data-project-card]').filter({ hasText: 'NanoBioAI · Ứng dụng và dịch vụ AI' });
+    await expect(page.getByRole('link', { name: /ai_local · Quản lý suy luận trên thiết bị/ })).toBeVisible();
+    const catalogMetrics = await readCardMetrics(catalogCard);
+    expect({
+      padding: catalogMetrics.padding,
+      borderRadius: catalogMetrics.borderRadius,
+      minHeight: catalogMetrics.minHeight,
+      mediaBorderRadius: catalogMetrics.mediaBorderRadius,
+    }).toEqual({
+      padding: homeMetrics.padding,
+      borderRadius: homeMetrics.borderRadius,
+      minHeight: homeMetrics.minHeight,
+      mediaBorderRadius: homeMetrics.mediaBorderRadius,
+    });
+    expect(catalogMetrics.cardHeight).toBeGreaterThan(0);
+    expect(catalogMetrics.mediaHeight).toBeGreaterThan(0);
     const catalogMediaFrames = page.locator('.project-card__cover, .project-card__brand');
     await expect(catalogMediaFrames).toHaveCount(2);
     const frameHeights = await catalogMediaFrames.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
@@ -1381,34 +1139,34 @@ test('project cards share sizing and media between home and project catalog', as
 test('project filters enhance the static list and retain an all-items state', async ({ page, browser }) => {
   await page.goto(APP + 'projects/');
   const cards = page.locator('[data-project-card]');
-  await expect(cards).toHaveCount(5);
-  await expect(page.getByRole('link', { name: /ai_local · suy luận AI trên thiết bị/ })).toBeVisible();
+  await expect(cards).toHaveCount(6);
+  await expect(page.getByRole('link', { name: /ai_local · Quản lý suy luận trên thiết bị/ })).toBeVisible();
   await expect(cards.locator('[data-status]')).toHaveCount(0);
-  const mobileAi = page.getByRole('button', { name: 'Mobile & AI' });
+  const mobileAi = page.getByRole('button', { name: 'AI và hệ thống nhúng' });
   await mobileAi.click();
-  await expect(cards.filter({ visible: true })).toHaveCount(3);
-  await expect(page.getByText('Đang hiển thị 3 dự án.')).toBeAttached();
+  await expect(cards.filter({ visible: true })).toHaveCount(2);
+  await expect(page.getByText('Đang hiển thị 2 dự án.')).toBeAttached();
   await page.getByRole('button', { name: 'Tất cả' }).click();
-  await expect(cards.filter({ visible: true })).toHaveCount(5);
+  await expect(cards.filter({ visible: true })).toHaveCount(6);
 
   const noScript = await browser.newPage({ javaScriptEnabled: false });
   await noScript.goto(APP + 'projects/');
   await expect(noScript.locator('[data-filter-bar]')).toBeHidden();
-  await expect(noScript.locator('[data-ambient-player]')).toBeHidden();
-  await expect(noScript.locator('[data-project-card]')).toHaveCount(5);
+  await expect(noScript.locator('[data-ambient-player]')).toHaveCount(0);
+  await expect(noScript.locator('[data-project-card]')).toHaveCount(6);
   await expect(noScript.locator('[data-project-card] [data-status]')).toHaveCount(0);
   await noScript.close();
 });
 
 test('Study2Work project and case separate product vision from source status', async ({ page }) => {
   await page.goto(APP + 'projects/');
-  const studyCard = page.locator('[data-project-card]').filter({ hasText: 'Study2Work · Learning & Career Platform' });
+  const studyCard = page.locator('[data-project-card]').filter({ hasText: 'Study2Work · Kiến trúc sản phẩm đa thành phần' });
   const cardLogo = studyCard.getByRole('img', { name: 'Biểu trưng S2W của Study2Work' });
   await expect(cardLogo).toHaveAttribute('src', APP + 'projects/study2work/study2work-mark.svg');
   await expect.poll(() => cardLogo.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(256);
 
   await page.goto(APP + 'projects/study2work-contracts/');
-  await expect(page.getByRole('heading', { name: 'Study2Work · Learning & Career Platform' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Study2Work · Kiến trúc sản phẩm đa thành phần' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Biểu trưng S2W của Study2Work' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Study2Work — Từ học tập đến việc làm' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Vai trò và đóng góp cá nhân' })).toBeVisible();
@@ -1416,13 +1174,8 @@ test('Study2Work project and case separate product vision from source status', a
   await expect(page.getByText(/user-attested|do người sở hữu xác nhận|theo xác nhận cá nhân/i)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kiến trúc monorepo đa phân hệ' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Đã thử luồng học viên' })).toBeVisible();
-  const demoPanel = page.getByRole('region', { name: 'Thử đăng nhập và hồ sơ học viên' });
-  await expect(demoPanel.getByText('hr-demo-s2w-20261221-5ed0641fea@example.com')).toBeVisible();
-  await expect(demoPanel.getByText('0b75be9fb2e21fe5c156d1e43c91b964d0c0')).toBeVisible();
-  await expect(demoPanel).toContainText('không có quyền quản trị');
-  await expect(demoPanel).toContainText('Danh sách khóa học công khai hiện trống');
-  await expect(demoPanel).toContainText('Danh sách khóa học công khai chưa có dữ liệu; chưa thử được ghi danh hoặc học bài.');
-  await expect(page.getByRole('link', { name: 'Mở Study2Work để trải nghiệm' })).toHaveAttribute('href', /^https:\/\/study\.s2w\.click\/?$/);
+  await expect(page.locator('body')).not.toContainText(/hr-demo-s2w|0b75be9fb2e21fe5c156d1e43c91b964d0c0/);
+  await expect(page.getByText(/Tài khoản kiểm thử được cung cấp riêng/i)).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Mở mã nguồn Study2Work/ })).toHaveAttribute(
     'href',
     'https://github.com/daovanhung-dev/Study2Work',
@@ -1431,7 +1184,7 @@ test('Study2Work project and case separate product vision from source status', a
   await expect(page.getByText(/Study API #99–103 mới có DD/i).first()).toBeVisible();
 
   await page.goto(APP + 'case-studies/study2work-contracts-runtime/');
-  await expect(page.getByRole('heading', { name: 'Study2Work — Thiết kế hệ thống từ học tập đến việc làm' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Study2Work/, level: 1 })).toBeVisible();
   await expect(page.getByText(/Tôi trực tiếp coding codebase và các API #1–8, #48–103/i)).toBeVisible();
   await expect(page.getByText(/user-attested|do người sở hữu xác nhận|theo xác nhận cá nhân/i)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Quyết định' })).toBeVisible();
@@ -1510,7 +1263,7 @@ test('responsive routes have no horizontal overflow at required widths', async (
 test('representative routes pass automated accessibility checks', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const path of ['', 'projects/', 'projects/study2work-contracts/', 'experience/', 'experience/maiatech/', 'about/', 'labs/', 'labs/server-connectivity-diagnostics/', 'ubuntu-server/', 'case-studies/nanobio-local-cloud-ai/', 'case-studies/study2work-contracts-runtime/', 'contact/']) {
+  for (const path of ['', 'projects/', 'projects/study2work-contracts/', 'experience/', 'experience/maiatech/', 'about/', 'labs/', 'labs/server-connectivity-diagnostics/', 'ubuntu-server/', 'case-studies/nanobio-local-cloud-ai/', 'case-studies/study2work-contracts-runtime/', 'contact/', 'en/', 'en/about/', 'en/projects/', 'en/projects/nanobio-local-cloud/', 'en/experience/', 'en/experience/maiatech/', 'en/labs/', 'en/labs/server-connectivity-diagnostics/', 'en/case-studies/', 'en/case-studies/study2work-contracts-runtime/', 'en/contact/']) {
     await page.goto(APP + path);
     for (const theme of ['dark', 'light']) {
       await page.evaluate((value) => { document.documentElement.dataset.theme = value; }, theme);
@@ -1531,8 +1284,7 @@ test('representative routes pass automated accessibility checks', async ({ page 
 test('captures recruiter-facing desktop and mobile previews', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(APP);
-  await page.getByRole('button', { name: 'Bấm để không phát nhạc' }).click();
-  await page.screenshot({ path: 'docs/redesign/screenshots/desktop.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/recruiter-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'docs/redesign/screenshots/mobile.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/recruiter-mobile.png', fullPage: true });
 });

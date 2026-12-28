@@ -1,0 +1,75 @@
+---
+{
+  "id": "xiaozhi-board-support",
+  "title": "OSTB XiaoZhi 3ST · Hỗ trợ bo mạch ESP32-S3",
+  "titleEn": "OSTB XiaoZhi 3ST · ESP32-S3 board support",
+  "category": "Hệ thống nhúng · ESP32-S3",
+  "categoryEn": "Embedded systems · ESP32-S3",
+  "filterGroup": "AI và hệ thống nhúng",
+  "order": 6,
+  "role": "Đóng góp trong fork · Hỗ trợ bo mạch và tài liệu",
+  "roleEn": "Fork contribution · Board support and documentation",
+  "period": "2026",
+  "summary": "Bổ sung cấu hình hỗ trợ bo mạch OSTB XiaoZhi 3ST trên nền tảng ESP32-S3, gồm mã nguồn bo mạch, CMake, Kconfig, cấu hình và phân vùng flash. Phạm vi được đối chiếu với upstream; chưa kiểm tra firmware build hoặc hoạt động trên phần cứng.",
+  "summaryEn": "Added fork-specific support configuration for the OSTB XiaoZhi 3ST ESP32-S3 board, including board source, CMake, Kconfig, configuration, and flash partitions. The scope was compared with upstream; firmware build and physical-device operation were not verified.",
+  "status": "source-only",
+  "featureProofs": [
+    {
+      "id": "ostb-board-source",
+      "label": "Cấu hình hỗ trợ bo mạch OSTB XiaoZhi 3ST",
+      "labelEn": "OSTB XiaoZhi 3ST board support configuration",
+      "state": "source-only",
+      "limitation": "Source được đối chiếu ở commit đã ghi nhận; chưa xác nhận build, flash hoặc ngoại vi vật lý.",
+      "limitationEn": "Source was reviewed at the recorded commit; firmware build, flashing, and physical peripherals were not verified.",
+      "evidenceIds": [
+        "ev-xiaozhi-board-source"
+      ]
+    },
+    {
+      "id": "ostb-technical-docs",
+      "label": "Tài liệu kỹ thuật tiếng Việt trong fork",
+      "labelEn": "Vietnamese technical documentation in the fork",
+      "state": "source-only",
+      "limitation": "Tài liệu phản ánh nội dung đã rà soát, không chứng minh luồng kết nối hoặc thoại đã chạy trên bo mạch.",
+      "limitationEn": "The documentation describes reviewed material; it does not show that connectivity or voice worked on the board.",
+      "evidenceIds": [
+        "ev-xiaozhi-board-source"
+      ]
+    }
+  ],
+  "stack": [
+    "ESP32-S3",
+    "C++",
+    "CMake",
+    "Kconfig",
+    "Firmware build configuration"
+  ],
+  "stackEn": ["ESP32-S3", "C++", "CMake", "Kconfig", "Firmware build configuration"],
+  "limitations": [
+    "Chỉ mô tả thay đổi riêng trong fork đã đối chiếu với upstream; không nhận toàn bộ lịch sử firmware làm đóng góp cá nhân.",
+    "Chưa xác minh build firmware, flash, màn hình, codec, Wi-Fi, Bluetooth, thoại hoặc hoạt động ngoại vi trên thiết bị."
+  ],
+  "caseSlugs": [],
+  "featured": true,
+  "featuredOnHome": false,
+  "availability": "unknown",
+  "evidenceIds": [
+    "ev-xiaozhi-board-source"
+  ],
+  "repositoryIds": [
+    "xiaozhi-fork"
+  ],
+  "limitationsEn": [
+    "Only fork-specific changes checked against upstream are attributed; the full firmware history is not presented as personal contribution.",
+    "Firmware build, flashing, display, codec, Wi-Fi, Bluetooth, voice, and peripheral behavior were not verified on hardware."
+  ]
+}
+---
+
+## Phạm vi đóng góp
+
+Trong fork công khai, phần hỗ trợ bo mạch OSTB XiaoZhi 3ST gồm source C++, cấu hình build trong CMake và Kconfig, file cấu hình bo mạch và sơ đồ phân vùng flash. Các tài liệu tiếng Việt về giao thức và build được ghi nhận riêng với phần source bo mạch.
+
+## Ranh giới xác minh
+
+Các thay đổi của fork được so với merge base upstream để giới hạn phạm vi mô tả. Nội dung repository và metadata commit hỗ trợ việc truy vết thay đổi, nhưng không xác nhận độc lập quyền tác giả. Chưa chạy build firmware hoặc kiểm tra thiết bị thật, vì vậy không tuyên bố bo mạch, âm thanh, màn hình hay kết nối đã hoạt động.

@@ -259,11 +259,11 @@
     "kind": "verified-source",
     "repoId": "hvc-new",
     "path": "frontend/src/",
-    "commitSha": "c2b0f5f47466204b39f69eaa17616e14a1b5ebd3",
+    "commitSha": "77256fc906eb83bcb9e18e9b5036491f4a635f57",
     "branch": "main",
-    "url": "https://github.com/daovanhung-dev/HVC_EDU_NEW/tree/c2b0f5f47466204b39f69eaa17616e14a1b5ebd3/frontend/src",
-    "observedAt": "2026-11-01",
-    "note": "GitHub main and local checkout match this commit; README, implementation notes, frontend routes/services, and migrations 0059–0060 reviewed. Supabase runtime was not checked.",
+    "url": "https://github.com/daovanhung-dev/edu_center/tree/77256fc906eb83bcb9e18e9b5036491f4a635f57/frontend/src",
+    "observedAt": "2026-12-27",
+    "note": "Vue application source reviewed at edu_center main. Runtime and production behavior were not verified.",
     "publicSafe": true
   },
   {
@@ -508,6 +508,30 @@
     "kind": "user-attested",
     "observedAt": "2026-10-24",
     "note": "Email và liên kết liên hệ được lấy từ hồ sơ công khai hiện có; không xác nhận phản hồi hoặc hoạt động tài khoản.",
+    "publicSafe": true
+  },
+  {
+    "id": "ev-xiaozhi-board-source",
+    "kind": "verified-source",
+    "repoId": "xiaozhi-fork",
+    "path": "main/boards/ostb/ostb-xiaozhi-3st/ostb_xiaozhi_3st.cc",
+    "commitSha": "9cd4401d30fe3b54f0e6b656de44199cb0595f3c",
+    "branch": "main",
+    "url": "https://github.com/daovanhung-dev/xiaozhi-esp32/blob/9cd4401d30fe3b54f0e6b656de44199cb0595f3c/main/boards/ostb/ostb-xiaozhi-3st/ostb_xiaozhi_3st.cc",
+    "observedAt": "2026-12-27",
+    "note": "Fork-specific OSTB XiaoZhi 3ST board source was reviewed against its upstream merge base. Firmware build and physical-device operation were not verified.",
+    "publicSafe": true
+  },
+  {
+    "id": "ev-nano-pwa-route-source",
+    "kind": "verified-source",
+    "repoId": "nanobio",
+    "path": "lib/app/router/shared_route_factories.dart",
+    "commitSha": "c402e2e4239bbc5c16f3b47b04740b36a8446689",
+    "branch": "main",
+    "url": "https://github.com/daovanhung-dev/NanoBioAI/blob/c402e2e4239bbc5c16f3b47b04740b36a8446689/lib/app/router/shared_route_factories.dart",
+    "observedAt": "2026-12-27",
+    "note": "The current public main snapshot includes shared application route factories used in the iPhone PWA parity work. This source review does not verify iOS browser, PWA, or production runtime.",
     "publicSafe": true
   }
 ]

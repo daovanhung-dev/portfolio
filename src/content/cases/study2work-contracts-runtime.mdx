@@ -14,7 +14,7 @@
     "Tôi đưa Study Web lên địa chỉ study.s2w.click. Ngày 21/12/2026, tôi kiểm tra live việc đăng nhập, mở hồ sơ Học viên và đăng xuất bằng tài khoản demo dành cho HR.",
     "Tại source audit ngày 30/10/2026, tôi đối chiếu develop @ 376054183df9b611c65b14c4e650037b051fb49f và main mặc định @ bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3 để phân biệt source hiện có, tài liệu thiết kế và các hạng mục tiếp theo."
   ],
-  "result": "Study2Work có nền tảng sản phẩm và kỹ thuật do tôi thực hiện từ discovery, thiết kế, tài liệu, codebase đến triển khai Study Web. HR có thể kiểm tra trực tiếp tài khoản Học viên ở luồng đăng nhập và hồ sơ. Tại lần kiểm tra ngày 21/12/2026, danh sách khóa học công khai vẫn trống; vì vậy demo hiện không thể chứng minh luồng học bài hoặc sự hoàn thiện của toàn bộ sản phẩm.",
+  "result": "I contributed from product discovery through system design, documentation, implementation, and Study Web deployment. A live check on 21 December 2026 covered sign-in, a student profile, and sign-out using the existing HR test account. Access details are provided separately; the public portfolio does not display shared credentials. No public courses were available, so the demo did not demonstrate learning flows or overall product completeness.",
   "limitations": [
     "Snapshot develop có route cho 66 Study API IDs; API #99–103 có tài liệu DD nhưng chưa có route source tại commit được ghi nhận.",
     "Work API có 21 HTTP operations trong source; source presence không chứng minh runtime hoặc client/server acceptance end-to-end.",
@@ -22,7 +22,9 @@
     "Kiểm tra live chỉ bao phủ đăng nhập, hồ sơ Học viên và đăng xuất; danh sách khóa học công khai hiện trống. Không có kiểm tra live cho Work, AI, hạ tầng dữ liệu hoặc tích hợp Study–Work.",
     "Phần mô tả vai trò và đóng góp từ discovery đến deployment dựa trên trải nghiệm trực tiếp của tôi. Source của monorepo hỗ trợ đối chiếu cấu trúc, không xác định tác giả từng phần."
   ],
-  "projectSlugs": ["study2work-contracts"],
+  "projectSlugs": [
+    "study2work-contracts"
+  ],
   "role": "TechLead",
   "roleAttribution": "user-attested",
   "constraints": [
@@ -52,31 +54,91 @@
     {
       "decision": "Nối học tập với nghề nghiệp làm product vision.",
       "rationale": "Định hướng sản phẩm tập trung vào việc chuyển kiến thức và thực hành thành bằng chứng năng lực có thể dùng trong hồ sơ nghề nghiệp; đây là target chưa wired.",
-      "evidenceIds": ["ev-study-contracts"],
+      "evidenceIds": [
+        "ev-study-contracts"
+      ],
       "attribution": "user-attested"
     },
     {
       "decision": "Tách monorepo theo domain và deployable thay vì mô tả như một backend đơn nhất.",
       "rationale": "Repository có Study, Work, Mobile, AI và DB Admin với công nghệ, mức source và ranh giới dữ liệu khác nhau.",
-      "evidenceIds": ["ev-study-api-source", "ev-work-api-source", "ev-work-web-source", "ev-study-web-source", "ev-db-admin-source"],
+      "evidenceIds": [
+        "ev-study-api-source",
+        "ev-work-api-source",
+        "ev-work-web-source",
+        "ev-study-web-source",
+        "ev-db-admin-source"
+      ],
       "attribution": "source-backed"
     },
     {
       "decision": "Giữ API #99–103 ở trạng thái DD cho đến khi có route source.",
       "rationale": "Tài liệu contract/Detail Design không thay thế implementation; các mapping action, audit, metric và export còn những câu hỏi riêng trong DD.",
-      "evidenceIds": ["ev-study-contracts"],
+      "evidenceIds": [
+        "ev-study-contracts"
+      ],
       "attribution": "source-backed"
     },
     {
       "decision": "Gắn nhãn riêng role, design, source, runtime và deployment.",
       "rationale": "Tôi dẫn dắt vai trò TechLead; source review thể hiện package, route và trạng thái tại snapshot, còn runtime và production acceptance chưa được kiểm chứng.",
-      "evidenceIds": ["ev-study-role", "ev-study-api-source", "ev-study-screen-design"],
+      "evidenceIds": [
+        "ev-study-role",
+        "ev-study-api-source",
+        "ev-study-screen-design"
+      ],
       "attribution": "audit-scope"
     }
   ],
   "relatedCaseSlugs": [],
   "featured": true,
-  "order": 2
+  "order": 2,
+  "titleEn": "Study2Work · System design from learning to work",
+  "contextEn": "I worked on Study2Work as technical lead across product research, architecture, documentation, database design, implementation, and the Study Web deployment. This case separates my account of the role, source snapshots, and the limited live flow that was checked.",
+  "roleEn": "Technical lead",
+  "resultEn": "I contributed from product discovery through system design, documentation, implementation, and Study Web deployment. A live check on 21 December 2026 covered sign-in, a student profile, and sign-out. No public courses were available, so the demo did not demonstrate learning flows or overall product completeness.",
+  "constraintsEn": [
+    "The project is a team monorepo with deployables at different stages; evidence from one package does not establish another package.",
+    "API catalogs, design documents, diagrams, source routes, tests, and runtime checks are distinct evidence types.",
+    "Free learning, AI-assisted CV/JD features, tutoring, workforce training, and Study–Work integration remain product vision rather than verified production behavior.",
+    "The live check covered sign-in and the student profile only; it did not verify an end-to-end Study to Work process."
+  ],
+  "approachEn": [
+    "Researched the needs of learners seeking knowledge and evidence of skill and employers seeking candidates who fit role requirements.",
+    "Defined a target Learn → Practice → Evidence → Career Profile/CV → Jobs → Applications journey, with free learning and AI-assisted discovery as product direction.",
+    "Translated the direction into user scenarios, workflows, and system documentation so the team could work from a shared scope.",
+    "Structured the monorepo around Study, Work, AI, and DB Admin domains, with separate packages and technology choices.",
+    "Created system diagrams, API detail designs, and database models to describe structure, processing, and contracts.",
+    "Implemented the codebase and APIs #1–8 and #48–103; the source audit distinguishes routes from design-only API definitions.",
+    "Deployed Study Web to study.s2w.click and checked a limited student sign-in, profile, and sign-out flow on 21 December 2026.",
+    "Compared develop at 376054183df9b611c65b14c4e650037b051fb49f and main at bb9e2be2e146285f004cdc00e8d632ca8ed1b4a3 to keep source, design, and future work separate."
+  ],
+  "verificationEn": "Reviewed the public develop and main source snapshots on 30 October 2026. The develop snapshot included routes for 66 Study API IDs and 21 Work API operations; API #99–103 had design documentation only. The inventory of 83 Study surfaces and 45 Work Mobile views comes from design documents. A live check on 21 December 2026 covered Study Web sign-in, the student profile, and sign-out. These checks describe the observed source and selected runtime flows; they do not identify authorship of every team component.",
+  "limitationsEn": [
+    "The develop snapshot had routes for 66 Study API IDs; API #99–103 had design documents but no route source in that snapshot.",
+    "The Work API source contained 21 HTTP operations; this does not prove runtime or end-to-end acceptance.",
+    "83 Study surfaces and 45 Work Mobile views are design documentation. Study–Work was not integrated; Work Mobile was a prototype, the AI API experimental, and DB Admin local-only.",
+    "The live check covered sign-in, student profile, and sign-out only; public courses were unavailable. Work, AI, data infrastructure, and cross-product integration were not checked live.",
+    "My role and contribution descriptions reflect my participation. The monorepo confirms product structure but does not identify the author of every component."
+  ],
+  "decisionsEn": [
+    {
+      "decision": "Treat learning-to-career as product direction.",
+      "rationale": "The vision turns practice into evidence for a career profile; the target integration was not wired or accepted."
+    },
+    {
+      "decision": "Describe the monorepo by domain and deployable.",
+      "rationale": "Study, Work, Mobile, AI, and DB Admin have different technology, source, and data boundaries."
+    },
+    {
+      "decision": "Keep API #99–103 at design status until routes exist in source.",
+      "rationale": "A contract or detail design does not replace implementation; several action, audit, metric, and export questions remained in the design snapshot."
+    },
+    {
+      "decision": "Label role, design, source, runtime, and deployment evidence separately.",
+      "rationale": "My technical lead role is described in project materials. Source review shows package and route state; runtime behavior and production acceptance were outside this review."
+    }
+  ]
 }
 ---
 

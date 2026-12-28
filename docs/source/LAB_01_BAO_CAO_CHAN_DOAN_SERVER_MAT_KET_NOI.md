@@ -2,7 +2,9 @@
 slug: server-connectivity-diagnostics
 id: server-connectivity-diagnostics
 title: "Chẩn đoán sự cố kết nối Ubuntu Server"
+titleEn: "Diagnosing Ubuntu Server connectivity issues"
 description: "Lab định vị lỗi mạng, SSH, firewall, NAT, Nginx và filesystem theo từng lớp, dựa trên bằng chứng và phép kiểm tra có kiểm soát."
+descriptionEn: "A structured troubleshooting note for network, SSH, firewall, NAT, Nginx, and filesystem symptoms, with checks and evidence boundaries for each layer."
 topics:
   - Network troubleshooting
   - SSH và Tailscale
@@ -12,11 +14,14 @@ evidenceIds:
   - ev-lab-server-diagnostics
 state: learning
 limitations:
-  - "Tóm tắt sự cố do chủ sở hữu tự xác nhận; danh tính dự án và định danh máy đã được lược bỏ."
+  - "Bài viết được biên tập từ các ghi nhận sự cố đã ẩn danh; tên dự án và định danh máy không được công khai."
   - "Các lệnh là quy trình chẩn đoán tham khảo, không chứng minh trạng thái vận hành hiện tại."
+limitationsEn:
+  - "This note summarizes anonymized incident records. Project names and machine identifiers are not included."
+  - "The commands are reference checks and do not establish the current operating state of a server."
 ---
 
-> **Phạm vi bằng chứng:** Các tóm tắt sự cố do chủ sở hữu tự xác nhận và đã lược bỏ tên dự án cùng định danh máy. Những lệnh bên dưới là quy trình chẩn đoán tham khảo, không phải xác nhận nghiệm thu server hiện tại.
+> **Phạm vi bằng chứng:** Bài viết tổng hợp các ghi nhận sự cố đã ẩn danh và lược bỏ tên dự án cùng định danh máy. Những lệnh bên dưới là quy trình chẩn đoán tham khảo, không phải xác nhận nghiệm thu server hiện tại.
 
 **Cách đọc lệnh:** Mỗi khối lệnh có bảng phân tích ngay sau đó. `sudo` chạy lệnh với quyền quản trị; `|` chuyển output; `&&` nối lệnh có điều kiện; `$NAME` là biến cần thay bằng giá trị thực; `$(...)` chạy lệnh con.
 

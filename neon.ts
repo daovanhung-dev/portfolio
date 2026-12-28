@@ -7,6 +7,9 @@ export default defineConfig({
       source: "functions/portfolio-api/index.ts",
     },
   },
+  buckets: {
+    'portfolio-media': { access: 'public_read' },
+  },
   preview: {
     realtime: true,
   },

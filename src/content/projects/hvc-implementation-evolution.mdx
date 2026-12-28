@@ -2,11 +2,11 @@
 {
   "id": "hvc-evolution",
   "slug": "hvc-implementation-evolution",
-  "category": "Vận hành giáo dục",
+  "category": "Phát triển sản phẩm · Web & dữ liệu",
   "order": 3,
   "role": "Full-stack Developer",
   "period": "2025–2026",
-  "summary": "Tôi phát triển HVC_EDU_NEW để quản lý lớp học và duy trì hồ sơ học tập theo từng buổi bằng giao diện Vue và dịch vụ Supabase.",
+  "summary": "Ứng dụng web kết nối lớp học, lịch, buổi học và hồ sơ học tập. Tôi triển khai các luồng bằng Vue và Supabase, chú trọng kiểm soát quyền và tính nhất quán dữ liệu. Source được đối chiếu tại repository hiện mang tên edu_center; môi trường production chưa được xác minh.",
   "status": "partial",
   "featureProofs": [
     {
@@ -14,28 +14,44 @@
       "label": "Lớp, membership, lịch lặp và buổi học",
       "state": "partial",
       "limitation": "Các luồng này có trong source; runtime Supabase chưa được kiểm tra trong lần rà soát portfolio.",
-      "evidenceIds": ["ev-hvc-vue-source"]
+      "evidenceIds": [
+        "ev-hvc-vue-source"
+      ],
+      "labelEn": "Classes, memberships, recurring schedules, and sessions",
+      "limitationEn": "These flows are present in source; remote Supabase runtime was not checked."
     },
     {
       "id": "hvc-learning-records",
       "label": "Điểm danh và hồ sơ học tập liên tục",
       "state": "partial",
       "limitation": "Source có luồng điểm danh và đánh giá theo buổi; chưa xác minh chấp nhận trên môi trường từ xa.",
-      "evidenceIds": ["ev-hvc-vue-source"]
+      "evidenceIds": [
+        "ev-hvc-vue-source"
+      ],
+      "labelEn": "Attendance and continuous learning records",
+      "limitationEn": "Source includes attendance and session assessment flows; remote acceptance was not verified."
     },
     {
       "id": "hvc-student-review-ai",
       "label": "Video bài học và hỏi AI theo nội dung bài đã chọn",
       "state": "partial",
       "limitation": "Đây là phạm vi được mô tả trong source; không khẳng định chất lượng câu trả lời hoặc trạng thái dịch vụ AI.",
-      "evidenceIds": ["ev-hvc-vue-source"]
+      "evidenceIds": [
+        "ev-hvc-vue-source"
+      ],
+      "labelEn": "Lesson videos and AI questions",
+      "limitationEn": "Source describes these workflows; answer quality and service availability were not verified."
     },
     {
       "id": "hvc-session-timesheets",
       "label": "Chấm công giáo viên theo buổi",
       "state": "partial",
       "limitation": "Source có luồng gửi, duyệt và chốt chấm công theo buổi; chưa xác minh vận hành từ xa.",
-      "evidenceIds": ["ev-hvc-vue-source"]
+      "evidenceIds": [
+        "ev-hvc-vue-source"
+      ],
+      "labelEn": "Teacher timesheets by session",
+      "limitationEn": "Source includes submission, approval, and closing flows; remote operation was not verified."
     }
   ],
   "stack": [
@@ -48,24 +64,40 @@
     "PostgreSQL",
     "Edge Functions"
   ],
+  "stackEn": ["Vue 3", "TypeScript", "Pinia", "Vue Router", "Vite", "Supabase", "PostgreSQL", "Edge Functions"],
   "limitations": [
-    "Đã đối chiếu source HVC_EDU_NEW tại main @ c2b0f5f47466204b39f69eaa17616e14a1b5ebd3; chưa kiểm chứng runtime Supabase hoặc triển khai production.",
+    "Reviewed the current Vue source in the public edu_center repository at main @ 77256fc906eb83bcb9e18e9b5036491f4a635f57; Supabase runtime and production deployment were not verified.",
     "ClassMonth, học phí, payroll và kế toán là dữ liệu hoặc module lịch sử, không thuộc phạm vi ứng dụng hiện hành."
   ],
-  "caseSlugs": ["hvc-implementation-evolution"],
+  "caseSlugs": [
+    "hvc-implementation-evolution"
+  ],
   "featured": true,
   "featuredOnHome": true,
   "availability": "unknown",
-  "evidenceIds": ["ev-hvc-role", "ev-hvc-vue-source"],
-  "repositoryIds": ["hvc-new"],
-  "title": "HVC Education · Quản lý lớp và học tập liên tục",
-  "filterGroup": "Backend & dữ liệu"
+  "evidenceIds": [
+    "ev-hvc-role",
+    "ev-hvc-vue-source"
+  ],
+  "repositoryIds": [
+    "hvc-new"
+  ],
+  "title": "HVC Education · Luồng học vụ và dữ liệu",
+  "filterGroup": "Hệ thống và dữ liệu",
+  "titleEn": "HVC Education · Academic workflows and data",
+  "categoryEn": "Product engineering · Web and data",
+  "roleEn": "Full-stack developer",
+  "summaryEn": "A web application connecting classes, schedules, sessions, and learning records. I built workflows with Vue and Supabase, with attention to access control and data consistency. Source was reviewed in the repository now named edu_center; production operation has not been verified.",
+  "limitationsEn": [
+    "Vue source was reviewed in edu_center main at 77256fc906eb83bcb9e18e9b5036491f4a635f57; Supabase runtime and production deployment were not verified.",
+    "ClassMonth, tuition, payroll, and accounting references belong to historical modules and are outside the current application scope."
+  ]
 }
 ---
 
 ## Bài toán
 
-HVC_EDU_NEW tập trung quản lý lớp học và theo dõi quá trình học tập liên tục theo từng buổi. Hệ thống nối hồ sơ lớp, membership, lịch lặp, buổi học và kết quả học tập trong cùng một ứng dụng.
+Repository công khai hiện mang tên `edu_center`. Ứng dụng kết nối hồ sơ lớp, membership, lịch lặp, buổi học và kết quả học tập trong cùng một luồng học vụ.
 
 ## Phần việc
 
@@ -80,4 +112,4 @@ Source mô tả một luồng quản lý học vụ liên tục từ lịch và 
 
 ## Giới hạn kiểm chứng
 
-GitHub `main` và checkout local được đối chiếu tại cùng commit `c2b0f5f47466204b39f69eaa17616e14a1b5ebd3`. Nội dung này phản ánh source; chưa kiểm tra runtime Supabase hoặc xác nhận triển khai production. Các luồng ClassMonth, tài chính và payroll cũ không được mô tả như tính năng hiện hành.
+GitHub `main` được đối chiếu tại commit `77256fc906eb83bcb9e18e9b5036491f4a635f57` trong `edu_center`. Nội dung này phản ánh source; chưa kiểm tra runtime Supabase hoặc xác nhận triển khai production. Các luồng ClassMonth, tài chính và payroll cũ không được mô tả như tính năng hiện hành.

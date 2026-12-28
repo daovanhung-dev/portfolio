@@ -6,8 +6,8 @@ on:
   pull_request:
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.ref == 'refs/heads/main' && 'pages-main' || format('pages-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   quality:
@@ -24,6 +24,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Export published CMS content for production deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: npm run cms:export
       - name: Lint
         run: npm run lint
       - name: Typecheck

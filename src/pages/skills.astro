@@ -1,19 +1,21 @@
 ---
+import { getCollection, render } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
+import { sitePath } from '../utils/paths';
+
+const capabilities = await getCollection('capabilities', ({ data }) => data.published);
+const projects = await getCollection('projects', ({ data }) => data.published);
+const capabilitiesWithContent = await Promise.all(capabilities.map(async (capability) => ({
+  capability,
+  Content: (await render(capability)).Content,
+})));
 ---
 
 <SiteLayout title="Năng lực — Đào Văn Hùng" description="Năng lực kỹ thuật của Đào Văn Hùng trong backend API, Flutter, dữ liệu, frontend và phân tích hệ thống.">
   <div class="page-shell">
-    <h1 class="visually-hidden">Năng lực</h1>
-    <div
-      class="capability-grid"
-      data-capability-list
-      aria-live="polite"
-    >
-      <p role="status" class="content-load-message">Đang tải Năng lực…</p>
+    <header class="page-intro"><span class="eyebrow">Năng lực</span><h1 class="page-title">Kỹ năng được hình thành qua công việc thực tế.</h1><p class="page-lede">Mỗi nhóm năng lực gắn với dự án, phần việc và nguồn tham chiếu để người đọc có thể tự đối chiếu.</p></header>
+    <div class="capability-grid">
+      {capabilitiesWithContent.map(({ capability, Content }) => <article class="capability-card prose"><span class="eyebrow">{capability.data.state}</span><h2>{capability.data.label}</h2><Content /><div class="capability-card__links">{capability.data.projectSlugs.map((slug) => { const project = projects.find((entry) => entry.id === slug); return project && <a href={sitePath('/projects/' + slug)}>{project.data.title}</a>; })}</div></article>)}
     </div>
   </div>
-  <script>
-    import '../scripts/capabilities-page';
-  </script>
 </SiteLayout>

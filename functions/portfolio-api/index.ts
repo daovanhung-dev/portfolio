@@ -1,4 +1,10 @@
 import { attachDatabasePool } from '@neon/functions';
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { randomUUID } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { Pool } from 'pg';
 import { z } from 'zod';
@@ -15,6 +21,22 @@ if (!authJwksUrl || !authBaseUrl) {
 }
 const jwks = createRemoteJWKSet(new URL(authJwksUrl));
 const issuer = new URL(authBaseUrl).origin;
+const mediaBucket = 'portfolio-media';
+const storageEndpoint = process.env.AWS_ENDPOINT_URL_S3;
+const storageRegion = process.env.AWS_REGION;
+const storageAccessKeyId = process.env.AWS_ACCESS_KEY_ID;
+const storageSecretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+const storage = storageEndpoint && storageRegion && storageAccessKeyId && storageSecretAccessKey
+  ? new S3Client({
+    region: storageRegion,
+    endpoint: storageEndpoint,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: storageAccessKeyId,
+      secretAccessKey: storageSecretAccessKey,
+    },
+  })
+  : null;
 
 const allowedOrigins = new Set([
   'https://daovanhung-dev.github.io',
@@ -33,6 +55,30 @@ const capabilitySchema = z.object({
   title: z.string().trim().min(1).max(180),
   content: z.string().trim().min(1).max(150_000),
 });
+const contentTypeSchema = z.enum([
+  'profile', 'projects', 'experiences', 'cases', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
+]);
+const localeSchema = z.enum(['vi', 'en']);
+const contentStatusSchema = z.enum(['draft', 'published', 'archived']);
+const contentEntrySchema = z.object({
+  contentType: contentTypeSchema,
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(90),
+  locale: localeSchema,
+  payload: z.record(z.string(), z.unknown()).default({}),
+  bodyDocument: z.record(z.string(), z.unknown()).nullable().optional(),
+  bodyMarkdown: z.string().max(150_000).optional(),
+  bodyFormat: z.enum(['markdown', 'tiptap']).default('tiptap'),
+  status: contentStatusSchema.default('draft'),
+  sortOrder: z.number().int().min(-100_000).max(100_000).default(0),
+});
+const revisionRestoreSchema = z.object({ version: z.number().int().positive() });
+const mediaMetadataSchema = z.object({
+  altText: z.string().trim().min(1).max(240),
+  credit: z.string().trim().max(500).optional().default(''),
+});
+const contentTypes = new Set([
+  'profile', 'projects', 'experiences', 'cases', 'capabilities', 'labs', 'education', 'contact', 'ubuntu-server',
+]);
 
 type Resource = 'labs' | 'capabilities';
 
@@ -142,6 +188,149 @@ function plainExcerpt(value: string, max: number): string {
     .replace(/[*_>#|~]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
+function escapeMarkdownText(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/([`*_{}[\]<>])/g, '\\$1').replace(/\n/g, ' ');
+}
+
+function safeLink(value: string): string | null {
+  try {
+    const url = new URL(value, 'https://portfolio.invalid');
+    if (url.origin === 'https://portfolio.invalid' && value.startsWith('/portfolio/')) return value;
+    return ['https:', 'mailto:'].includes(url.protocol) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function inlineMarkdown(node: unknown): string {
+  if (typeof node !== 'object' || node === null) return '';
+  const item = node as Record<string, unknown>;
+  if (item.type === 'text') {
+    let value = escapeMarkdownText(typeof item.text === 'string' ? item.text : '');
+    const marks = Array.isArray(item.marks) ? item.marks as Array<Record<string, unknown>> : [];
+    for (const mark of marks) {
+      if (mark.type === 'bold') value = '**' + value + '**';
+      if (mark.type === 'italic') value = '*' + value + '*';
+      if (mark.type === 'strike') value = '~~' + value + '~~';
+      if (mark.type === 'code') value = '`' + value.replace(/`/g, '\\`') + '`';
+      if (mark.type === 'link' && typeof mark.attrs === 'object' && mark.attrs !== null) {
+        const href = (mark.attrs as Record<string, unknown>).href;
+        if (typeof href === 'string' && safeLink(href)) value = '[' + value + '](' + href.replace(/[()\s]/g, (char) => encodeURIComponent(char)) + ')';
+      }
+    }
+    return value;
+  }
+  if (item.type === 'hardBreak') return '  \n';
+  if (item.type === 'image' && typeof item.attrs === 'object' && item.attrs !== null) {
+    const attrs = item.attrs as Record<string, unknown>;
+    const src = typeof attrs.src === 'string' ? attrs.src : '';
+    const alt = typeof attrs.alt === 'string' ? attrs.alt : '';
+    return safeLink(src) ? '![' + escapeMarkdownText(alt) + '](' + src + ')' : escapeMarkdownText(alt);
+  }
+  const children = Array.isArray(item.content) ? item.content : [];
+  return children.map(inlineMarkdown).join('');
+}
+
+function blockMarkdown(node: unknown): string {
+  if (typeof node !== 'object' || node === null) return '';
+  const item = node as Record<string, unknown>;
+  const children = Array.isArray(item.content) ? item.content : [];
+  const body = children.map(inlineMarkdown).join('');
+  if (item.type === 'doc') return children.map(blockMarkdown).filter(Boolean).join('\n\n');
+  if (item.type === 'paragraph') return body;
+  if (item.type === 'heading') {
+    const level = typeof item.attrs === 'object' && item.attrs !== null
+      ? Math.min(6, Math.max(1, Number((item.attrs as Record<string, unknown>).level) || 2))
+      : 2;
+    return '#'.repeat(level) + ' ' + body;
+  }
+  if (item.type === 'horizontalRule') return '---';
+  if (item.type === 'codeBlock') {
+    const code = children.map((child) => typeof child === 'object' && child !== null && 'text' in child
+      ? String((child as Record<string, unknown>).text ?? '') : '').join('');
+    const fence = '`'.repeat(Math.max(3, ...[...code.matchAll(/`+/g)].map((match) => match[0].length + 1)));
+    const language = typeof item.attrs === 'object' && item.attrs !== null
+      && typeof (item.attrs as Record<string, unknown>).language === 'string'
+      ? String((item.attrs as Record<string, unknown>).language).replace(/[^a-z0-9_+-]/gi, '')
+      : '';
+    return fence + language + '\n' + code.replace(/[{}]/g, (char) => '\\' + char) + '\n' + fence;
+  }
+  if (item.type === 'blockquote') return children.map(blockMarkdown).filter(Boolean).join('\n\n')
+    .split('\n').map((line) => '> ' + line).join('\n');
+  if (item.type === 'bulletList' || item.type === 'orderedList') {
+    const start = typeof item.attrs === 'object' && item.attrs !== null
+      ? Number((item.attrs as Record<string, unknown>).start) || 1
+      : 1;
+    return children.map((child, index) => {
+      const bodyText = blockMarkdown(child).replace(/\n/g, '\n  ');
+      return item.type === 'orderedList' ? (start + index) + '. ' + bodyText : '- ' + bodyText;
+    }).join('\n');
+  }
+  if (item.type === 'listItem') return children.map(blockMarkdown).filter(Boolean).join('\n\n');
+  if (item.type === 'table') {
+    const rows = children.map((row) => {
+      if (typeof row !== 'object' || row === null) return [];
+      const cells = Array.isArray((row as Record<string, unknown>).content) ? (row as Record<string, unknown>).content as unknown[] : [];
+      return cells.map((cell) => inlineMarkdown(cell).replace(/\|/g, '\\|').replace(/\n/g, ' '));
+    });
+    if (!rows.length) return '';
+    const header = rows[0].map((cell) => cell || ' ').join(' | ');
+    return '| ' + header + ' |\n| ' + rows[0].map(() => '---').join(' | ') + ' |' + rows.slice(1)
+      .map((row) => '\n| ' + rows[0].map((_, index) => row[index] || ' ').join(' | ') + ' |').join('');
+  }
+  return children.map(blockMarkdown).filter(Boolean).join('\n\n') || body;
+}
+
+function documentMarkdown(document: unknown): string {
+  return blockMarkdown(document).slice(0, 150_000);
+}
+
+function rejectPrivatePayload(value: unknown, path = 'payload'): string | null {
+  if (Array.isArray(value)) {
+    if (value.length > 500) return path + ' contains too many items.';
+    for (let index = 0; index < value.length; index += 1) {
+      const error = rejectPrivatePayload(value[index], path + '[' + index + ']');
+      if (error) return error;
+    }
+  } else if (typeof value === 'object' && value !== null) {
+    const entries = Object.entries(value);
+    if (entries.length > 100) return path + ' contains too many fields.';
+    for (const [key, child] of entries) {
+      if (/password|secret|token|credential|demoaccess|private.?note/i.test(key)) {
+        return 'Public content cannot contain a field named ' + key + '.';
+      }
+      const error = rejectPrivatePayload(child, path + '.' + key);
+      if (error) return error;
+    }
+  } else if (typeof value === 'string' && value.length > 20_000) {
+    return path + ' contains an oversized string.';
+  }
+  return null;
+}
+
+function safeContentType(value: string): boolean {
+  return contentTypes.has(value);
+}
+
+function encodedEntryId(part: string): string | null {
+  try {
+    const value = decodeURIComponent(part);
+    return /^[a-z][a-z0-9_-]{1,31}\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:vi|en)$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+const entryColumns = `entry_id AS id, content_type AS "contentType", slug, locale, payload,
+  body_markdown AS "bodyMarkdown", body_document AS "bodyDocument", body_format AS "bodyFormat",
+  status, version, sort_order AS "sortOrder", deleted_at AS "deletedAt",
+  created_at AS "createdAt", updated_at AS "updatedAt"`;
+
+function publicationColumns(): string {
+  return `publication_id AS "publicationId", status, workflow_run_id AS "workflowRunId",
+    workflow_url AS "workflowUrl", message, created_at AS "createdAt", updated_at AS "updatedAt"`;
+}
+
 function normalizeInput(input: unknown): { title: unknown; content: unknown } {
   const record = typeof input === 'object' && input !== null ? input as Record<string, unknown> : {};
   return {
@@ -213,6 +402,526 @@ async function deleteRecord(request: Request, resource: Resource, id: string, re
     : json(request, result.rows[0]);
 }
 
+async function listCmsEntries(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const url = new URL(request.url);
+  const filters: string[] = [];
+  const values: unknown[] = [];
+  const type = url.searchParams.get('type');
+  const locale = url.searchParams.get('locale');
+  const status = url.searchParams.get('status');
+  if (type) {
+    if (!safeContentType(type)) return json(request, { error: 'Loại nội dung không hợp lệ.' }, 400);
+    values.push(type);
+    filters.push('content_type = $' + values.length);
+  }
+  if (locale) {
+    const parsed = localeSchema.safeParse(locale);
+    if (!parsed.success) return json(request, { error: 'Ngôn ngữ không hợp lệ.' }, 400);
+    values.push(parsed.data);
+    filters.push('locale = $' + values.length);
+  }
+  if (status) {
+    const parsed = contentStatusSchema.safeParse(status);
+    if (!parsed.success) return json(request, { error: 'Trạng thái không hợp lệ.' }, 400);
+    values.push(parsed.data);
+    filters.push('status = $' + values.length);
+  }
+  if (url.searchParams.get('includeDeleted') !== 'true') filters.push('deleted_at IS NULL');
+  const result = await pool.query(
+    'SELECT ' + entryColumns + ' FROM public.portfolio_content_entries' +
+      (filters.length ? ' WHERE ' + filters.join(' AND ') : '') +
+      ' ORDER BY content_type, locale, sort_order, slug LIMIT 500',
+    values,
+  );
+  return json(request, result.rows);
+}
+
+async function getCmsEntry(request: Request, id: string): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const result = await pool.query(
+    'SELECT ' + entryColumns + ' FROM public.portfolio_content_entries WHERE entry_id=$1',
+    [id],
+  );
+  return result.rowCount ? json(request, result.rows[0]) : json(request, { error: 'Không tìm thấy nội dung.' }, 404);
+}
+
+async function createCmsEntry(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const input = await readJson(request);
+  const parsed = contentEntrySchema.safeParse(input);
+  if (!parsed.success) return json(request, { error: 'Dữ liệu chưa hợp lệ.', issues: parsed.error.issues }, 400);
+  const unsafePayload = rejectPrivatePayload(parsed.data.payload);
+  if (unsafePayload) return json(request, { error: unsafePayload }, 400);
+  if (parsed.data.bodyFormat === 'tiptap' && !parsed.data.bodyDocument) {
+    return json(request, { error: 'Nội dung Tiptap không hợp lệ.' }, 400);
+  }
+  const bodyMarkdown = parsed.data.bodyDocument
+    ? documentMarkdown(parsed.data.bodyDocument)
+    : parsed.data.bodyMarkdown || '';
+  const id = parsed.data.contentType + '/' + parsed.data.slug + '/' + parsed.data.locale;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `INSERT INTO public.portfolio_content_entries (
+        entry_id, content_type, slug, locale, payload, body_markdown, body_document,
+        body_format, status, sort_order, created_by, updated_by
+      ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb,$8,$9,$10,$11,$11)
+      RETURNING ${entryColumns}`,
+      [id, parsed.data.contentType, parsed.data.slug, parsed.data.locale,
+        JSON.stringify(parsed.data.payload), bodyMarkdown,
+        parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
+        parsed.data.bodyFormat, parsed.data.status, parsed.data.sortOrder, userId],
+    );
+    const entry = result.rows[0];
+    await client.query(
+      `INSERT INTO public.portfolio_content_revisions (
+        entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
+      ) VALUES ($1,1,$2::jsonb,$3,$4::jsonb,$5,$6,$7)`,
+      [id, JSON.stringify(parsed.data.payload), bodyMarkdown,
+        parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
+        parsed.data.bodyFormat, parsed.data.status, userId],
+    );
+    await client.query('COMMIT');
+    return json(request, entry, 201);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+      return json(request, { error: 'Đường dẫn và ngôn ngữ này đã tồn tại.' }, 409);
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function updateCmsEntry(request: Request, id: string): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const input = await readJson(request);
+  const record = typeof input === 'object' && input !== null ? input as Record<string, unknown> : {};
+  const expectedVersion = z.number().int().positive().safeParse(record.expectedVersion);
+  const parsed = contentEntrySchema.safeParse(record.entry ?? record);
+  if (!expectedVersion.success || !parsed.success) {
+    return json(request, { error: 'Dữ liệu chưa hợp lệ hoặc phiên bản đã cũ.', issues: parsed.success ? [] : parsed.error.issues }, 400);
+  }
+  const unsafePayload = rejectPrivatePayload(parsed.data.payload);
+  if (unsafePayload) return json(request, { error: unsafePayload }, 400);
+  if (parsed.data.contentType + '/' + parsed.data.slug + '/' + parsed.data.locale !== id) {
+    return json(request, { error: 'Loại nội dung và đường dẫn không thể đổi khi sửa mục.' }, 400);
+  }
+  if (parsed.data.bodyFormat === 'tiptap' && !parsed.data.bodyDocument) {
+    return json(request, { error: 'Nội dung Tiptap không hợp lệ.' }, 400);
+  }
+  const bodyMarkdown = parsed.data.bodyDocument
+    ? documentMarkdown(parsed.data.bodyDocument)
+    : parsed.data.bodyMarkdown || '';
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query(
+      'SELECT version FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE',
+      [id],
+    );
+    if (!current.rowCount) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Không tìm thấy nội dung.' }, 404);
+    }
+    const version = Number(current.rows[0].version);
+    if (version !== expectedVersion.data) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Nội dung đã được cập nhật ở nơi khác. Tải lại trước khi lưu.' }, 409);
+    }
+    const result = await client.query(
+      `UPDATE public.portfolio_content_entries SET
+        payload=$2::jsonb, body_markdown=$3, body_document=$4::jsonb, body_format=$5,
+        status=$6, sort_order=$7, version=version+1, updated_by=$8,
+        updated_at=now(), deleted_at=NULL, deleted_by=NULL,
+        published_at=CASE WHEN $6='published' THEN COALESCE(published_at,now()) ELSE published_at END
+       WHERE entry_id=$1 RETURNING ${entryColumns}`,
+      [id, JSON.stringify(parsed.data.payload), bodyMarkdown,
+        parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
+        parsed.data.bodyFormat, parsed.data.status, parsed.data.sortOrder, userId],
+    );
+    const entry = result.rows[0];
+    await client.query(
+      `INSERT INTO public.portfolio_content_revisions (
+        entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
+      ) VALUES ($1,$2,$3::jsonb,$4,$5::jsonb,$6,$7,$8)`,
+      [id, entry.version, JSON.stringify(parsed.data.payload), bodyMarkdown,
+        parsed.data.bodyDocument ? JSON.stringify(parsed.data.bodyDocument) : null,
+        parsed.data.bodyFormat, parsed.data.status, userId],
+    );
+    await client.query('COMMIT');
+    return json(request, entry);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function archiveCmsEntry(request: Request, id: string, restore: boolean): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE public.portfolio_content_entries SET
+        deleted_at=${restore ? 'NULL' : 'now()'}, deleted_by=${restore ? 'NULL' : '$2'},
+        status=${restore ? "CASE WHEN status='archived' THEN 'draft' ELSE status END" : "'archived'"},
+        version=version+1, updated_by=$2, updated_at=now()
+       WHERE entry_id=$1 AND deleted_at IS ${restore ? 'NOT NULL' : 'NULL'}
+       RETURNING ${entryColumns}`,
+      [id, userId],
+    );
+    if (!result.rowCount) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Không tìm thấy mục hoặc trạng thái đã thay đổi.' }, 404);
+    }
+    const entry = result.rows[0];
+    await client.query(
+      `INSERT INTO public.portfolio_content_revisions (
+        entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
+      ) SELECT entry_id, version, payload, body_markdown, body_document, body_format, status, $2
+        FROM public.portfolio_content_entries WHERE entry_id=$1`,
+      [id, userId],
+    );
+    await client.query('COMMIT');
+    return json(request, entry);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function listRevisions(request: Request, id: string): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const result = await pool.query(
+    `SELECT revision_id AS "revisionId", entry_id AS "entryId", version, payload,
+      body_markdown AS "bodyMarkdown", body_document AS "bodyDocument", body_format AS "bodyFormat",
+      status, created_at AS "createdAt"
+     FROM public.portfolio_content_revisions WHERE entry_id=$1 ORDER BY version DESC LIMIT 50`,
+    [id],
+  );
+  return json(request, result.rows);
+}
+
+async function restoreRevision(request: Request, id: string, revisionVersion: number): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const parsed = revisionRestoreSchema.safeParse({ version: revisionVersion });
+  if (!parsed.success) return json(request, { error: 'Phiên bản cần khôi phục không hợp lệ.' }, 400);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query(
+      'SELECT version FROM public.portfolio_content_entries WHERE entry_id=$1 FOR UPDATE',
+      [id],
+    );
+    if (!current.rowCount) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Không tìm thấy nội dung.' }, 404);
+    }
+    const revision = await client.query(
+      'SELECT payload, body_markdown, body_document, body_format, status FROM public.portfolio_content_revisions WHERE entry_id=$1 AND version=$2',
+      [id, parsed.data.version],
+    );
+    if (!revision.rowCount) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Không tìm thấy phiên bản cần khôi phục.' }, 404);
+    }
+    const snapshot = revision.rows[0];
+    const result = await client.query(
+      `UPDATE public.portfolio_content_entries SET payload=$2::jsonb, body_markdown=$3,
+        body_document=$4::jsonb, body_format=$5, status=$6, version=version+1,
+        deleted_at=NULL, deleted_by=NULL, updated_by=$7, updated_at=now()
+       WHERE entry_id=$1 RETURNING ${entryColumns}`,
+      [id, JSON.stringify(snapshot.payload), snapshot.body_markdown,
+        snapshot.body_document ? JSON.stringify(snapshot.body_document) : null,
+        snapshot.body_format, snapshot.status === 'archived' ? 'draft' : snapshot.status, userId],
+    );
+    const entry = result.rows[0];
+    await client.query(
+      `INSERT INTO public.portfolio_content_revisions (
+        entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
+      ) VALUES ($1,$2,$3::jsonb,$4,$5::jsonb,$6,$7,$8)`,
+      [id, entry.version, JSON.stringify(entry.payload), entry.bodyMarkdown,
+        entry.bodyDocument ? JSON.stringify(entry.bodyDocument) : null,
+        entry.bodyFormat, entry.status, userId],
+    );
+    await client.query('COMMIT');
+    return json(request, entry);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function publicSnapshot(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const localeParsed = localeSchema.safeParse(url.searchParams.get('locale') || 'vi');
+  if (!localeParsed.success) return json(request, { error: 'Ngôn ngữ không hợp lệ.' }, 400);
+  const type = url.searchParams.get('type');
+  if (type && !safeContentType(type)) return json(request, { error: 'Loại nội dung không hợp lệ.' }, 400);
+  const values: unknown[] = [localeParsed.data];
+  const typeFilter = type ? (values.push(type), ' AND content_type=$2') : '';
+  const result = await pool.query(
+    `SELECT ${entryColumns} FROM public.portfolio_content_entries
+      WHERE locale=$1 AND status='published' AND deleted_at IS NULL${typeFilter}
+      ORDER BY content_type, sort_order, slug`,
+    values,
+  );
+  return json(request, { locale: localeParsed.data, entries: result.rows });
+}
+
+async function requestPublication(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const token = process.env.PORTFOLIO_GITHUB_TOKEN;
+  const repository = process.env.PORTFOLIO_GITHUB_REPOSITORY || 'daovanhung-dev/portfolio';
+  const publicationId = randomUUID();
+  await pool.query(
+    `INSERT INTO public.portfolio_publications (publication_id, status, message, requested_by)
+      VALUES ($1,'queued','Đang chờ GitHub Actions.',$2)`,
+    [publicationId, userId],
+  );
+  const [owner, repo] = repository.split('/');
+  if (!owner || !repo || repository.split('/').length !== 2) {
+    await pool.query(
+      `UPDATE public.portfolio_publications SET status='failed',message='PORTFOLIO_GITHUB_REPOSITORY không hợp lệ.',updated_at=now() WHERE publication_id=$1`,
+      [publicationId],
+    );
+    return json(request, { error: 'Cấu hình repository xuất bản không hợp lệ.' }, 500);
+  }
+  const workflowUrl = 'https://github.com/' + owner + '/' + repo + '/actions/workflows/publish-from-cms.yml';
+  if (!token) {
+    const message = 'Đã xếp hàng. GitHub Actions sẽ dựng và triển khai ở lượt đồng bộ gần nhất (tối đa 10 phút).';
+    await pool.query(
+      `UPDATE public.portfolio_publications SET message=$2,workflow_url=$3,updated_at=now() WHERE publication_id=$1`,
+      [publicationId, message, workflowUrl],
+    );
+    return json(request, { publicationId, status: 'queued', workflowUrl, message });
+  }
+  try {
+    const response = await fetch('https://api.github.com/repos/' + owner + '/' + repo + '/actions/workflows/publish-from-cms.yml/dispatches', {
+      method: 'POST',
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: 'Bearer ' + token,
+        'content-type': 'application/json',
+        'x-github-api-version': '2022-11-28',
+        'user-agent': 'portfolio-cms',
+      },
+      body: JSON.stringify({ ref: 'main', inputs: { publication_id: publicationId } }),
+    });
+    if (response.status !== 204) {
+      const message = response.status === 401 || response.status === 403
+        ? 'GitHub token cần quyền Actions: write trên kho portfolio.'
+        : 'GitHub Actions trả về HTTP ' + response.status + '.';
+      await pool.query(
+        `UPDATE public.portfolio_publications SET status='failed',message=$2,workflow_url=$3,updated_at=now() WHERE publication_id=$1`,
+        [publicationId, message, workflowUrl],
+      );
+      return json(request, { error: message, publicationId }, 502);
+    }
+    await pool.query(
+      `UPDATE public.portfolio_publications SET message='GitHub Actions đã nhận yêu cầu.',workflow_url=$2,updated_at=now() WHERE publication_id=$1`,
+      [publicationId, workflowUrl],
+    );
+    return json(request, { publicationId, status: 'queued', workflowUrl });
+  } catch {
+    await pool.query(
+      `UPDATE public.portfolio_publications SET status='failed',message='Không kết nối được GitHub Actions.',workflow_url=$2,updated_at=now() WHERE publication_id=$1`,
+      [publicationId, workflowUrl],
+    );
+    return json(request, { error: 'Không kết nối được GitHub Actions.', publicationId }, 502);
+  }
+}
+
+async function listPublications(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const token = process.env.PORTFOLIO_GITHUB_TOKEN;
+  const repository = process.env.PORTFOLIO_GITHUB_REPOSITORY || 'daovanhung-dev/portfolio';
+  {
+    try {
+      const headers: Record<string, string> = {
+        accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28',
+        'user-agent': 'portfolio-cms',
+      };
+      if (token) headers.authorization = 'Bearer ' + token;
+      const response = await fetch('https://api.github.com/repos/' + repository + '/actions/workflows/publish-from-cms.yml/runs?per_page=50', {
+        headers,
+      });
+      if (response.ok) {
+        const payload = await response.json() as { workflow_runs?: Array<Record<string, unknown>> };
+        const runs = Array.isArray(payload.workflow_runs) ? payload.workflow_runs : [];
+        const queued = await pool.query(
+          `SELECT publication_id, created_at FROM public.portfolio_publications
+            WHERE status IN ('queued','running') ORDER BY created_at DESC LIMIT 30`,
+        );
+        for (const item of queued.rows) {
+          const publicationId = String(item.publication_id);
+          const run = runs.find((candidate) => candidate.event === 'workflow_dispatch' && String(candidate.name || '').includes(publicationId))
+            || runs.find((candidate) => candidate.event === 'schedule'
+              && typeof candidate.created_at === 'string'
+              && Date.parse(candidate.created_at) >= new Date(item.created_at).getTime());
+          if (!run) continue;
+          const state = run.status === 'completed'
+            ? (run.conclusion === 'success' ? 'succeeded' : 'failed')
+            : run.status === 'in_progress' ? 'running' : 'queued';
+          await pool.query(
+            `UPDATE public.portfolio_publications SET status=$2,workflow_run_id=$3,
+              workflow_url=$4,message=$5,updated_at=now() WHERE publication_id=$1`,
+            [publicationId, state, typeof run.id === 'number' ? run.id : null,
+              typeof run.html_url === 'string' ? run.html_url : null,
+              state === 'succeeded' ? 'GitHub Pages triển khai thành công.' : state === 'failed'
+                ? 'Build hoặc triển khai GitHub Pages thất bại.' : 'Workflow đang chạy.'],
+          );
+        }
+      }
+    } catch {
+      // Admin still receives the last stored status if GitHub is temporarily unavailable.
+    }
+  }
+  const result = await pool.query(
+    'SELECT ' + publicationColumns() + ' FROM public.portfolio_publications ORDER BY created_at DESC LIMIT 30',
+  );
+  return json(request, result.rows);
+}
+
+function validImage(bytes: Uint8Array, contentType: string): boolean {
+  const starts = (...values: number[]) => values.every((value, index) => bytes[index] === value);
+  if (contentType === 'image/png') return starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (contentType === 'image/jpeg') return starts(0xff, 0xd8, 0xff);
+  if (contentType === 'image/webp') return starts(0x52, 0x49, 0x46, 0x46) &&
+    String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  if (contentType === 'image/avif') return String.fromCharCode(...bytes.slice(4, 12)).includes('ftypavif') ||
+    String.fromCharCode(...bytes.slice(4, 12)).includes('ftypavis');
+  return false;
+}
+
+async function listMedia(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const includeDeleted = new URL(request.url).searchParams.get('includeDeleted') === 'true';
+  const result = await pool.query(
+    `SELECT media_id AS id, object_key AS "objectKey", public_url AS "publicUrl", mime_type AS "mimeType",
+      byte_size AS "byteSize", width, height, alt_text AS "altText", credit, created_at AS "createdAt",
+      deleted_at AS "deletedAt" FROM public.portfolio_media_assets` +
+      (includeDeleted ? '' : ' WHERE deleted_at IS NULL') + ' ORDER BY created_at DESC LIMIT 200',
+  );
+  return json(request, result.rows);
+}
+
+async function uploadMedia(request: Request): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  if (!storage || !storageEndpoint) {
+    return json(request, { error: 'Object Storage chưa được cấu hình cho Function portfolioapi.' }, 503);
+  }
+  const form = await request.formData();
+  const file = form.get('file');
+  const metadata = mediaMetadataSchema.safeParse({ altText: form.get('altText'), credit: form.get('credit') || '' });
+  if (!(file instanceof File) || !metadata.success) {
+    return json(request, { error: 'Chọn ảnh và nhập văn bản thay thế.' }, 400);
+  }
+  if (file.size < 1 || file.size > 10 * 1024 * 1024) {
+    return json(request, { error: 'Ảnh phải nhỏ hơn hoặc bằng 10 MB.' }, 413);
+  }
+  const allowedTypes = new Set(['image/avif', 'image/jpeg', 'image/png', 'image/webp']);
+  if (!allowedTypes.has(file.type)) return json(request, { error: 'Chỉ hỗ trợ AVIF, JPEG, PNG hoặc WebP.' }, 415);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!validImage(bytes, file.type)) return json(request, { error: 'Định dạng ảnh không khớp với nội dung tệp.' }, 415);
+  const extension = ({ 'image/avif': 'avif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const)[
+    file.type as 'image/avif' | 'image/jpeg' | 'image/png' | 'image/webp'
+  ];
+  const id = randomUUID();
+  const key = 'media/' + id + '.' + extension;
+  try {
+    await storage.send(new PutObjectCommand({
+      Bucket: mediaBucket,
+      Key: key,
+      Body: bytes,
+      ContentLength: bytes.byteLength,
+      ContentType: file.type,
+      CacheControl: 'public, max-age=31536000, immutable',
+    }));
+    const publicUrl = storageEndpoint.replace(/\/$/, '') + '/' + mediaBucket + '/' + key;
+    const result = await pool.query(
+      `INSERT INTO public.portfolio_media_assets (
+        media_id, object_key, public_url, mime_type, byte_size, alt_text, credit, created_by
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+      RETURNING media_id AS id, object_key AS "objectKey", public_url AS "publicUrl", mime_type AS "mimeType",
+        byte_size AS "byteSize", width, height, alt_text AS "altText", credit, created_at AS "createdAt", deleted_at AS "deletedAt"`,
+      [id, key, publicUrl, file.type, bytes.byteLength, metadata.data.altText, metadata.data.credit || null, userId],
+    );
+    return json(request, result.rows[0], 201);
+  } catch (error) {
+    await storage.send(new DeleteObjectCommand({ Bucket: mediaBucket, Key: key })).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function deleteMedia(request: Request, id: string): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const result = await pool.query(
+    `UPDATE public.portfolio_media_assets SET deleted_at=now(),deleted_by=$2
+      WHERE media_id=$1 AND deleted_at IS NULL RETURNING media_id AS id`,
+    [id, userId],
+  );
+  return result.rowCount ? json(request, result.rows[0]) : json(request, { error: 'Không tìm thấy ảnh.' }, 404);
+}
+
+async function publishEntry(request: Request, id: string): Promise<Response> {
+  const userId = await requireAdmin(request);
+  if (isResponse(userId)) return userId;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await client.query(
+      `UPDATE public.portfolio_content_entries SET status='published', published_at=now(),
+        version=version+1, updated_by=$2, updated_at=now()
+       WHERE entry_id=$1 AND deleted_at IS NULL RETURNING ${entryColumns}`,
+      [id, userId],
+    );
+    if (!result.rowCount) {
+      await client.query('ROLLBACK');
+      return json(request, { error: 'Không tìm thấy nội dung đang hoạt động.' }, 404);
+    }
+    const entry = result.rows[0];
+    await client.query(
+      `INSERT INTO public.portfolio_content_revisions (
+        entry_id, version, payload, body_markdown, body_document, body_format, status, created_by
+      ) VALUES ($1,$2,$3::jsonb,$4,$5::jsonb,$6,$7,$8)`,
+      [id, entry.version, JSON.stringify(entry.payload), entry.bodyMarkdown,
+        entry.bodyDocument ? JSON.stringify(entry.bodyDocument) : null,
+        entry.bodyFormat, entry.status, userId],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  return requestPublication(request);
+}
+
 export default {
   async fetch(request: Request): Promise<Response> {
     const origin = request.headers.get('origin');
@@ -221,6 +930,40 @@ export default {
 
     try {
       const url = new URL(request.url);
+      const parts = url.pathname.split('/').filter(Boolean);
+      if (request.method === 'GET' && parts.length === 1 && parts[0] === 'snapshot') {
+        return publicSnapshot(request);
+      }
+      if (parts[0] === 'content') {
+        if (parts.length === 1 && request.method === 'GET') return listCmsEntries(request);
+        if (parts.length === 1 && request.method === 'POST') return createCmsEntry(request);
+        const id = parts.length >= 2 ? encodedEntryId(parts[1]) : null;
+        if (!id) return json(request, { error: 'Đường dẫn nội dung không hợp lệ.' }, 400);
+        if (parts.length === 2 && request.method === 'GET') return getCmsEntry(request, id);
+        if (parts.length === 2 && request.method === 'PUT') return updateCmsEntry(request, id);
+        if (parts.length === 2 && request.method === 'DELETE') return archiveCmsEntry(request, id, false);
+        if (parts.length === 3 && parts[2] === 'restore' && request.method === 'POST') return archiveCmsEntry(request, id, true);
+        if (parts.length === 3 && parts[2] === 'publish' && request.method === 'POST') return publishEntry(request, id);
+        if (parts.length === 3 && parts[2] === 'revisions' && request.method === 'GET') return listRevisions(request, id);
+        if (parts.length === 5 && parts[2] === 'revisions' && parts[4] === 'restore' && request.method === 'POST') {
+          const revisionVersion = Number(parts[3]);
+          if (!Number.isInteger(revisionVersion) || revisionVersion < 1) {
+            return json(request, { error: 'Phiên bản cần khôi phục không hợp lệ.' }, 400);
+          }
+          return restoreRevision(request, id, revisionVersion);
+        }
+        return json(request, { error: 'Method not allowed.' }, 405);
+      }
+      if (parts.length === 1 && parts[0] === 'publications' && request.method === 'GET') return listPublications(request);
+      if (parts.length === 1 && parts[0] === 'publish' && request.method === 'POST') return requestPublication(request);
+      if (parts[0] === 'media') {
+        if (parts.length === 1 && request.method === 'GET') return listMedia(request);
+        if (parts.length === 1 && request.method === 'POST') return uploadMedia(request);
+        if (parts.length === 2 && request.method === 'DELETE' && /^[a-f0-9-]{36}$/i.test(parts[1])) {
+          return deleteMedia(request, parts[1]);
+        }
+        return json(request, { error: 'Method not allowed.' }, 405);
+      }
       const route = resourceFromPath(url.pathname);
       if (!route) return json(request, { error: 'Không tìm thấy API.' }, 404);
 

@@ -6,5 +6,6 @@ export function sitePath(path: string): string {
 }
 
 export function siteAsset(path: string): string {
+  if (/^https:\/\//i.test(path)) return path;
   return base + '/' + path.replace(/^\/+/, '');
 }

@@ -5,7 +5,7 @@ import { sitePath } from '../../utils/paths';
 import aliases from '../../data/ubuntuServerAliases.json';
 import '../../styles/ubuntu-server.css';
 
-const entries = await getCollection('ubuntuRunbooks');
+const entries = await getCollection('ubuntuRunbooks', ({ data }) => data.published);
 if (entries.length !== 1) throw new Error('Expected exactly one Ubuntu Server runbook source.');
 const runbook = entries[0];
 const { Content, headings } = await render(runbook);

@@ -2,13 +2,15 @@
 {
   "id": "hvc-evolution",
   "slug": "hvc-implementation-evolution",
-  "title": "HVC_EDU_NEW · Xây luồng quản lý lớp và học tập liên tục",
-  "projectSlugs": ["hvc-implementation-evolution"],
-  "context": "HVC_EDU_NEW quản lý lớp, lịch, buổi học và kết quả học tập liên tục trên Vue và Supabase.",
+  "title": "HVC Education · Tổ chức lớp và theo dõi tiến độ học tập",
+  "projectSlugs": [
+    "hvc-implementation-evolution"
+  ],
+  "context": "The current Vue and Supabase application connects classes, schedules, sessions, and ongoing learning records.",
   "constraints": [
-    "Mô tả duy nhất repository HVC_EDU_NEW; không gộp codebase FastAPI hoặc Angular vào implementation hiện hành.",
+    "Describe the edu_center Vue application as its own implementation; do not merge earlier FastAPI or Angular codebases into it.",
     "Không trình bày ClassMonth, học phí, payroll hoặc kế toán cũ như nghiệp vụ app hiện hành.",
-    "Source evidence không đủ để khẳng định runtime Supabase hoặc production đã được xác minh."
+    "Source evidence does not establish Supabase runtime or production deployment."
   ],
   "role": "Full-stack Developer",
   "roleAttribution": "mixed",
@@ -19,23 +21,46 @@
     "Tôi đối chiếu migration để mô tả các kiểm tra quyền và thao tác chốt attendance/chấm công ở phía database."
   ],
   "decisions": [],
-  "verification": "Đối chiếu GitHub main với checkout local tại c2b0f5f47466204b39f69eaa17616e14a1b5ebd3; đọc README, docs/IMPLEMENTATION.md, router và services frontend, cùng migrations 0059–0060. Đây là rà soát source; không chạy ứng dụng hoặc kiểm tra Supabase từ xa trong lần cập nhật này.",
-  "result": "Source tại commit được ghim thể hiện một ứng dụng Vue/Supabase cho vận hành lớp học, kết quả học tập liên tục và chấm công theo buổi; trạng thái dự án vẫn là partial.",
-  "evidenceIds": ["ev-hvc-role", "ev-hvc-vue-source"],
+  "verification": "Reviewed the public edu_center main snapshot at 77256fc906eb83bcb9e18e9b5036491f4a635f57, including the README, implementation overview, Vue application, services, and migrations. This was a source review; the application and remote Supabase services were not run or checked during this update.",
+  "result": "The reviewed source describes a Vue and Supabase application for class operations, continuous learning records, and session-based timesheets. The project remains partial because remote runtime and production acceptance have not been verified.",
+  "evidenceIds": [
+    "ev-hvc-role",
+    "ev-hvc-vue-source"
+  ],
   "status": "partial",
   "limitations": [
-    "Không xác minh runtime Supabase, triển khai production hoặc chấp nhận end-to-end.",
-    "Các repository HVC đời trước được giữ làm tư liệu riêng; tính năng của chúng không được chuyển sang HVC_EDU_NEW."
+    "Supabase runtime, production deployment, and end-to-end acceptance were not verified.",
+    "Các repository HVC đời trước được giữ làm tư liệu riêng; tính năng của chúng không được chuyển sang edu_center."
   ],
   "relatedCaseSlugs": [],
   "featured": true,
-  "order": 3
+  "order": 3,
+  "titleEn": "HVC Education · Class workflows and continuous learning records",
+  "contextEn": "The current Vue and Supabase application connects classes, schedules, sessions, and ongoing learning records.",
+  "roleEn": "Full-stack developer",
+  "resultEn": "The reviewed source describes a Vue and Supabase application for class operations, continuous learning records, and session-based timesheets. The project remains partial because remote runtime and production acceptance have not been verified.",
+  "constraintsEn": [
+    "Describe the edu_center Vue application as its own implementation; do not merge earlier FastAPI or Angular codebases into it.",
+    "Do not present historical ClassMonth, tuition, payroll, or accounting modules as current application workflows.",
+    "Source evidence does not establish Supabase runtime or production deployment."
+  ],
+  "approachEn": [
+    "Traced Vue routes to data queries, commands, RPCs, and Edge Functions to keep interface behavior distinct from data permissions.",
+    "Mapped workflows from classes and memberships to recurring schedules, sessions, attendance, and learning records.",
+    "Kept lesson video, AI questions tied to a selected lesson, and teacher timesheets within their matching source scope.",
+    "Reviewed migrations for database-side access checks and attendance/timesheet closing behavior."
+  ],
+  "verificationEn": "Reviewed the public edu_center main snapshot at 77256fc906eb83bcb9e18e9b5036491f4a635f57, including the README, implementation overview, Vue application, services, and migrations. This was a source review; the application and remote Supabase services were not run or checked during this update.",
+  "limitationsEn": [
+    "Supabase runtime, production deployment, and end-to-end acceptance were not verified.",
+    "Earlier HVC repositories remain separate historical references; their features are not attributed to the current edu_center application."
+  ]
 }
 ---
 
 ## Bối cảnh
 
-HVC_EDU_NEW tập trung theo dõi hoạt động học tập qua lớp, lịch và từng buổi học. Các vai trò Admin, giáo viên và học sinh có luồng riêng trên ứng dụng.
+edu_center tập trung theo dõi hoạt động học tập qua lớp, lịch và từng buổi học. Các vai trò Admin, giáo viên và học sinh có luồng riêng trên ứng dụng.
 
 ## Cách tiếp cận
 

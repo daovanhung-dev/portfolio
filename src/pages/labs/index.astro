@@ -1,18 +1,16 @@
 ---
+import { getCollection } from 'astro:content';
 import SiteLayout from '../../components/SiteLayout.astro';
+import { sitePath } from '../../utils/paths';
+
+const labs = (await getCollection('labs')).filter((item) => item.data.published).sort((a, b) => a.data.title.localeCompare(b.data.title, 'vi'));
 ---
 
-<SiteLayout title="Labs — Đào Văn Hùng" description="Lab thực hành về chẩn đoán mạng, truy cập từ xa và sự cố hệ thống Linux.">
+<SiteLayout title="Labs và ghi chú kỹ thuật — Đào Văn Hùng" description="Các ghi chú kỹ thuật có phạm vi và nguồn kiểm chứng rõ ràng.">
   <div class="page-shell">
-    <h1 class="visually-hidden">Labs</h1>
-    <div data-labs-list-view>
-      <div class="grid case-grid" data-lab-list aria-live="polite">
-        <p role="status" class="content-load-message">Đang tải Labs…</p>
-      </div>
+    <header class="page-intro"><span class="eyebrow">Labs &amp; notes</span><h1 class="page-title">Thực hành kỹ thuật, ghi lại điều có thể kiểm chứng.</h1><p class="page-lede">Các ghi chú tập trung vào cách tiếp cận, phạm vi quan sát và giới hạn của từng nội dung.</p><a class="text-link lab-runbook-link" href={sitePath('/ubuntu-server/')}><strong>Ubuntu Server:</strong> cài đặt và triển khai backend ↗</a></header>
+    <div class="grid case-grid">
+      {labs.map((lab) => <article class="case-card"><span class="eyebrow">{lab.data.state}</span><h2><a href={sitePath('/labs/' + lab.id)}>{lab.data.title}</a></h2><p>{lab.data.description}</p><div class="tag-list">{lab.data.topics.map((topic) => <span class="tag">{topic}</span>)}</div></article>)}
     </div>
-    <div data-lab-detail hidden aria-live="polite"></div>
   </div>
-  <script>
-    import '../../scripts/labs-page';
-  </script>
 </SiteLayout>

@@ -78,6 +78,14 @@ export function validatePortfolioData(portfolio) {
       errors.push(label + ' is malformed');
     }
   };
+  const isHttpsImageReference = (value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && /\.(?:avif|png|jpe?g|webp|svg)$/i.test(url.pathname);
+    } catch {
+      return false;
+    }
+  };
   const checkRefs = (ids, label) => {
     if (!Array.isArray(ids)) {
       errors.push(label + ' must have an evidence ID array');
@@ -152,7 +160,7 @@ export function validatePortfolioData(portfolio) {
       if (!hasReleaseEvidence) errors.push('Project ' + project.id + ' store URL needs matching verified-release evidence');
     }
     if (project.brandLogo) {
-      if (typeof project.brandLogo.file !== 'string' || !/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp|svg)$/i.test(project.brandLogo.file)) {
+      if (typeof project.brandLogo.file !== 'string' || (!/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp|svg)$/i.test(project.brandLogo.file) && !isHttpsImageReference(project.brandLogo.file))) {
         errors.push('Project ' + project.id + ' has an invalid brand logo path');
       }
       if (!project.brandLogo.alt?.trim()) errors.push('Project ' + project.id + ' brand logo needs alt text');
@@ -160,16 +168,8 @@ export function validatePortfolioData(portfolio) {
         errors.push('Project ' + project.id + ' brand logo needs positive pixel dimensions');
       }
     }
-    if (project.demoAccess) {
-      checkUrl(project.demoAccess.url, 'Project ' + project.id + ' demo URL');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(project.demoAccess.email ?? '')) errors.push('Project ' + project.id + ' demo access needs a valid email');
-      if (typeof project.demoAccess.password !== 'string' || project.demoAccess.password.length < 12) errors.push('Project ' + project.id + ' demo access needs a dedicated password');
-      if (!project.demoAccess.accountType?.trim() || !project.demoAccess.note?.trim() || !project.demoAccess.scope?.length) {
-        errors.push('Project ' + project.id + ' demo access needs role, scope, and usage note');
-      }
-    }
     if (project.coverImage) {
-      if (typeof project.coverImage.file !== 'string' || !/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(project.coverImage.file)) {
+      if (typeof project.coverImage.file !== 'string' || (!/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(project.coverImage.file) && !isHttpsImageReference(project.coverImage.file))) {
         errors.push('Project ' + project.id + ' has an invalid cover asset path');
       }
       if (!project.coverImage.alt?.trim()) errors.push('Project ' + project.id + ' cover image needs alt text');
@@ -179,7 +179,7 @@ export function validatePortfolioData(portfolio) {
     }
     const galleryFiles = new Set();
     for (const image of project.gallery ?? []) {
-      if (typeof image.file !== 'string' || !/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(image.file)) {
+      if (typeof image.file !== 'string' || (!/^projects\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*\.(?:png|jpe?g|webp)$/i.test(image.file) && !isHttpsImageReference(image.file))) {
         errors.push('Project ' + project.id + ' has an invalid gallery asset path');
       }
       if (!image.alt?.trim() || !image.caption?.trim()) errors.push('Project ' + project.id + ' gallery items need alt text and captions');

@@ -29,6 +29,23 @@
   ],
   "decisions": [],
   "relatedCaseSlugs": [],
-  "featured": false
+  "featured": false,
+  "titleEn": "ai_local · Managing on-device model lifecycle",
+  "contextEn": "A mobile application that runs local inference needs to manage model files, stream responses, and store history on the device.",
+  "roleEn": "Flutter developer",
+  "resultEn": "The reviewed source describes local GGUF inference, token streaming, model management, and on-device persistence.",
+  "constraintsEn": [
+    "The case focuses on model lifecycle in source; actual capability and performance depend on the selected model and device."
+  ],
+  "approachEn": [
+    "Reviewed the inference service and its relationship to model management.",
+    "Traced model download, resume, and hash verification flows.",
+    "Checked Drift/SQLite persistence separately from inference handling.",
+    "Listed device measurements needed for latency, memory, and temperature without presenting unmeasured results."
+  ],
+  "verificationEn": "Reviewed the inference service, model download flows, and persistence in the repository at the evidence commit. No device benchmark was run during the portfolio audit.",
+  "limitationsEn": [
+    "The portfolio audit reviewed source only; runtime, performance, temperature, offline behavior, and target-device compatibility were not verified."
+  ]
 }
 ---

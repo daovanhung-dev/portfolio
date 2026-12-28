@@ -1,0 +1,219 @@
+import { readFile, readdir } from 'node:fs/promises';
+import { basename } from 'node:path';
+import matter from 'gray-matter';
+import pg from 'pg';
+
+const { Pool } = pg;
+const root = new URL('../', import.meta.url);
+const collectionFolders = {
+  profile: 'src/content/profile',
+  projects: 'src/content/projects',
+  experiences: 'src/content/experiences',
+  cases: 'src/content/cases',
+  capabilities: 'src/content/capabilities',
+  labs: 'src/content/labs',
+  education: 'src/content/education',
+  contact: 'src/content/contact',
+};
+const translationKeys = {
+  profile: {
+    roleEn: 'role', headlineEn: 'headline', supportingStatementEn: 'supportingStatement',
+    availabilityEn: 'availability', summaryEn: 'summary', responsibilityStatementEn: 'responsibilityStatement',
+    principlesEn: 'principles', workflowEn: 'workflow', focusAreasEn: 'focusAreas',
+  },
+  projects: {
+    titleEn: 'title', categoryEn: 'category', roleEn: 'role', summaryEn: 'summary',
+    executiveSummaryEn: 'executiveSummary', limitationsEn: 'limitations',
+    stackEn: 'stack',
+  },
+  experiences: {
+    organizationEn: 'organization', roleEn: 'role', summaryEn: 'summary', contributionsEn: 'contributions',
+    technologiesEn: 'technologies',
+  },
+  cases: {
+    titleEn: 'title', contextEn: 'context', roleEn: 'role', resultEn: 'result', verificationEn: 'verification',
+    constraintsEn: 'constraints', approachEn: 'approach', limitationsEn: 'limitations', decisionsEn: 'decisions',
+  },
+  capabilities: { labelEn: 'label', summaryEn: 'summary' },
+  labs: { titleEn: 'title', descriptionEn: 'description', limitationsEn: 'limitations' },
+  education: { fieldEn: 'field', cohortEn: 'cohort', graduationEn: 'graduation' },
+};
+const labTranslations = {
+  'server-connectivity-diagnostics': {
+    title: 'Ubuntu Server connectivity diagnostics',
+    description: 'A layered investigation of networking, SSH, firewall, NAT, Nginx, and filesystem symptoms using controlled checks and explicit evidence limits.',
+    limitations: ['This is a learning note. The report describes observed evidence and does not claim that every server configuration has been tested.'],
+  },
+  'huong-dan-build-docker-image-va-trien-khai-len-server-qua-ssh': {
+    title: 'Build a Docker image and deploy it over SSH',
+    description: 'Package an application as a Docker image on a development machine, transfer it over SSH or SCP, start the container, and check the service without building source on the production host.',
+    limitations: ['This is a procedural learning guide. The listed steps are not evidence of a production deployment.'],
+  },
+  'huong-dan-cap-nhat-ung-dung-sau-khi-trien-khai-docker': {
+    title: 'Update an application after Docker deployment',
+    description: 'Build and transfer a new image, replace the running container, and outline a rollback path that preserves existing data.',
+    limitations: ['This is a procedural learning guide. The listed steps are not evidence of a production deployment.'],
+  },
+};
+
+function entrySlug(file, data) {
+  return typeof data.id === 'string' && data.id ? data.id : basename(file).replace(/\.[^.]+$/, '');
+}
+
+function checkPublicPayload(value, path = 'content') {
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) checkPublicPayload(item, path + '[' + index + ']');
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, item] of Object.entries(value)) {
+      if (/password|secret|token|credential|demoaccess|private.?note/i.test(key)) {
+        throw new Error('Refusing to seed restricted field ' + path + '.' + key);
+      }
+      checkPublicPayload(item, path + '.' + key);
+    }
+  }
+}
+
+function translationPayload(type, data) {
+  const payload = {};
+  for (const [sourceKey, targetKey] of Object.entries(translationKeys[type] || {})) {
+    if (data[sourceKey] !== undefined) payload[targetKey] = data[sourceKey];
+  }
+  if (type === 'projects') {
+    for (const key of ['brandLogo', 'coverImage']) {
+      if (data[key]) payload[key] = { ...data[key], alt: data[key].altEn || data[key].alt };
+    }
+    if (Array.isArray(data.gallery)) {
+      payload.gallery = data.gallery.map((image) => ({
+        ...image,
+        alt: image.altEn || image.alt,
+        caption: image.captionEn || image.caption,
+      }));
+    }
+  }
+  if (type === 'projects' && Array.isArray(data.featureProofs)) {
+    payload.featureProofs = data.featureProofs.map((proof) => ({
+      id: proof.id,
+      label: proof.labelEn || proof.label,
+      limitation: proof.limitationEn || proof.limitation,
+    }));
+  }
+  if (type === 'contact' && Array.isArray(data.links)) {
+    payload.links = data.links.map((link) => ({
+      ...link,
+      label: link.labelEn || link.label,
+    }));
+  }
+  return payload;
+}
+
+async function readEntries(type, directory) {
+  const names = (await readdir(new URL(directory + '/', root)).catch((error) => {
+    if (type === 'labs' && error.code === 'ENOENT') return [];
+    throw error;
+  })).filter((name) => name.endsWith('.mdx')).sort();
+  const entries = [];
+  for (const [index, file] of names.entries()) {
+    const source = await readFile(new URL(directory + '/' + file, root), 'utf8');
+    const parsed = matter(source);
+    const slug = entrySlug(file, parsed.data);
+    entries.push({
+      contentType: type,
+      slug,
+      locale: 'vi',
+      payload: parsed.data,
+      bodyMarkdown: parsed.content.trim(),
+      bodyFormat: 'legacy-mdx',
+      status: 'published',
+      sortOrder: Number(parsed.data.order) || index * 10,
+    });
+    const english = translationPayload(type, parsed.data);
+    if (Object.keys(english).length) {
+      entries.push({
+        contentType: type,
+        slug,
+        locale: 'en',
+        payload: english,
+        bodyMarkdown: typeof parsed.data.bodyMarkdownEn === 'string' ? parsed.data.bodyMarkdownEn : '',
+        bodyFormat: 'markdown',
+        status: 'published',
+        sortOrder: Number(parsed.data.order) || index * 10,
+      });
+    }
+  }
+  return entries;
+}
+
+const entries = [];
+for (const [type, folder] of Object.entries(collectionFolders)) entries.push(...await readEntries(type, folder));
+for (const [slug, payload] of Object.entries(labTranslations)) {
+  entries.push({
+    contentType: 'labs', slug, locale: 'en', payload,
+    bodyMarkdown: '', bodyFormat: 'markdown', status: 'published', sortOrder: 10,
+  });
+}
+const legacyLabPath = 'docs/source/LAB_01_BAO_CAO_CHAN_DOAN_SERVER_MAT_KET_NOI.md';
+const legacyLabSource = await readFile(new URL(legacyLabPath, root), 'utf8');
+const legacyLab = matter(legacyLabSource);
+entries.push({
+  contentType: 'labs', slug: String(legacyLab.data.id), locale: 'vi', payload: legacyLab.data,
+  bodyMarkdown: legacyLab.content.trim(), bodyFormat: 'legacy-mdx', status: 'published', sortOrder: 0,
+});
+const runbookPath = 'docs/source/ubuntu-server-from-zero-to-production-v3.md';
+const runbookSource = await readFile(new URL(runbookPath, root), 'utf8');
+const runbook = matter(runbookSource);
+entries.push({
+  contentType: 'ubuntu-server', slug: 'ubuntu-server', locale: 'vi', payload: runbook.data,
+  bodyMarkdown: runbook.content.trim(), bodyFormat: 'legacy-mdx', status: 'published', sortOrder: 0,
+});
+
+for (const entry of entries) checkPublicPayload(entry.payload, entry.contentType + '/' + entry.slug + '/' + entry.locale);
+if (process.argv.includes('--dry-run')) {
+  const countByType = Object.fromEntries(Object.keys(collectionFolders).map((type) => [type, entries.filter((entry) => entry.contentType === type).length]));
+  console.log('CMS seed dry run passed: ' + entries.length + ' public-safe records across ' + Object.keys(countByType).length + ' content types.');
+  process.exit(0);
+}
+
+const connectionString = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+if (!connectionString) throw new Error('DATABASE_URL_UNPOOLED or DATABASE_URL is required.');
+const expectedBranch = 'br-flat-sky-bi67rotd';
+if (process.env.NEON_BRANCH_ID && process.env.NEON_BRANCH_ID !== expectedBranch) {
+  throw new Error('CMS seeding target branch does not match the reviewed portfolio production branch.');
+}
+const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 15_000 });
+let inserted = 0;
+let preserved = 0;
+try {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const entry of entries) {
+      const id = entry.contentType + '/' + entry.slug + '/' + entry.locale;
+      const result = await client.query(
+        `INSERT INTO public.portfolio_content_entries (
+          entry_id,content_type,slug,locale,payload,body_markdown,body_format,status,sort_order
+        ) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9) ON CONFLICT DO NOTHING RETURNING version`,
+        [id, entry.contentType, entry.slug, entry.locale, JSON.stringify(entry.payload),
+          entry.bodyMarkdown, entry.bodyFormat, entry.status, entry.sortOrder],
+      );
+      if (!result.rowCount) { preserved += 1; continue; }
+      inserted += 1;
+      await client.query(
+        `INSERT INTO public.portfolio_content_revisions (
+          entry_id,version,payload,body_markdown,body_format,status
+        ) VALUES ($1,1,$2::jsonb,$3,$4,$5)`,
+        [id, JSON.stringify(entry.payload), entry.bodyMarkdown, entry.bodyFormat, entry.status],
+      );
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  console.log('Portfolio CMS seed complete. New records: ' + inserted + '; existing records preserved: ' + preserved + '.');
+} finally {
+  await pool.end();
+}

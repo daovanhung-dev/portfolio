@@ -2,8 +2,8 @@
 import { getCollection } from 'astro:content';
 import SiteLayout from '../components/SiteLayout.astro';
 
-const contacts = await getCollection('contact');
-const contact = contacts[0].data;
+const contacts = await getCollection('contact', ({ data }) => data.published);
+const contact = contacts[0]?.data;
 ---
 
 <SiteLayout title="Liên hệ — Đào Văn Hùng" description="Các kênh liên hệ công khai của Đào Văn Hùng.">
@@ -20,8 +20,10 @@ const contact = contacts[0].data;
         <p>Kết nối với tôi qua email, GitHub hoặc LinkedIn.</p>
       </div>
       <div class="contact-links">
-        <a href={'mailto:' + contact.email}>Gửi email <span aria-hidden="true">↗</span></a>
-        {contact.links.map((link) => <a href={link.url} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
+        {contact ? <>
+          <a href={'mailto:' + contact.email}>Gửi email <span aria-hidden="true">↗</span></a>
+          {contact.links.map((link) => <a href={link.url} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
+        </> : <p>Các kênh liên hệ chưa được xuất bản bằng tiếng Việt.</p>}
       </div>
     </section>
   </div>

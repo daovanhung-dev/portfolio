@@ -6,6 +6,8 @@ const { Pool } = pg;
 const migrations = [
   ['0001_portfolio_content', new URL('../db/migrations/0001_portfolio_content.sql', import.meta.url)],
   ['0002_minimal_content', new URL('../db/migrations/0002_minimal_content.sql', import.meta.url)],
+  ['0003_portfolio_cms', new URL('../db/migrations/0003_portfolio_cms.sql', import.meta.url)],
+  ['0004_portfolio_initial_revisions', new URL('../db/migrations/0004_portfolio_initial_revisions.sql', import.meta.url)],
 ];
 const labsDirectory = new URL('../src/content/labs/', import.meta.url);
 const capabilitiesDirectory = new URL('../src/content/capabilities/', import.meta.url);

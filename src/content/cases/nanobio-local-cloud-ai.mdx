@@ -70,6 +70,41 @@
   ],
   "relatedCaseSlugs": [],
   "featured": true,
-  "order": 1
+  "order": 1,
+  "titleEn": "NanoBioAI · From local wellness data to hosted AI",
+  "contextEn": "The product brings health, food, and daily schedule data into one experience while keeping core data on the device and moving AI tasks that need a backend to authenticated services. I built Nabi with Flutter, including chat, planning, and image analysis flows.",
+  "roleEn": "Technical owner / Full-stack developer",
+  "resultEn": "I brought the Android product to a public Google Play listing. Source shows SQLite on mobile and FastAPI/Ollama for AI requests. The listing confirms publication, not application or backend runtime.",
+  "constraintsEn": [
+    "Keep core application data in SQLite on the device without describing AI models as on-device inference.",
+    "Route personalized AI tasks through authenticated APIs; model configuration, entitlements, and backend status affect availability.",
+    "Keep the product within wellness and avoid health outcome or clinical claims."
+  ],
+  "approachEn": [
+    "Designed the Flutter application by feature and used Riverpod and SQLite data sources for health, meal, and schedule data.",
+    "Built a FastAPI client for chat and structured content and a backend path that selects Ollama models with server-side limits.",
+    "Implemented food image analysis with image format checks and vision configuration and entitlement checks before model calls.",
+    "Integration flows were tested and repaired; source tests are listed separately from the contribution description."
+  ],
+  "verificationEn": "Reviewed the Flutter entry point, BackendAiTextClient, API routes, OllamaClient, and test source at main commit d867cd134fd03635022af306229d8a0c3ef64c8e. The Google Play listing was checked publicly on 1 November 2026. My contribution descriptions reflect my work on the project; this portfolio review did not run NanoBioAI tests or verify mobile and backend runtime.",
+  "limitationsEn": [
+    "Source and the Google Play listing were reviewed; the application, backend tests, devices, and production API were not run or checked in this portfolio audit.",
+    "AI text requires sign-in; image analysis depends on vision configuration and account entitlements. Service availability depends on the backend environment.",
+    "NanoBioAI supports wellness and does not provide medical diagnosis or treatment."
+  ],
+  "decisionsEn": [
+    {
+      "decision": "Keep core product data in SQLite and route AI requests through a backend API.",
+      "rationale": "This separates mobile persistence from inference providers and lets the backend manage authentication and model configuration."
+    },
+    {
+      "decision": "Use an Ollama client in FastAPI with explicit inference limits.",
+      "rationale": "Source applies context, output, and time limits and treats truncated output as a distinct response; source tests cover limit-related stops."
+    },
+    {
+      "decision": "Keep food image analysis behind a vision endpoint with configuration and entitlement checks.",
+      "rationale": "The endpoint checks image format and size and requires vision configuration and an eligible account before calling the model."
+    }
+  ]
 }
 ---

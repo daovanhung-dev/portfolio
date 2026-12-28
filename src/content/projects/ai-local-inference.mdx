@@ -2,16 +2,17 @@
 {
   "id": "ai-local",
   "slug": "ai-local-inference",
-  "category": "AI trên thiết bị · Flutter",
+  "category": "Nghiên cứu ứng dụng · AI & Mobile",
   "order": 4,
   "role": "Flutter Developer",
   "period": "2026",
-  "summary": "Ứng dụng Flutter quản lý model GGUF trên thiết bị, từ tải và tiếp tục tải đến kiểm tra hash, streaming token và lưu lịch sử bằng Drift/SQLite.",
+  "summary": "Ứng dụng Flutter quản lý model GGUF trên thiết bị, hỗ trợ tải tiếp, kiểm tra hash, sinh token theo luồng và lưu lịch sử bằng Drift/SQLite. Mô tả dựa trên source; hiệu năng và khả năng tương thích thiết bị chưa được kiểm tra.",
   "status": "partial",
   "featureProofs": [
     {
       "id": "ai-local-source",
       "label": "Inference local, quản lý model và lưu trữ",
+      "labelEn": "Local inference, model management, and storage",
       "state": "partial",
       "evidenceIds": [
         "ev-ai-local-source"
@@ -20,6 +21,7 @@
     {
       "id": "ai-local-performance",
       "label": "Hiệu năng và tương thích thiết bị",
+      "labelEn": "Device performance and compatibility",
       "state": "partial",
       "limitation": "Cần đo latency, bộ nhớ, nhiệt độ và khả năng hoạt động offline trên thiết bị mục tiêu.",
       "evidenceIds": [
@@ -34,6 +36,7 @@
     "Drift",
     "SQLite"
   ],
+  "stackEn": ["Flutter", "Dart", "GGUF", "Drift", "SQLite"],
   "limitations": [
     "Đánh giá hiện dựa trên mã nguồn. Hiệu năng, mức sử dụng tài nguyên, hoạt động offline và tương thích iOS chưa được xác nhận trên thiết bị mục tiêu."
   ],
@@ -48,8 +51,16 @@
   "repositoryIds": [
     "ai-local"
   ],
-  "title": "ai_local · suy luận AI trên thiết bị",
-  "filterGroup": "Mobile & AI"
+  "title": "ai_local · Quản lý suy luận trên thiết bị",
+  "filterGroup": "AI và hệ thống nhúng",
+  "titleEn": "ai_local · On-device AI inference",
+  "categoryEn": "Application engineering · Mobile and AI",
+  "featuredOnHome": false,
+  "roleEn": "Flutter developer",
+  "summaryEn": "A Flutter application for managing GGUF models and running local inference on supported mobile devices. The source includes model downloads, local conversation storage, and inference configuration; performance and device compatibility have not been measured in this portfolio audit.",
+  "limitationsEn": [
+    "The portfolio audit reviewed source only; runtime, performance, temperature, offline behavior, and target-device compatibility were not verified."
+  ]
 }
 ---
 
